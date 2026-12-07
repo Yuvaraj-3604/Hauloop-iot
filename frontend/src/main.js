@@ -28,6 +28,7 @@ const router = createRouter({
     { path: '/wms-dashboard', component: () => import('./views/dash/WmsDashboard.vue') },
     { path: '/fuel-dashboard', component: () => import('./views/dash/FuelDashboard.vue') },
     { path: '/device-capture', component: () => import('./views/DeviceCapture.vue') },
+    { path: '/dashcam', component: () => import('./views/Dashcam.vue') },
     { path: '/m/:slug', component: () => import('./views/ModulePage.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/fleet-operations' }
   ]

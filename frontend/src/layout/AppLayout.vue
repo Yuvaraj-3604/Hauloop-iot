@@ -172,7 +172,7 @@ function linkOf(item, top, mid) {
   if (item.to) return item.to;
   return { path: '/m/' + [top, mid, item].filter(Boolean).map(x => slug(x.label)).join('--'), query: { t: item.label, p: [top.label, mid?.label].filter(Boolean).join(' / ') } };
 }
-const DASH_PATHS = ['/transport-dashboard', '/hrms-dashboard', '/fleet-operations', '/fleeta/dashboard', '/device-onboarding', '/compliance-dashboard', '/fms-dashboard', '/tms-dashboard', '/wms-dashboard', '/fuel-dashboard'];
+const DASH_PATHS = ['/transport-dashboard', '/hrms-dashboard', '/fleet-operations', '/fleeta/dashboard', '/device-onboarding', '/compliance-dashboard', '/fms-dashboard', '/tms-dashboard', '/wms-dashboard', '/fuel-dashboard', '/dashcam'];
 // Keep the clicked item's groups open after navigation.
 watch(() => route.fullPath, () => {
   const parts = String(route.query.p || '').split(' / ').filter(Boolean);
@@ -194,6 +194,7 @@ const tabs = [
   { label: 'Dashboard', icon: 'pi pi-th-large', to: '/wms-dashboard' },
   { label: 'Fuel Dashboard', icon: 'pi pi-chart-line', to: '/fuel-dashboard' },
   { label: 'Device Capture', icon: 'pi pi-wifi', to: '/device-capture' },
+  { label: 'Dashcam', icon: 'pi pi-video', to: '/dashcam' },
 ];
 
 // Tab strip: arrows scroll it, mouse-drag on empty space scrolls it, and tabs can be dragged to reorder (saved in this browser).
