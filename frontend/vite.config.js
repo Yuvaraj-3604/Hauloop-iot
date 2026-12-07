@@ -14,8 +14,8 @@ if (!BACKEND) throw new Error(`server.config.json: no URL for "${ACTIVE}" - past
 console.log(`\n  Hauloop backend: ${ACTIVE.toUpperCase()} -> ${BACKEND}\n`);
 
 export default defineConfig({
-  // npm run build: the built app calls the active server directly (backend allows CORS)
-  define: { 'import.meta.env.VITE_API_BASE': JSON.stringify(process.env.VITE_API_BASE ?? (process.argv.includes('build') ? BACKEND : '')),
+  // npm run build: call active server directly unless on Vercel (where vercel.json rewrites proxy /api, /iot, /mock, /bridge)
+  define: { 'import.meta.env.VITE_API_BASE': JSON.stringify(process.env.VITE_API_BASE ?? (process.argv.includes('build') && !process.env.VERCEL ? BACKEND : '')),
             'import.meta.env.VITE_SERVER_NAME': JSON.stringify(ACTIVE) },
   plugins: [vue(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
