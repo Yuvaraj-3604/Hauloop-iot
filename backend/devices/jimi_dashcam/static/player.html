@@ -18,8 +18,6 @@
   .conn i{width:8px;height:8px;border-radius:50%;background:#94a3b8;display:inline-block}
   .conn.on{background:#052e16;color:#4ade80} .conn.on i{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
   .conn.off{background:#450a0a;color:#fca5a5} .conn.off i{background:#ef4444}
-  .recs{max-height:22%;overflow:auto;padding:4px 8px;background:#111827;border-top:1px solid #1f2937}
-  .recs a{color:#93c5fd;text-decoration:none;margin-right:10px}
 </style></head>
 <body>
 <div class="bar"><b id="title">Dashcam</b><span id="conn" class="conn"><i></i><span>Checking…</span></span><span id="clock" style="color:#94a3b8"></span><span class="sp"></span>
@@ -29,7 +27,6 @@
   <div class="tile"><video id="v0" muted autoplay playsinline></video><div class="lbl">CH1 · Road (front)</div><div class="st" id="s0">Connecting…</div></div>
   <div class="tile"><video id="v1" muted autoplay playsinline></video><div class="lbl">CH2 · Driver (inward)</div><div class="st" id="s1">Connecting…</div></div>
 </div>
-<div class="recs" id="recs"></div>
 <script>
 const q = new URLSearchParams(location.search), imei = q.get('imei'), vehicle = q.get('vehicle') || '';
 document.getElementById('title').textContent = (vehicle ? vehicle + ' · ' : '') + 'Dashcam live';
@@ -142,7 +139,6 @@ function startRec() {
       const blob = new Blob(chunks, { type: 'video/webm' });
       const secs = Math.round((Date.now() - started) / 1000);
       await fetch(`${base}/recordings?imei=${imei}&vehicle=${encodeURIComponent(vehicle)}&channel=${ch}&seconds=${secs}`, { method: 'POST', body: blob });
-      loadRecs();
     };
     mr.start(1000); recs.push(mr);
   }
@@ -151,13 +147,5 @@ function startRec() {
   recs.timer = setTimeout(stopRec, 5 * 60 * 1000);       // max 5 minutes per recording
 }
 function stopRec() { if (!recs) return; clearTimeout(recs.timer); recs.forEach(m => m.state !== 'inactive' && m.stop()); recs = null; btn.classList.remove('on'); btn.textContent = '● Record'; }
-function alertBar(t) { document.getElementById('recs').textContent = t; }
-async function loadRecs() {
-  try {
-    const r = await (await fetch(`${base}/recordings?imei=${imei}`)).json();
-    document.getElementById('recs').innerHTML = (r.recordings || []).slice(0, 8).map(x =>
-      `<a href="${base}/recordings/${x.id}" target="_blank">▶ ${x.started.slice(11, 19)} CH${+x.channel + 1} · ${x.seconds}s</a>`).join('') || '<span style="color:#64748b">No recordings yet</span>';
-  } catch (e) {}
-}
-loadRecs();
+function alertBar(t) { console.warn('[dashcam]', t); }
 </script></body></html>
