@@ -225,6 +225,10 @@ const selectedCamAlert = ref(null);      // alert whose clip is playing
 const camAlertClipUrl = ref(null);       // presigned S3 URL for .ts clip
 const camAlertClipLoading = ref(false);
 const camGpsStatus = ref(null);          // { lat, lng, speed, ignition, address, status, cam_gps_timestamp }
+const camRecordings = ref([]);
+const camRecLoading = ref(false);
+const camAlertsRefreshing = ref(false);
+const playingCamRec = ref(null);
 const liveTelemetry = ref(null);         // live AWS telemetry for the dashboard
 const selectedVehicleAwsAddress = ref('Fetching address...');
 const awsTrips = ref([]);
@@ -534,6 +538,8 @@ const resetSelectedVehicleState = (keepNotifications = false) => {
   selectedCamAlert.value = null;
   camAlertClipUrl.value = null;
   camLiveStream.value = null;
+  camRecordings.value = [];
+  playingCamRec.value = null;
   clearRouteLayer();
 };
 
@@ -5240,6 +5246,30 @@ const _elockLiveTimer = setInterval(async () => {
 }, 5000);
 onBeforeUnmount(() => clearInterval(_elockLiveTimer));
 
+const _camRecUrl = (id) => `${(import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')}/iot/jimi/recordings/${encodeURIComponent(id)}`;
+const _formatCamBytes = (b) => { const n = Number(b || 0); return n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`; };
+async function fetchCamRecordings() {
+  const vn = selectedVehicle.value?.vehicle_number || selectedVehicle.value?.name;
+  if (!vn) return;
+  camRecLoading.value = true;
+  try {
+    const { data } = await apiClient.get('/iot/jimi/recordings', { params: { vehicle: vn } });
+    camRecordings.value = data?.recordings || [];
+  } catch { camRecordings.value = []; }
+  finally { camRecLoading.value = false; }
+}
+async function refreshCamAlerts() {
+  const vn = selectedVehicle.value?.vehicle_number || selectedVehicle.value?.name;
+  if (!vn) return;
+  camAlertsRefreshing.value = true;
+  try {
+    const { data } = await apiClient.get(getUrl(API_ENDPOINTS.frappe, ResourceName.METHOD, 'cargoa_transport.api.timescale_telemetry.get_cam_alerts', { vehicle_id: vn, limit: 20 }));
+    if (data?.message?.success) camAlerts.value = data.message.data || [];
+  } catch {}
+  finally { camAlertsRefreshing.value = false; }
+}
+watch(activeDetailTab, (tab) => { if (tab === 'camera') fetchCamRecordings(); });
+
 </script>
 
 <template>
@@ -7199,6 +7229,74 @@ onBeforeUnmount(() => clearInterval(_elockLiveTimer));
                 allowfullscreen>
               </iframe>
             </template>
+          </div>
+
+          <!-- DASHCAM EVENT HISTORY -->
+          <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-[10px] font-black text-slate-800 uppercase tracking-widest">Dashcam Event History</h4>
+              <button @click="refreshCamAlerts()" class="text-[9px] font-bold text-slate-400 hover:text-blue-600 flex items-center gap-1 transition-colors">
+                <i class="pi pi-refresh text-[9px]" :class="{ 'pi-spin': camAlertsRefreshing }"></i> Refresh
+              </button>
+            </div>
+            <div v-if="!camAlerts.length" class="text-[10px] text-slate-400 font-bold text-center py-4">No dashcam events recorded.</div>
+            <div v-else class="space-y-2 max-h-[260px] overflow-y-auto pr-1 custom-scrollbar">
+              <div v-for="(al, idx) in camAlerts" :key="al.name || idx" class="p-3 rounded-xl border border-slate-100 bg-slate-50/70 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-800 text-[9px] font-black uppercase tracking-wide">
+                    {{ (al.cam_alert_type || al.event_name || 'Alert').replace(/[-_]/g, ' ') }}
+                  </span>
+                  <span class="text-[9px] font-bold text-slate-500 whitespace-nowrap">{{ formatDate(al.msg_time || al.cam_alert_timestamp) }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-[9px] text-slate-500">
+                  <span class="flex items-center gap-1 truncate">
+                    <i class="pi pi-map-marker text-blue-500 text-[9px] shrink-0"></i>
+                    <span class="truncate">{{ al.pos_text || 'Location unavailable' }}</span>
+                  </span>
+                  <span class="font-bold text-slate-600 whitespace-nowrap">{{ Math.round(al.speed ?? 0) }} km/h</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DASHCAM RECORDINGS -->
+          <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-[10px] font-black text-slate-800 uppercase tracking-widest">Dashcam Recordings</h4>
+              <button @click="fetchCamRecordings()" class="text-[9px] font-bold text-slate-400 hover:text-blue-600 flex items-center gap-1 transition-colors">
+                <i class="pi pi-refresh text-[9px]" :class="{ 'pi-spin': camRecLoading }"></i> Refresh
+              </button>
+            </div>
+            <div v-if="playingCamRec" class="rounded-xl border border-blue-200 bg-slate-900 overflow-hidden">
+              <div class="px-3 py-1.5 bg-slate-800 flex items-center justify-between text-white text-[9px] font-bold">
+                <span>{{ Number(playingCamRec.channel) === 2 ? 'CH2 · DRIVER' : 'CH1 · FRONT' }} · {{ playingCamRec.started }}</span>
+                <button @click="playingCamRec = null" class="text-slate-300 hover:text-white"><i class="pi pi-times text-[9px]"></i></button>
+              </div>
+              <video :src="_camRecUrl(playingCamRec.id)" class="w-full aspect-video bg-black" controls autoplay playsinline></video>
+            </div>
+            <div v-if="!camRecordings.length" class="text-[10px] text-slate-400 font-bold text-center py-4">No saved recordings yet.</div>
+            <div v-else class="space-y-2 max-h-[260px] overflow-y-auto pr-1 custom-scrollbar">
+              <div v-for="rec in camRecordings" :key="rec.id" class="p-3 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 text-[9px] font-black uppercase">
+                      {{ Number(rec.channel) === 2 ? 'CH2 · DRIVER' : 'CH1 · FRONT' }}
+                    </span>
+                    <span class="text-[9px] font-bold text-slate-700">{{ rec.seconds || 0 }}s</span>
+                    <span class="text-[9px] text-slate-400">{{ _formatCamBytes(rec.bytes) }}</span>
+                  </div>
+                  <div class="text-[9px] font-semibold text-slate-500 mt-1">{{ rec.started }}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button @click="playingCamRec = rec" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-black uppercase flex items-center gap-1">
+                    <i class="pi pi-play text-[8px]"></i> Play
+                  </button>
+                  <a :href="_camRecUrl(rec.id)" target="_blank" rel="noopener" class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i class="pi pi-external-link text-[9px]"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Alert Clip Player (Phase 2 - shown when alert is selected) -->

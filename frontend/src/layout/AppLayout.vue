@@ -187,6 +187,7 @@ const tabs = [
   { label: 'Transport Dashboard', icon: 'pi pi-truck', to: '/transport-dashboard' },
   { label: 'Dashboard', icon: 'pi pi-home', to: '/hrms-dashboard' },
   { label: 'Fleet Command dashboard', icon: 'pi pi-desktop', to: '/fleet-operations' },
+  { label: 'Dashcam', icon: 'pi pi-video', to: '/dashcam' },
   { label: 'Device Dashboard', icon: 'pi pi-chart-bar', to: '/fleeta/dashboard', also: ['/device-onboarding'] },
   { label: 'Compliance Dashboard', icon: 'pi pi-file-check', to: '/compliance-dashboard' },
   { label: 'FMS Dashboard', icon: 'pi pi-circle', to: '/fms-dashboard' },
@@ -194,7 +195,6 @@ const tabs = [
   { label: 'Dashboard', icon: 'pi pi-th-large', to: '/wms-dashboard' },
   { label: 'Fuel Dashboard', icon: 'pi pi-chart-line', to: '/fuel-dashboard' },
   { label: 'Device Capture', icon: 'pi pi-wifi', to: '/device-capture' },
-  { label: 'Dashcam', icon: 'pi pi-video', to: '/dashcam' },
 ];
 
 // Tab strip: arrows scroll it, mouse-drag on empty space scrolls it, and tabs can be dragged to reorder (saved in this browser).
