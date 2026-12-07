@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashcam live</title>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#0f172a;color:#e2e8f0;font:12px system-ui,Segoe UI,Arial;height:100vh;display:flex;flex-direction:column}
+  .bar{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#111827;border-bottom:1px solid #1f2937}
+  .bar b{font-size:12px} .sp{flex:1}
+  button{border:0;border-radius:6px;padding:5px 10px;font-weight:700;font-size:11px;cursor:pointer;background:#1f2937;color:#e2e8f0}
+  button.rec{background:#dc2626;color:#fff} button.rec.on{animation:p 1s infinite alternate} @keyframes p{to{background:#7f1d1d}}
+  .grid{flex:1;display:grid;grid-template-rows:1fr 1fr;gap:4px;padding:4px;min-height:0}
+  .tile{position:relative;background:#000;border-radius:8px;overflow:hidden;min-height:0}
+  video{width:100%;height:100%;object-fit:contain;background:#000}
+  .lbl{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.55);padding:2px 7px;border-radius:5px;font-weight:700;font-size:10.5px}
+  .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-weight:700;letter-spacing:.05em;text-align:center;padding:10px}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:4px}
+  .conn{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-weight:700;font-size:11px;background:#1f2937;color:#94a3b8}
+  .conn i{width:8px;height:8px;border-radius:50%;background:#94a3b8;display:inline-block}
+  .conn.on{background:#052e16;color:#4ade80} .conn.on i{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+  .conn.off{background:#450a0a;color:#fca5a5} .conn.off i{background:#ef4444}
+  .recs{max-height:22%;overflow:auto;padding:4px 8px;background:#111827;border-top:1px solid #1f2937}
+  .recs a{color:#93c5fd;text-decoration:none;margin-right:10px}
+</style></head>
+<body>
+<div class="bar"><b id="title">Dashcam</b><span id="conn" class="conn"><i></i><span>Checking…</span></span><span id="clock" style="color:#94a3b8"></span><span class="sp"></span>
+  <button id="reload" title="Reconnect both cameras">⟳</button>
+  <button id="rec" class="rec">● Record</button></div>
+<div class="grid">
+  <div class="tile"><video id="v0" muted autoplay playsinline></video><div class="lbl">CH1 · Road (front)</div><div class="st" id="s0">Connecting…</div></div>
+  <div class="tile"><video id="v1" muted autoplay playsinline></video><div class="lbl">CH2 · Driver (inward)</div><div class="st" id="s1">Connecting…</div></div>
+</div>
+<div class="recs" id="recs"></div>
+<script>
+const q = new URLSearchParams(location.search), imei = q.get('imei'), vehicle = q.get('vehicle') || '';
+document.getElementById('title').textContent = (vehicle ? vehicle + ' · ' : '') + 'Dashcam live';
+const base = location.pathname.replace(/\/player$/, '');
+const players = {};
+async function start(ch) {
+  const st = document.getElementById('s' + ch), v = document.getElementById('v' + ch);
+  st.style.display = 'flex'; st.textContent = 'Connecting…';
+  try { if (players[ch]) { players[ch].destroy(); delete players[ch]; } } catch (e) {}
+  try {
+    let r = null;
+    const t0 = Date.now();                             // show progress while Tracksolid wakes the camera (can take 10-40 s)
+    const tick = setInterval(() => { if (!players[ch]) st.textContent = `Camera ${ch + 1}: requesting live video from the camera… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+    for (let i = 0; i < 3; i++) {                      // Tracksolid sometimes answers 500 while the camera wakes up
+      try { r = await (await fetch(`${base}/stream?imei=${imei}&channel=${ch}`)).json(); } catch (e) { r = { ok: false, error: 'server not reachable' }; }
+      if (r.ok && r.result) break;
+      if (r.offline) break;                            // camera is off: say so at once, no waiting
+      st.textContent = `Camera ${ch + 1}: waking up… (${i + 1}/3)`;
+      await new Promise(res => setTimeout(res, 800));   // 2nd try usually answers in ~3 s once the camera is awake
+    }
+    clearInterval(tick);
+    if (r.offline) { st.textContent = r.error; return; }
+    if (!r.ok || !r.result) { failed[ch] = true; fallback(); throw new Error(r.error || 'camera offline / no stream'); }
+    if (!window.mpegts || !mpegts.isSupported()) throw new Error('browser cannot play FLV');
+    const p = mpegts.createPlayer({ type: 'flv', isLive: true, url: r.result },
+      { enableStashBuffer: false, liveBufferLatencyChasing: true, liveBufferLatencyMaxLatency: 1.5, liveBufferLatencyMinRemain: 0.3, lazyLoad: false });
+    players[ch] = p; p.attachMediaElement(v); p.load();
+    st.textContent = `Camera ${ch + 1}: stream received, loading picture…`;
+    p.on(mpegts.Events.ERROR, (t, d) => { st.style.display = 'flex'; st.textContent = 'Camera ' + (ch + 1) + ' stream stopped — ⟳ to reconnect'; });
+    v.onplaying = () => { st.style.display = 'none'; };
+    p.play().catch(() => {});
+    watch(ch, v, st);
+  } catch (e) { st.textContent = 'Camera ' + (ch + 1) + ': ' + e.message; }
+}
+const failed = {};
+async function fallback() {                            // both direct streams failed -> Tracksolid's own live page
+  if (!(failed[0] && failed[1]) || document.getElementById('fb')) return;
+  try {
+    const r = await (await fetch(`${base}/live-url?imei=${imei}`)).json();
+    const url = r.ok && r.result && (r.result.UrlCamera || r.result.url);
+    if (!url) return;
+    const g = document.querySelector('.grid');
+    g.innerHTML = `<iframe id="fb" src="${url}" style="width:100%;height:100%;border:0;grid-row:1/3" allowfullscreen></iframe>`;
+    document.getElementById('rec').style.display = 'none';
+    document.getElementById('recs').textContent = 'Direct stream unavailable now - showing Tracksolid player (recording works with the direct stream only). ⟳ to retry.';
+    document.getElementById('reload').onclick = () => location.reload();
+  } catch (e) {}
+}
+// watchdog: stream connected but no frames (black tile) -> reconnect that channel once, then say so
+const tries = {0: 0, 1: 0}, timers = {};
+function watch(ch, v, st) {
+  clearInterval(timers[ch]);
+  let last = -1, still = 0;
+  timers[ch] = setInterval(() => {
+    const t = v.currentTime;
+    still = (t === last) ? still + 1 : 0; last = t;
+    if (still >= 10) {                                  // 10 s without a new frame
+      clearInterval(timers[ch]);
+      if (tries[ch]++ < 1) { start(ch); return; }
+      st.style.display = 'flex';
+      st.textContent = ch === 0 ? 'No picture from the front (road) camera - check the lens is not covered / facing a wall. ⟳ to retry'
+                                : 'No picture from the driver camera. ⟳ to retry';
+    }
+  }, 1000);
+}
+function startAll() { failed[0] = failed[1] = false; tries[0] = tries[1] = 0; start(0); start(1); }          // both channels at the same time
+document.getElementById('reload').onclick = startAll;
+
+// ---- live connection status: Disconnected when the camera goes off, Connected (and auto-restart) when it comes back
+let connected = null;
+function stopAll(msg) {
+  for (const ch of [0, 1]) {
+    clearInterval(timers[ch]);
+    try { if (players[ch]) { players[ch].destroy(); delete players[ch]; } } catch (e) {}
+    const st = document.getElementById('s' + ch); st.style.display = 'flex'; st.textContent = msg;
+  }
+  if (recs) stopRec();
+}
+async function checkConn() {
+  let r;
+  try { r = await (await fetch(`${base}/cam-status?imei=${imei}`)).json(); }
+  catch (e) { if (connected === null) { connected = true; startAll(); } return; }   // status check unavailable: just try the stream
+  const el = document.getElementById('conn');
+  el.className = 'conn ' + (r.connected ? 'on' : 'off');
+  el.lastElementChild.textContent = r.connected ? 'Connected' : (r.known ? 'Disconnected' + (r.last_seen ? ' · last seen ' + r.last_seen.slice(11, 16) : '') : 'Not found');
+  el.title = r.text || '';
+  if (connected === r.connected) return;
+  const first = connected === null;
+  connected = r.connected;
+  if (!r.connected) stopAll('Camera disconnected' + (r.last_seen ? ' (last seen ' + r.last_seen + ')' : '') + ' — live video will start automatically when it reconnects');
+  else { if (!first) for (const ch of [0, 1]) document.getElementById('s' + ch).textContent = 'Camera connected — starting live…'; startAll(); }
+}
+checkConn();
+setInterval(checkConn, 5000);
+setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }, 1000);
+
+// ---- record both channels in the browser, upload to our server (saved as files + DB rows)
+let recs = null;
+const btn = document.getElementById('rec');
+btn.onclick = () => recs ? stopRec() : startRec();
+function startRec() {
+  recs = [];
+  for (const ch of [0, 1]) {
+    const v = document.getElementById('v' + ch);
+    if (!v.captureStream || v.readyState < 2) continue;
+    const mr = new MediaRecorder(v.captureStream(), { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
+    const chunks = [], started = new Date();
+    mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+    mr.onstop = async () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const secs = Math.round((Date.now() - started) / 1000);
+      await fetch(`${base}/recordings?imei=${imei}&vehicle=${encodeURIComponent(vehicle)}&channel=${ch}&seconds=${secs}`, { method: 'POST', body: blob });
+      loadRecs();
+    };
+    mr.start(1000); recs.push(mr);
+  }
+  if (!recs.length) { recs = null; alertBar('No camera is playing yet'); return; }
+  btn.classList.add('on'); btn.textContent = '■ Stop';
+  recs.timer = setTimeout(stopRec, 5 * 60 * 1000);       // max 5 minutes per recording
+}
+function stopRec() { if (!recs) return; clearTimeout(recs.timer); recs.forEach(m => m.state !== 'inactive' && m.stop()); recs = null; btn.classList.remove('on'); btn.textContent = '● Record'; }
+function alertBar(t) { document.getElementById('recs').textContent = t; }
+async function loadRecs() {
+  try {
+    const r = await (await fetch(`${base}/recordings?imei=${imei}`)).json();
+    document.getElementById('recs').innerHTML = (r.recordings || []).slice(0, 8).map(x =>
+      `<a href="${base}/recordings/${x.id}" target="_blank">▶ ${x.started.slice(11, 19)} CH${+x.channel + 1} · ${x.seconds}s</a>`).join('') || '<span style="color:#64748b">No recordings yet</span>';
+  } catch (e) {}
+}
+loadRecs();
+</script></body></html>

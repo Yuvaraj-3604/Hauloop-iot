@@ -1,0 +1,24 @@
+{
+  "_help": "Mock login users. To add a user, copy one block inside \"users\" and change the values. Restart the backend after editing.",
+  "users": [
+    {
+      "username": "jones",
+      "email": "jones@demo.local",
+      "password": "12345678",
+      "full_name": "Jones",
+      "phone": "+91 90000 00001",
+      "roles": ["Super Admin", "Fleet Operator", "FMS Admin", "Maintenance Manager", "HR", "HR User", "WH User", "Stock User",
+                "Purchase Manager", "Customer Service Rep", "Forwarder Manager", "Supplier User", "Customs Agent", "DMS User"],
+      "companies": ["Demo Company"]
+    },
+    {
+      "username": "demo.operator",
+      "email": "operator@demo.local",
+      "password": "12345678",
+      "full_name": "Demo Operator",
+      "phone": "Not set",
+      "roles": ["Fleet Operator"],
+      "companies": ["Demo Company"]
+    }
+  ]
+}

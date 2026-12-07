@@ -1,0 +1,9 @@
+{
+  "_help": "Which backend the app talks to. Change 'active' to local / dev / production and restart start-frontend.bat. Paste the production URL when you have it.",
+  "active": "dev",
+  "servers": {
+    "local": "http://localhost:8000",
+    "dev": "http://164.52.215.82:18000",
+    "production": ""
+  }
+}

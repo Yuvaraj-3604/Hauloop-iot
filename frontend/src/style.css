@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@source "./views";
+html, body, #app { margin: 0; height: 100%; }
+/* Fleet Command is designed full-viewport (h-[100dvh]); inside the app shell let it fill the content area instead. */
+.layout-content .h-\[100dvh\] { height: 100% !important; }
+/* Device Dashboard sets pixel heights on these two containers once at load (applyFullScreen).
+   When the browser is zoomed in/out the window size changes and those pixel values go stale,
+   leaving a gap at the bottom. Keep them sized by the layout instead. */
+.layout-content-wrapper { height: auto !important; }
+.layout-content { height: 100% !important; }
