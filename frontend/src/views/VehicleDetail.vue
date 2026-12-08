@@ -1,0 +1,1574 @@
+<template>
+  <div class="vd-page">
+    <!-- Breadcrumb + Vehicle Selector -->
+    <div class="vd-top-row">
+      <div class="vd-crumb">
+        <i class="pi pi-truck text-red-600" />
+        <router-link to="/vehicles" class="vd-crumb-link">Vehicles</router-link>
+        <i class="pi pi-angle-right text-slate-400 text-xs" />
+        <span :class="activeTab === 'travel' ? 'text-slate-600 cursor-pointer' : 'font-semibold text-slate-900'" @click="setTab('overview')">Vehicle Detail</span>
+        <template v-if="activeTab === 'travel'">
+          <i class="pi pi-angle-right text-slate-400 text-xs" />
+          <strong class="text-slate-900">Travel History</strong>
+        </template>
+      </div>
+
+      <div class="vd-veh-switch">
+        <label class="text-xs text-slate-500">Vehicle:</label>
+        <select v-model="selectedVehicle" class="vd-select" @change="onVehicleChange">
+          <option v-for="v in allVehicles" :key="v.vehicle_number" :value="v.vehicle_number">
+            {{ v.vehicle_number }} — {{ v.label }}
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Horizontal Module Tabs -->
+    <div class="vd-tabs">
+      <button
+        v-for="t in moduleTabs"
+        :key="t.key"
+        class="vd-tab"
+        :class="{ active: activeTab === t.key }"
+        @click="setTab(t.key)"
+      >
+        <i :class="t.icon" />
+        <span>{{ t.label }}</span>
+        <span v-if="t.dot" class="vd-tab-dot" :class="t.dot" />
+      </button>
+    </div>
+
+    <!-- Main Shell: Left Company Vehicle List + Right Vehicle Details -->
+    <div class="vd-main-split">
+      <!-- Company Vehicles List (same company) -->
+      <aside class="vd-comp-aside">
+        <div class="vd-comp-head">
+          <div class="vd-comp-title"><i class="pi pi-building text-red-600" /> {{ overview.vehicle?.company || 'Company Vehicles' }}</div>
+          <span class="vd-comp-cnt">{{ companyVehicles.length }}</span>
+        </div>
+        <div class="vd-comp-search">
+          <i class="pi pi-search" />
+          <input v-model="compFilter" placeholder="Filter company vehicles..." />
+        </div>
+        <div class="vd-comp-list">
+          <button
+            v-for="cv in filteredCompanyVehicles"
+            :key="cv.vehicle_number"
+            class="vd-comp-item"
+            :class="{ active: cv.vehicle_number === selectedVehicle }"
+            @click="selectCompanyVehicle(cv.vehicle_number)"
+          >
+            <div class="vd-comp-row1">
+              <span class="vd-comp-dot" :class="cv.status" />
+              <strong class="vd-comp-vno">{{ cv.vehicle_number }}</strong>
+              <span class="vd-comp-spd">{{ cv.speed }} km/h</span>
+            </div>
+            <div class="vd-comp-row2">
+              <span class="truncate">{{ cv.label }}</span>
+              <span class="vd-comp-st" :class="cv.status">{{ cv.status }}</span>
+            </div>
+          </button>
+        </div>
+      </aside>
+
+      <div class="vd-main-col">
+
+    <!-- ==================== SUMMARY BANNER ==================== -->
+    <!-- TPMS Banner (Image 1) -->
+    <div v-if="activeTab === 'tpms'" class="vd-banner">
+      <div class="vd-banner-left">
+        <div class="vd-tyre-badge">
+          <svg viewBox="0 0 64 64" class="w-12 h-12">
+            <circle cx="32" cy="32" r="26" fill="#334155" stroke="#1e293b" stroke-width="4" />
+            <circle cx="32" cy="32" r="14" fill="#cbd5e1" />
+            <circle cx="32" cy="32" r="6" fill="#64748b" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="vd-veh-no !mt-0">{{ tpms.vehicle_number || selectedVehicle }}</div>
+            <span class="vd-status-pill" :class="bannerStatusClass"><span class="vd-dot" /> {{ bannerStatusText }}</span>
+          </div>
+          <div class="vd-imei flex items-center gap-3 flex-wrap mt-0.5">
+            <span>{{ tpms.receiver_id }} &nbsp;|&nbsp; {{ tpms.serial }}</span>
+            <span class="inline-flex items-center gap-1 text-slate-500"><i class="pi pi-calendar text-[11px]" /> Last Update: {{ formattedLastUpdate }}</span>
+          </div>
+          <div class="vd-tags mt-1.5">
+            <span class="vd-tag purple">TPMS Device</span>
+            <span class="vd-tag blue">{{ tpms.tyre_count }} Tyres</span>
+            <span class="vd-tag green">{{ tpms.critical_count || tpms.warning_count ? 'Alert Active' : 'No Alerts' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vd-tpms-stats">
+        <div class="vd-tpms-stat">
+          <div class="vd-tpms-ic blue"><i class="pi pi-circle" /></div>
+          <div><div class="vd-stat-val">{{ tpms.tyre_count }}</div><div class="vd-stat-lbl">Total Tyres</div></div>
+        </div>
+        <div class="vd-tpms-stat">
+          <div class="vd-tpms-ic green"><i class="pi pi-check-circle" /></div>
+          <div><div class="vd-stat-val">{{ tpms.normal_count }}</div><div class="vd-stat-lbl">Normal</div></div>
+        </div>
+        <div class="vd-tpms-stat">
+          <div class="vd-tpms-ic amber"><i class="pi pi-exclamation-triangle" /></div>
+          <div><div class="vd-stat-val">{{ tpms.warning_count }}</div><div class="vd-stat-lbl">Warning</div></div>
+        </div>
+        <div class="vd-tpms-stat">
+          <div class="vd-tpms-ic red"><i class="pi pi-exclamation-circle" /></div>
+          <div><div class="vd-stat-val">{{ tpms.critical_count }}</div><div class="vd-stat-lbl">Critical</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Standard Vehicle Summary Banner (Images 2, 3, 4) -->
+    <div v-else class="vd-banner">
+      <div class="vd-banner-left">
+        <div class="vd-truck-thumb">
+          <svg viewBox="0 0 120 64" class="w-full h-full">
+            <rect x="6" y="12" width="68" height="36" rx="4" fill="#1e3a8a" />
+            <rect x="6" y="12" width="68" height="8" rx="3" fill="#dc2626" />
+            <path d="M76 20 L102 20 L112 32 L112 48 L76 48 Z" fill="#f8fafc" stroke="#cbd5e1" />
+            <path d="M82 24 L98 24 L106 32 L82 32 Z" fill="#334155" />
+            <circle cx="24" cy="50" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+            <circle cx="58" cy="50" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+            <circle cx="96" cy="50" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="vd-veh-no !mt-0">{{ overview.vehicle?.vehicle_number || selectedVehicle }}</div>
+            <span class="vd-status-pill" :class="bannerStatusClass">
+              <span class="vd-dot" /> {{ bannerStatusText }}
+            </span>
+          </div>
+          <div class="vd-imei flex items-center gap-3 flex-wrap mt-0.5">
+            <span v-if="activeTab === 'trip'">{{ overview.vehicle?.label }}</span>
+            <span v-else>IMEI: {{ overview.vehicle?.imei }} <i class="pi pi-copy cursor-pointer ml-1 text-slate-400 hover:text-slate-700" title="Copy IMEI" @click="copyImei" /></span>
+            <span class="inline-flex items-center gap-1 text-slate-600 font-medium"><i class="pi pi-calendar text-[11px] text-slate-500" /> Last Update: {{ formattedLastUpdate }}</span>
+          </div>
+          <div class="vd-tags mt-1.5">
+            <span v-for="tag in (overview.vehicle?.tags || [])" :key="tag" class="vd-tag" :class="tagClass(tag)">{{ tag }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Metrics: Travel History -->
+      <div v-if="activeTab === 'travel'" class="vd-metrics">
+        <div class="vd-metric"><i class="pi pi-arrows-h text-blue-600" /><div><div class="vd-m-val">{{ travel.summary?.total_distance_km }} km</div><div class="vd-m-lbl">Total Distance</div></div></div>
+        <div class="vd-metric"><i class="pi pi-clock text-red-500" /><div><div class="vd-m-val">{{ travel.summary?.total_duration }}</div><div class="vd-m-lbl">Total Duration</div></div></div>
+        <div class="vd-metric"><i class="pi pi-gauge text-blue-500" /><div><div class="vd-m-val">{{ travel.summary?.avg_speed }} km/h</div><div class="vd-m-lbl">Avg. Speed</div></div></div>
+        <div class="vd-metric"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-m-val">{{ travel.summary?.max_speed }} km/h</div><div class="vd-m-lbl">Max. Speed</div></div></div>
+        <div class="vd-metric"><i class="pi pi-filter text-amber-500" /><div><div class="vd-m-val">{{ travel.summary?.total_fuel_l }} L</div><div class="vd-m-lbl">Total Fuel</div></div></div>
+        <div class="vd-metric"><i class="pi pi-wifi text-indigo-600" /><div><div class="vd-m-val">{{ travel.summary?.satellites }}</div><div class="vd-m-lbl">Satellites</div></div></div>
+      </div>
+
+      <!-- Right Metrics: Trip & Tracking -->
+      <div v-else-if="activeTab === 'trip'" class="vd-metrics">
+        <div class="vd-metric"><i class="pi pi-gauge text-red-500" /><div><div class="vd-m-val">{{ tripData.metrics?.current_speed }} km/h</div><div class="vd-m-lbl">Current Speed</div></div></div>
+        <div class="vd-metric"><i class="pi pi-power-off text-emerald-600" /><div><div class="vd-m-val">{{ tripData.metrics?.ignition ? 'ON' : 'OFF' }}</div><div class="vd-m-lbl">Ignition</div></div></div>
+        <div class="vd-metric"><i class="pi pi-filter text-amber-500" /><div><div class="vd-m-val">{{ tripData.metrics?.fuel_level_pct }}%</div><div class="vd-m-lbl">Fuel Level</div></div></div>
+        <div class="vd-metric"><i class="pi pi-wifi text-emerald-600" /><div><div class="vd-m-val">{{ tripData.metrics?.gps_signal }}</div><div class="vd-m-lbl">GPS Signal</div></div></div>
+        <div class="vd-metric"><i class="pi pi-compass text-purple-600" /><div><div class="vd-m-val">{{ Number(tripData.metrics?.odometer_km || 0).toLocaleString() }} km</div><div class="vd-m-lbl">Odometer</div></div></div>
+        <div class="vd-metric"><i class="pi pi-clock text-blue-600" /><div><div class="vd-m-val">{{ tripData.metrics?.last_update }}</div><div class="vd-m-lbl">Last Update</div></div></div>
+      </div>
+
+      <!-- Right Metrics: Overview / GPS Tracker / Other -->
+      <div v-else class="vd-metrics">
+        <div class="vd-metric"><i class="pi pi-gauge text-blue-600" /><div><div class="vd-m-val">{{ overview.telemetry?.speed_kmh }} km/h</div><div class="vd-m-lbl">Speed</div></div></div>
+        <div class="vd-metric"><i class="pi pi-power-off text-red-500" /><div><div class="vd-m-val">{{ overview.telemetry?.ignition ? 'ON' : 'OFF' }}</div><div class="vd-m-lbl">Ignition</div></div></div>
+        <div class="vd-metric"><i class="pi pi-filter text-amber-500" /><div><div class="vd-m-val">{{ overview.telemetry?.fuel_level_liters }} L <span class="text-xs font-normal text-slate-500">({{ overview.telemetry?.fuel_level_percent }}%)</span></div><div class="vd-m-lbl">Fuel Level</div></div></div>
+        <div class="vd-metric"><i class="pi pi-globe text-blue-500" /><div><div class="vd-m-val">{{ overview.telemetry?.satellites }}</div><div class="vd-m-lbl">Satellites</div></div></div>
+        <div class="vd-metric"><i class="pi pi-wifi text-emerald-600" /><div><div class="vd-m-val">{{ overview.telemetry?.gsm_signal }} / 5</div><div class="vd-m-lbl">GSM Signal</div></div></div>
+        <div class="vd-metric"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-m-val">{{ overview.telemetry?.battery_pct }}%</div><div class="vd-m-lbl">Battery</div></div></div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: OVERVIEW / GPS TRACKER (Image 3) ==================== -->
+    <div v-if="activeTab === 'overview' || activeTab === 'gps' || activeTab === 'fuel'" class="vd-bento">
+      <!-- Left Column -->
+      <div class="vd-col-left">
+        <div class="vd-card">
+          <div class="vd-card-head"><i class="pi pi-truck text-red-600" /> Vehicle Information</div>
+          <div class="vd-kv-list">
+            <div class="vd-kv"><span>Vehicle No.</span><strong>{{ overview.vehicle?.vehicle_number }}</strong></div>
+            <div class="vd-kv"><span>IMEI</span><strong class="font-mono text-xs">{{ overview.vehicle?.imei }}</strong></div>
+            <div class="vd-kv"><span>Device Time</span><strong>{{ overview.vehicle?.device_time }}</strong></div>
+            <div class="vd-kv"><span>Last Update</span><strong>{{ overview.vehicle?.last_updated }}</strong></div>
+            <div class="vd-kv"><span>Model</span><strong>{{ overview.vehicle?.model }}</strong></div>
+            <div class="vd-kv"><span>Status</span><span class="vd-badge-green">{{ overview.vehicle?.status }}</span></div>
+          </div>
+        </div>
+
+        <div class="vd-card">
+          <div class="vd-card-head"><i class="pi pi-chart-bar text-red-600" /> Live Telemetry</div>
+          <div class="vd-mini-grid">
+            <div class="vd-mini"><i class="pi pi-gauge text-blue-600" /><div><div class="vd-mini-v">{{ overview.telemetry?.speed_kmh }} km/h</div><div class="vd-mini-l">Speed</div></div></div>
+            <div class="vd-mini"><i class="pi pi-power-off text-red-500" /><div><div class="vd-mini-v">{{ overview.telemetry?.ignition ? 'ON' : 'OFF' }}</div><div class="vd-mini-l">Ignition</div></div></div>
+            <div class="vd-mini"><i class="pi pi-filter text-amber-500" /><div><div class="vd-mini-v">{{ overview.telemetry?.fuel_level_liters }} L</div><div class="vd-mini-l">({{ overview.telemetry?.fuel_level_percent }}%) Fuel</div></div></div>
+            <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-mini-v">{{ overview.telemetry?.battery_pct }}%</div><div class="vd-mini-l">{{ overview.telemetry?.battery_voltage }} V</div></div></div>
+            <div class="vd-mini"><i class="pi pi-flash text-blue-500" /><div><div class="vd-mini-v">{{ overview.telemetry?.external_voltage }} V</div><div class="vd-mini-l">External Voltage</div></div></div>
+            <div class="vd-mini"><i class="pi pi-sun text-red-500" /><div><div class="vd-mini-v">{{ overview.telemetry?.fuel_temp_c }} °C</div><div class="vd-mini-l">Fuel Temp</div></div></div>
+          </div>
+        </div>
+
+        <div class="vd-card">
+          <div class="vd-card-head"><i class="pi pi-sliders-h text-purple-600" /> Sensors &amp; Status</div>
+          <div class="vd-sensor-grid">
+            <div class="vd-sens"><i class="pi pi-car text-emerald-600" /><div><div class="vd-sens-l">Movement</div><div class="vd-sens-v">{{ overview.sensors?.movement ? 'Yes' : 'No' }}</div></div></div>
+            <div class="vd-sens"><i class="pi pi-moon text-blue-500" /><div><div class="vd-sens-l">Sleep Mode</div><div class="vd-sens-v">{{ overview.sensors?.sleep_mode ? 'Yes' : 'No' }}</div></div></div>
+            <div class="vd-sens"><i class="pi pi-shield text-emerald-600" /><div><div class="vd-sens-l">Power Cut</div><div class="vd-sens-v">{{ overview.sensors?.power_cut ? 'Yes' : 'No' }}</div></div></div>
+            <div class="vd-sens"><i class="pi pi-truck text-emerald-600" /><div><div class="vd-sens-l">Towing</div><div class="vd-sens-v">{{ overview.sensors?.towing ? 'Yes' : 'No' }}</div></div></div>
+            <div class="vd-sens"><i class="pi pi-exclamation-triangle text-emerald-600" /><div><div class="vd-sens-l">Crash</div><div class="vd-sens-v">{{ overview.sensors?.crash ? 'Yes' : 'No' }}</div></div></div>
+            <div class="vd-sens"><i class="pi pi-wifi text-emerald-600" /><div><div class="vd-sens-l">Jamming</div><div class="vd-sens-v">{{ overview.sensors?.jamming ? 'Yes' : 'No' }}</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 2-column area -->
+      <div class="vd-col-right">
+        <!-- Map + Current Location -->
+        <div class="vd-top-split">
+          <div class="vd-card vd-map-card">
+            <div ref="overviewMapEl" class="vd-leaflet-box" />
+          </div>
+
+          <div class="vd-card flex flex-col justify-between h-full">
+            <div>
+              <div class="vd-card-head"><i class="pi pi-map-marker text-red-600" /> Current Location</div>
+              <div class="vd-kv-list">
+                <div class="vd-kv"><span>Latitude</span><strong>{{ overview.location?.latitude ?? '—' }}</strong></div>
+                <div class="vd-kv"><span>Longitude</span><strong>{{ overview.location?.longitude ?? '—' }}</strong></div>
+                <div class="vd-kv"><span>Altitude</span><strong>{{ overview.location?.altitude_m }} m</strong></div>
+                <div class="vd-kv"><span>Heading</span><strong>{{ overview.location?.heading }}° ({{ overview.location?.heading_dir }})</strong></div>
+                <div class="vd-kv"><span>Dallas Temp</span><strong>{{ overview.location?.dallas_temperature_c }} °C</strong></div>
+                <div class="vd-kv"><span>Sensor ID</span><strong class="font-mono text-xs">{{ overview.location?.dallas_sensor_id }}</strong></div>
+              </div>
+            </div>
+            <div class="mt-2 pt-2 border-t border-slate-100 text-[11.5px] text-slate-600">
+              <div class="text-[10.5px] font-semibold text-slate-400 mb-0.5">Address</div>
+              <div class="font-medium text-slate-800 break-words leading-snug">{{ resolvedAddress || overview.location?.area || '—' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom: Travel History + Fuel History (or Fuel Refill Locations in Fuel & Energy tab) -->
+        <div class="vd-bottom-split">
+          <div v-if="activeTab === 'fuel'" class="vd-card">
+            <div class="vd-card-head-row">
+              <div class="vd-card-head"><i class="pi pi-map-marker text-emerald-600" /> Fuel Filled Locations</div>
+              <span class="vd-badge-green">{{ (overview.fuel_history?.refills || []).length }} Refills</span>
+            </div>
+            <table class="vd-mini-table mt-2">
+              <thead><tr><th>Date &amp; Time</th><th>Location</th><th>Filled</th><th>Level (Before → After)</th></tr></thead>
+              <tbody>
+                <tr
+                  v-for="(rf, idx) in (overview.fuel_history?.refills || [])"
+                  :key="idx"
+                  class="cursor-pointer hover:bg-emerald-50/50"
+                  @click="focusFuelRefill(rf)"
+                >
+                  <td class="font-mono text-[11px]">{{ rf.ts }}</td>
+                  <td class="truncate max-w-[140px]">{{ rf.area }}</td>
+                  <td><span class="font-bold text-emerald-600">+{{ rf.added_l }} L</span></td>
+                  <td>{{ rf.before_l }} → {{ rf.after_l }} L</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div v-else class="vd-card">
+            <div class="vd-card-head-row">
+              <div class="vd-card-head"><i class="pi pi-directions text-red-600" /> Travel History</div>
+              <button class="vd-link-btn" @click="setTab('travel')">View All →</button>
+            </div>
+            <div class="vd-pill-row">
+              <button v-for="r in ['Today', 'Yesterday', 'Last 7 Days', 'Custom']" :key="r" class="vd-filter-pill" :class="{ active: tripRange === r }" @click="tripRange = r">{{ r }}</button>
+            </div>
+            <table class="vd-mini-table">
+              <thead><tr><th>#</th><th>Trip Time</th><th>From → To</th><th>Distance</th><th>Avg. Speed</th><th>Max. Speed</th></tr></thead>
+              <tbody>
+                <tr v-for="tr in (overview.travel_history?.trips || [])" :key="tr.index">
+                  <td>{{ tr.index }}</td>
+                  <td>{{ tr.trip_time }}</td>
+                  <td class="truncate max-w-[140px]">{{ tr.from_to }}</td>
+                  <td>{{ tr.distance_km }} km</td>
+                  <td>{{ tr.avg_speed }} km/h</td>
+                  <td>{{ tr.max_speed }} km/h</td>
+                </tr>
+                <tr v-if="!overview.travel_history?.trips?.length">
+                  <td colspan="6" class="text-center text-slate-400 py-4">No trips recorded yet</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="vd-trip-totals">
+              <div><span>Total Distance</span><strong>{{ overview.travel_history?.summary?.total_distance_km }} km</strong></div>
+              <div><span>Total Trip Time</span><strong>{{ overview.travel_history?.summary?.total_duration }}</strong></div>
+              <div><span>Avg. Speed</span><strong>{{ overview.travel_history?.summary?.avg_speed }} km/h</strong></div>
+              <div><span>Max. Speed</span><strong>{{ overview.travel_history?.summary?.max_speed }} km/h</strong></div>
+            </div>
+          </div>
+
+          <div class="vd-card">
+            <div class="vd-card-head-row">
+              <div class="vd-card-head"><i class="pi pi-filter text-red-600" /> Fuel History</div>
+              <button class="vd-link-btn" @click="setTab('travel')">View All →</button>
+            </div>
+            <div class="vd-pill-row">
+              <button v-for="r in ['24 Hours', '7 Days', '30 Days', 'Custom']" :key="r" class="vd-filter-pill" :class="{ active: fuelRange === r }" @click="fuelRange = r">{{ r }}</button>
+            </div>
+            <!-- SVG Fuel Area Chart -->
+            <div class="vd-chart-box">
+              <svg viewBox="0 0 360 120" class="w-full h-28">
+                <defs>
+                  <linearGradient id="fuelGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
+                    <stop offset="100%" stop-color="#22c55e" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <line v-for="y in [20, 45, 70, 95]" :key="y" x1="32" :y1="y" x2="350" :y2="y" stroke="#f1f5f9" />
+                <text x="2" y="24" font-size="9" fill="#94a3b8">100%</text>
+                <text x="6" y="49" font-size="9" fill="#94a3b8">75%</text>
+                <text x="6" y="74" font-size="9" fill="#94a3b8">50%</text>
+                <text x="6" y="99" font-size="9" fill="#94a3b8">25%</text>
+                <path :d="fuelAreaPath" fill="url(#fuelGrad)" />
+                <path :d="fuelLinePath" fill="none" stroke="#16a34a" stroke-width="2.2" />
+              </svg>
+              <div class="vd-fuel-badge">{{ overview.fuel_history?.closing_pct }}%</div>
+            </div>
+            <div class="vd-fuel-kpis">
+              <div class="vd-fkpi"><div class="vd-fkpi-l">Opening</div><div class="vd-fkpi-v">{{ overview.fuel_history?.opening_pct }}%</div><div class="vd-fkpi-s">({{ overview.fuel_history?.opening_l }} L)</div></div>
+              <div class="vd-fkpi"><div class="vd-fkpi-l">Closing</div><div class="vd-fkpi-v">{{ overview.fuel_history?.closing_pct }}%</div><div class="vd-fkpi-s">({{ overview.fuel_history?.closing_l }} L)</div></div>
+              <div class="vd-fkpi"><div class="vd-fkpi-l">Consumed</div><div class="vd-fkpi-v text-red-600">{{ overview.fuel_history?.consumed_l }} L</div></div>
+              <div class="vd-fkpi"><div class="vd-fkpi-l">Fuel Temp</div><div class="vd-fkpi-v">{{ overview.fuel_history?.fuel_temp_c }} °C</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: TPMS (Image 1) ==================== -->
+    <div v-else-if="activeTab === 'tpms'" class="vd-tpms-wrap">
+      <div class="vd-subtabs">
+        <button class="vd-subtab" :class="{ active: tpmsSub === 'overview' }" @click="tpmsSub = 'overview'"><i class="pi pi-car" /> Overview</button>
+        <button class="vd-subtab" :class="{ active: tpmsSub === 'details' }" @click="tpmsSub = 'details'"><i class="pi pi-table" /> Tyre Details</button>
+      </div>
+
+      <div v-if="tpmsSub === 'overview'" class="vd-tpms-grid">
+        <!-- Left: Truck Axle Diagram + Tyre Cards -->
+        <div class="vd-tpms-left">
+          <div class="vd-card vd-axle-card">
+            <div class="vd-axle-layout">
+              <div class="vd-tyre-col">
+                <div v-for="t in leftTyres" :key="t.position" class="vd-tyre-box" :class="t.status">
+                  <div class="vd-tyre-head">
+                    <span>{{ t.position }} ({{ t.label }})</span>
+                    <i class="pi pi-check-circle text-emerald-600" />
+                  </div>
+                  <div class="vd-tyre-psi">{{ t.pressure_psi != null ? t.pressure_psi + ' PSI' : '— PSI' }}</div>
+                  <div class="vd-tyre-temp"><i class="pi pi-sun text-emerald-600" /> {{ t.temperature_c != null ? t.temperature_c + ' °C' : '— °C' }}</div>
+                </div>
+              </div>
+
+              <!-- Top-Down Truck SVG -->
+              <div class="vd-truck-top">
+                <svg viewBox="0 0 120 220" class="w-32 h-56">
+                  <!-- Tyres -->
+                  <rect x="10" y="34" width="14" height="32" rx="4" fill="#16a34a" />
+                  <rect x="96" y="34" width="14" height="32" rx="4" fill="#16a34a" />
+                  <rect x="10" y="148" width="14" height="34" rx="4" fill="#16a34a" />
+                  <rect x="96" y="148" width="14" height="34" rx="4" fill="#16a34a" />
+                  <!-- Cab -->
+                  <rect x="26" y="14" width="68" height="58" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+                  <rect x="34" y="20" width="52" height="18" rx="4" fill="#1e293b" />
+                  <!-- Cargo Body -->
+                  <rect x="24" y="80" width="72" height="122" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+                  <line x1="36" y1="88" x2="36" y2="194" stroke="#e2e8f0" stroke-width="2" />
+                  <line x1="60" y1="88" x2="60" y2="194" stroke="#e2e8f0" stroke-width="2" />
+                  <line x1="84" y1="88" x2="84" y2="194" stroke="#e2e8f0" stroke-width="2" />
+                </svg>
+              </div>
+
+              <div class="vd-tyre-col">
+                <div v-for="t in rightTyres" :key="t.position" class="vd-tyre-box" :class="t.status">
+                  <div class="vd-tyre-head">
+                    <span>{{ t.position }} ({{ t.label }})</span>
+                    <i class="pi pi-check-circle text-emerald-600" />
+                  </div>
+                  <div class="vd-tyre-psi">{{ t.pressure_psi != null ? t.pressure_psi + ' PSI' : '— PSI' }}</div>
+                  <div class="vd-tyre-temp"><i class="pi pi-sun text-emerald-600" /> {{ t.temperature_c != null ? t.temperature_c + ' °C' : '— °C' }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vd-card">
+            <div class="vd-card-head"><i class="pi pi-bell text-red-600" /> Recent Alerts</div>
+            <div v-if="!tpms.alerts?.length" class="flex items-center gap-2 text-xs text-slate-600 py-2">
+              <i class="pi pi-check-circle text-emerald-600" /> No tyre related alerts in the last 24 hours.
+            </div>
+            <div v-for="(a, i) in tpms.alerts" :key="i" class="text-xs py-1.5 border-b border-slate-100">
+              {{ a.message }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: TPMS Summary + Pressure Trend -->
+        <div class="vd-tpms-right">
+          <div class="vd-card">
+            <div class="vd-card-head"><i class="pi pi-gauge text-red-600" /> TPMS Summary</div>
+            <div class="vd-kv-list">
+              <div class="vd-kv"><span>Avg. Pressure</span><strong>{{ tpms.avg_pressure_psi != null ? tpms.avg_pressure_psi + ' PSI' : '—' }}</strong></div>
+              <div class="vd-kv"><span>Avg. Temperature</span><strong>{{ tpms.avg_temp_c != null ? tpms.avg_temp_c + ' °C' : '—' }}</strong></div>
+              <div class="vd-kv"><span>Tyres (Normal)</span><strong class="text-emerald-600">{{ tpms.normal_count }}</strong></div>
+              <div class="vd-kv"><span>Tyres (Warning)</span><strong class="text-amber-500">{{ tpms.warning_count }}</strong></div>
+              <div class="vd-kv"><span>Tyres (Critical)</span><strong class="text-red-600">{{ tpms.critical_count }}</strong></div>
+            </div>
+          </div>
+
+          <div class="vd-card">
+            <div class="vd-card-head-row">
+              <div class="vd-card-head"><i class="pi pi-chart-line text-red-600" /> Pressure Trend (6 h)</div>
+              <div class="flex items-center gap-3 text-xs">
+                <span v-for="(t, i) in (tpms.tyres || []).slice(0, 4)" :key="t.position" class="flex items-center gap-1">
+                  <span class="w-2.5 h-2.5 rounded-full" :style="{ background: tpmsColors[i % 4] }" /> {{ t.position }}
+                </span>
+              </div>
+            </div>
+            <svg viewBox="0 0 420 150" class="w-full h-40">
+              <line v-for="y in [20, 48, 76, 104, 128]" :key="y" x1="44" :y1="y" x2="405" :y2="y" stroke="#f1f5f9" />
+              <text x="4" y="24" font-size="9" fill="#94a3b8">120 PSI</text>
+              <text x="4" y="52" font-size="9" fill="#94a3b8">110 PSI</text>
+              <text x="4" y="80" font-size="9" fill="#94a3b8">100 PSI</text>
+              <text x="8" y="108" font-size="9" fill="#94a3b8">90 PSI</text>
+              <text x="8" y="132" font-size="9" fill="#94a3b8">80 PSI</text>
+              <path v-for="(line, idx) in tpmsTrendLines" :key="idx" :d="line" fill="none" :stroke="tpmsColors[idx % 4]" stroke-width="2" />
+              <text v-for="(pt, i) in (tpms.pressure_trend || [])" :key="i" :x="55 + i * 66" y="145" font-size="9" fill="#64748b">{{ pt.time }}</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tyre Details Sub-Tab -->
+      <div v-else class="vd-card">
+        <table class="vd-mini-table">
+          <thead><tr><th>Position</th><th>Label</th><th>Pressure (PSI)</th><th>Temperature (°C)</th><th>Battery</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr v-for="t in (tpms.tyres || [])" :key="t.position">
+              <td class="font-bold">{{ t.position }}</td>
+              <td>{{ t.label }}</td>
+              <td>{{ t.pressure_psi }} PSI</td>
+              <td>{{ t.temperature_c }} °C</td>
+              <td>{{ t.battery }}%</td>
+              <td><span class="vd-badge-green">{{ t.status }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: TRAVEL HISTORY (Image 2) ==================== -->
+    <div v-else-if="activeTab === 'travel'" class="vd-travel-wrap">
+      <div class="vd-filter-bar">
+        <div class="vd-fgroup">
+          <label>Date &amp; Time Range</label>
+          <input v-model="travelDateRange" class="vd-finput" />
+        </div>
+        <div class="vd-fgroup">
+          <label>Interval</label>
+          <select v-model="travelInterval" class="vd-finput" @change="loadTravel">
+            <option :value="1">1 Minute</option>
+            <option :value="5">5 Minutes</option>
+            <option :value="15">15 Minutes</option>
+          </select>
+        </div>
+        <div class="vd-fgroup">
+          <label>Route</label>
+          <select v-model="travelRoute" class="vd-finput" @change="loadTravel">
+            <option value="all">All Movements</option>
+            <option value="moving">Moving Only</option>
+          </select>
+        </div>
+        <button class="vd-btn-red" @click="loadTravel"><i class="pi pi-search" /> Search</button>
+        <div class="ml-auto flex items-center gap-2">
+          <button class="vd-btn-out" @click="setTab('trip')"><i class="pi pi-play" /> Play Route</button>
+          <button class="vd-btn-out" @click="setTab('overview')"><i class="pi pi-map" /> Map View</button>
+          <button class="vd-btn-out" @click="exportTravelCsv"><i class="pi pi-download" /> Export CSV</button>
+        </div>
+      </div>
+
+      <div class="vd-card">
+        <div class="vd-card-head-row mb-3">
+          <div class="vd-card-head">
+            <i class="pi pi-chart-bar text-red-600" /> GPS Track — {{ travelInterval }} Minute Interval
+            <span class="text-xs font-normal text-slate-500 ml-1">({{ travel.total }} Records)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="vd-tbl-search">
+              <i class="pi pi-search" />
+              <input v-model="travelSearch" placeholder="Search in records..." @input="loadTravel" />
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="vd-gps-table">
+            <thead>
+              <tr>
+                <th rowspan="2">#</th>
+                <th rowspan="2">Date &amp; Time</th>
+                <th colspan="3" class="grp-loc"><i class="pi pi-map-marker" /> Location</th>
+                <th colspan="3" class="grp-fuel"><i class="pi pi-filter" /> Fuel</th>
+                <th colspan="4" class="grp-info"><i class="pi pi-info-circle" /> Info</th>
+              </tr>
+              <tr>
+                <th class="sub-loc">Area / Address</th>
+                <th class="sub-loc">Latitude</th>
+                <th class="sub-loc">Longitude</th>
+                <th class="sub-fuel">Total (L)</th>
+                <th class="sub-fuel">Burn (L)</th>
+                <th class="sub-fuel">Balance (L)</th>
+                <th class="sub-info">Speed (km/h)</th>
+                <th class="sub-info">Heading (°)</th>
+                <th class="sub-info">Ignition</th>
+                <th class="sub-info">Battery (V)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in (travel.records || [])" :key="r.index">
+                <td>{{ r.index }}</td>
+                <td class="font-mono text-xs">{{ r.ts }}</td>
+                <td>{{ r.area }}</td>
+                <td class="font-mono text-xs">{{ r.latitude }}</td>
+                <td class="font-mono text-xs">{{ r.longitude }}</td>
+                <td>{{ r.fuel_total_l }}</td>
+                <td>{{ r.fuel_burn_l }}</td>
+                <td>{{ r.fuel_balance_l }}</td>
+                <td class="font-semibold">{{ r.speed_kmh }}</td>
+                <td>{{ r.heading }}</td>
+                <td>
+                  <span class="vd-ign-pill" :class="r.ignition ? 'on' : 'off'">
+                    <i class="pi pi-power-off text-[10px]" /> {{ r.ignition ? 'ON' : 'OFF' }}
+                  </span>
+                </td>
+                <td>{{ r.battery_v }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="vd-pager">
+          <span class="text-xs text-slate-500">
+            Showing {{ (travelPage - 1) * 10 + 1 }} – {{ Math.min(travelPage * 10, travel.total || 0) }} of {{ travel.total || 0 }} records
+          </span>
+          <div class="flex items-center gap-1">
+            <button class="vd-pg-btn" :disabled="travelPage <= 1" @click="travelPage--; loadTravel()">‹</button>
+            <button
+              v-for="p in totalPages"
+              :key="p"
+              class="vd-pg-btn"
+              :class="{ active: p === travelPage }"
+              @click="travelPage = p; loadTravel()"
+            >{{ p }}</button>
+            <button class="vd-pg-btn" :disabled="travelPage >= totalPages" @click="travelPage++; loadTravel()">›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: TRIP & TRACKING (Image 4) ==================== -->
+    <div v-else-if="activeTab === 'trip'" class="vd-trip-grid">
+      <div class="vd-col-left">
+        <div class="vd-card">
+          <div class="vd-card-head-row">
+            <div class="vd-card-head"><i class="pi pi-briefcase text-red-600" /> Trip Details —</div>
+            <span class="vd-badge-green">{{ tripData.trip?.status }}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs mt-2">
+            <div class="vd-kv"><span>Trip Start</span><strong>{{ tripData.trip?.trip_start }}</strong></div>
+            <div class="vd-kv"><span>From</span><strong>{{ tripData.trip?.from_area }}</strong></div>
+            <div class="vd-kv"><span>Running Time</span><strong>{{ tripData.trip?.running_time }}</strong></div>
+            <div class="vd-kv"><span>To</span><strong>{{ tripData.trip?.to_area }}</strong></div>
+            <div class="vd-kv"><span>Distance</span><strong>{{ tripData.trip?.distance_km }} km</strong></div>
+            <div class="vd-kv"><span>Engine On</span><strong>{{ tripData.trip?.engine_on_time }}</strong></div>
+            <div class="vd-kv"><span>Avg. Speed</span><strong>{{ tripData.trip?.avg_speed }} km/h</strong></div>
+            <div class="vd-kv"><span>Driver</span><strong>{{ tripData.trip?.driver }}</strong></div>
+            <div class="vd-kv"><span>Max. Speed</span><strong>{{ tripData.trip?.max_speed }} km/h</strong></div>
+            <div class="vd-kv"><span>Trip ID</span><strong class="font-mono">{{ tripData.trip?.trip_id }}</strong></div>
+          </div>
+        </div>
+
+        <div class="vd-card">
+          <div class="vd-card-head"><i class="pi pi-wave-pulse text-purple-600" /> Live Vehicle Status</div>
+          <div class="grid grid-cols-4 gap-2 mt-2">
+            <div class="vd-st-tile"><i class="pi pi-power-off text-emerald-600" /><div class="vd-st-l">Ignition</div><div class="vd-st-v">{{ tripData.live_status?.ignition }}</div></div>
+            <div class="vd-st-tile"><i class="pi pi-cog text-emerald-600" /><div class="vd-st-l">Engine</div><div class="vd-st-v">{{ tripData.live_status?.engine }}</div></div>
+            <div class="vd-st-tile"><i class="pi pi-wifi text-emerald-600" /><div class="vd-st-l">GPS</div><div class="vd-st-v">{{ tripData.live_status?.gps }}</div></div>
+            <div class="vd-st-tile"><i class="pi pi-filter text-amber-500" /><div class="vd-st-l">Fuel Level</div><div class="vd-st-v">{{ tripData.live_status?.fuel_pct }}</div></div>
+            <div class="vd-st-tile"><i class="pi pi-bolt text-blue-600" /><div class="vd-st-l">Battery</div><div class="vd-st-v">{{ tripData.live_status?.battery_v }}</div></div>
+            <div class="vd-st-tile"><i class="pi pi-sun text-blue-500" /><div class="vd-st-l">Temp.</div><div class="vd-st-v">{{ tripData.live_status?.temp }}</div></div>
+            <div class="vd-st-tile"><i class="pi pi-lock text-slate-600" /><div class="vd-st-l">E-Lock</div><div class="vd-st-v">{{ tripData.live_status?.elock }}</div></div>
+            <div class="vd-st-tile"><i class="pi pi-circle text-emerald-600" /><div class="vd-st-l">TPMS</div><div class="vd-st-v">{{ tripData.live_status?.tpms }}</div></div>
+          </div>
+        </div>
+
+        <div class="vd-card">
+          <div class="vd-card-head"><i class="pi pi-calendar text-blue-600" /> Trip Events</div>
+          <div class="flex flex-col gap-2.5 mt-2">
+            <div v-for="(ev, idx) in (tripData.events || [])" :key="idx" class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" :class="ev.color === 'green' ? 'bg-emerald-500' : ev.color === 'blue' ? 'bg-blue-500' : 'bg-amber-500'" />
+                <strong class="text-slate-800">{{ ev.title }}</strong>
+                <span v-if="ev.badge" class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-semibold text-[11px]">{{ ev.badge }}</span>
+              </div>
+              <div class="text-slate-500">{{ ev.ts }}</div>
+              <div class="text-slate-600 truncate max-w-[140px]">{{ ev.location }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Route Tracking Map -->
+      <div class="vd-card vd-route-card">
+        <div class="vd-card-head-row mb-2">
+          <div class="vd-card-head"><i class="pi pi-map-marker text-red-600" /> Live Route Tracking</div>
+          <span class="vd-badge-green"><span class="vd-dot" /> Live</span>
+        </div>
+        <div class="relative flex-1 flex flex-col min-h-[540px]">
+          <div ref="tripMapEl" class="vd-leaflet-box flex-1 h-full min-h-[540px]" />
+          <div class="vd-route-bar">
+            <span><i class="pi pi-arrows-h" /> {{ tripData.trip?.distance_km }} km</span>
+            <span><i class="pi pi-clock" /> {{ tripData.trip?.running_time }}</span>
+            <span><i class="pi pi-gauge" /> {{ tripData.trip?.avg_speed }} km/h (Avg)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 5: E-LOCK (2-Column) ==================== -->
+    <div v-else-if="activeTab === 'elock'" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+      <div class="vd-card flex flex-col min-h-[420px]">
+        <div class="vd-sec-title mb-3">ELOCK STATUS</div>
+        <div v-if="elockInfo.hasData" class="flex flex-col gap-3 vd-elock-big">
+          <ElockAnim :closed="elockInfo.locked" :sealed="elockInfo.sealed" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-slate-50 rounded-lg p-3 text-center">
+              <div class="text-[10px] font-bold text-slate-400 tracking-wider">BATTERY</div>
+              <div class="text-xs font-bold text-slate-800 mt-1"><i class="pi pi-bolt text-amber-500 mr-1" />{{ elockInfo.battery }}%</div>
+            </div>
+            <div class="bg-slate-50 rounded-lg p-3 text-center">
+              <div class="text-[10px] font-bold text-slate-400 tracking-wider">SEAL</div>
+              <div class="text-xs font-bold mt-1" :class="elockInfo.sealed ? 'text-emerald-600' : 'text-slate-600'">
+                <i class="pi pi-shield mr-1" />{{ elockInfo.sealed ? 'Sealed' : 'Not sealed' }}
+              </div>
+            </div>
+            <div class="bg-slate-50 rounded-lg p-3 text-center">
+              <div class="text-[10px] font-bold text-slate-400 tracking-wider">SHACKLE</div>
+              <div class="text-xs font-bold mt-1" :class="elockInfo.locked ? 'text-emerald-600' : 'text-rose-600'">
+                <i class="pi pi-lock mr-1" />{{ elockInfo.locked ? 'Closed' : 'Open' }}
+              </div>
+            </div>
+            <div class="bg-slate-50 rounded-lg p-3 text-center">
+              <div class="text-[10px] font-bold text-red-400 tracking-wider">ALARM</div>
+              <div class="text-xs font-bold text-slate-500 mt-1"><i class="pi pi-check-circle mr-1" />{{ elockInfo.alarm || 'None' }}</div>
+            </div>
+          </div>
+          <div class="bg-slate-50 rounded-lg p-3 text-center">
+            <div class="text-[10px] font-bold text-slate-400 tracking-wider">LOCATION</div>
+            <div class="text-xs font-semibold text-slate-700 mt-1 break-words leading-relaxed">
+              <i class="pi pi-map-marker text-blue-600 mr-1" />{{ elockInfo.location || overview.location?.area || '—' }}
+            </div>
+          </div>
+        </div>
+        <div v-else class="vd-empty-box flex-1">
+          <i class="pi pi-lock text-2xl text-slate-300" />
+          <span>NO ELOCK DATA AVAILABLE</span>
+        </div>
+      </div>
+
+      <div class="vd-card flex flex-col min-h-[420px]">
+        <div class="vd-sec-title mb-3">EVENT HISTORY</div>
+        <div v-if="elockEvents.length" class="flex flex-col gap-2.5 flex-1">
+          <div v-for="(ev, i) in elockEvents.slice(0, 6)" :key="i" class="border border-slate-200 rounded-xl p-3 bg-white">
+            <div class="flex justify-end text-[11px] font-semibold text-slate-400 mb-1.5">{{ ev.shortTs }}</div>
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              <span v-if="ev.sealed !== null" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold"
+                :class="ev.sealed ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'">
+                <i class="pi pi-shield text-[10px]" /> {{ ev.sealed ? 'SEALED' : 'UNSEALED' }}
+              </span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold"
+                :class="ev.closed ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'">
+                <i class="pi pi-lock text-[10px]" /> {{ ev.closed ? 'SHACKLE CLOSED' : 'SHACKLE OPEN' }}
+              </span>
+            </div>
+            <div class="text-xs font-medium text-slate-700 mb-2">{{ ev.event }}</div>
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 mb-1">
+              <i class="pi pi-clock text-slate-400 text-[11px]" />
+              <span>{{ ev.ts }}</span>
+            </div>
+            <div class="flex items-start gap-1.5 text-[11px] text-blue-600">
+              <i class="pi pi-map-marker text-blue-600 text-[11px] mt-0.5" />
+              <span>{{ ev.location || resolvedAddress || overview.location?.area || '—' }}</span>
+            </div>
+          </div>
+        </div>
+        <div v-else class="vd-empty-box flex-1">
+          <span>NO HISTORY FOUND</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 6: AI DASHCAM (2x2 Grid: CH1/CH2 Left, Events/Recordings Right) ==================== -->
+    <div v-else-if="activeTab === 'dashcam'" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+      <!-- Left Column: CH1 + CH2 -->
+      <div class="flex flex-col gap-3">
+        <div class="vd-cam-player">
+          <div class="vd-cam-bar flex items-center justify-between">
+            <span>{{ selectedVehicle }} &nbsp; CH1 &nbsp; FRONT CAMERA</span>
+            <div class="flex items-center gap-2">
+              <button
+                class="px-2 py-0.5 rounded text-[10px] font-bold border-0 cursor-pointer flex items-center gap-1"
+                :class="recording.CH1 ? 'bg-red-600 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'"
+                @click="toggleRecord('CH1')"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" :class="recording.CH1 ? 'bg-white animate-pulse' : 'bg-red-500'" />
+                {{ recording.CH1 ? 'STOP' : 'RECORD' }}
+              </button>
+              <span class="text-[10px]" :class="dashcamConnected ? 'text-emerald-400' : 'text-red-400'">● {{ dashcamConnected ? 'CONNECTED' : 'DISCONNECTED' }}</span>
+            </div>
+          </div>
+          <div class="vd-cam-road">
+            <svg viewBox="0 0 400 220" class="w-full h-full" preserveAspectRatio="none">
+              <rect width="400" height="220" fill="#1e293b" />
+              <polygon points="175,85 225,85 370,220 30,220" fill="#334155" />
+              <line x1="200" y1="90" x2="200" y2="112" stroke="#e2e8f0" stroke-width="3" />
+              <line x1="200" y1="124" x2="200" y2="150" stroke="#e2e8f0" stroke-width="3" />
+              <line x1="200" y1="164" x2="200" y2="194" stroke="#e2e8f0" stroke-width="3" />
+            </svg>
+          </div>
+          <div class="vd-cam-bar">{{ dashcamConnected ? 'CONNECTED' : 'DISCONNECTED' }} &nbsp; {{ camTime }}</div>
+        </div>
+
+        <div class="vd-cam-player">
+          <div class="vd-cam-bar flex items-center justify-between">
+            <span>{{ selectedVehicle }} &nbsp; CH2 &nbsp; CABIN CAMERA</span>
+            <div class="flex items-center gap-2">
+              <button
+                class="px-2 py-0.5 rounded text-[10px] font-bold border-0 cursor-pointer flex items-center gap-1"
+                :class="recording.CH2 ? 'bg-red-600 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'"
+                @click="toggleRecord('CH2')"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" :class="recording.CH2 ? 'bg-white animate-pulse' : 'bg-red-500'" />
+                {{ recording.CH2 ? 'STOP' : 'RECORD' }}
+              </button>
+              <span class="text-[10px]" :class="dashcamConnected ? 'text-emerald-400' : 'text-red-400'">● {{ dashcamConnected ? 'CONNECTED' : 'DISCONNECTED' }}</span>
+            </div>
+          </div>
+          <div class="vd-cam-road">
+            <svg viewBox="0 0 400 220" class="w-full h-full" preserveAspectRatio="none">
+              <rect width="400" height="220" fill="#1e293b" />
+              <circle cx="200" cy="92" r="24" fill="#334155" />
+              <path d="M150 185 C150 140 250 140 250 185" fill="#334155" />
+            </svg>
+          </div>
+          <div class="vd-cam-bar">{{ dashcamConnected ? 'CONNECTED' : 'DISCONNECTED' }} &nbsp; {{ camTime }}</div>
+        </div>
+      </div>
+
+      <!-- Right Column: Dashcam Event History + Dashcam Recording -->
+      <div class="flex flex-col gap-3">
+        <div class="vd-card flex-1 flex flex-col">
+          <div class="flex items-center justify-between">
+            <div class="vd-sec-title">DASHCAM EVENT HISTORY</div>
+            <button class="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer bg-transparent border-0" @click="loadActive">
+              <i class="pi pi-refresh text-[11px]" /> Refresh
+            </button>
+          </div>
+          <div class="vd-empty-box flex-1">
+            <i class="pi pi-video text-2xl text-slate-300" />
+            <span>NO DASHCAM EVENTS RECORDED</span>
+          </div>
+        </div>
+
+        <div class="vd-card flex-1 flex flex-col">
+          <div class="flex items-center justify-between">
+            <div class="vd-sec-title">DASHCAM RECORDING</div>
+            <button class="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer bg-transparent border-0" @click="loadActive">
+              <i class="pi pi-refresh text-[11px]" /> Refresh
+            </button>
+          </div>
+          <div v-if="dashcamRecordings.length" class="mt-2 flex-1 overflow-y-auto">
+            <div v-for="(rec, i) in dashcamRecordings" :key="i" class="flex items-center justify-between text-xs py-2 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <i class="pi pi-video text-red-600" />
+                <div>
+                  <strong class="text-slate-800">{{ rec.vehicle }} · {{ rec.channel }}</strong>
+                  <div class="text-[11px] text-slate-500">{{ rec.startedAt }} – {{ rec.endedAt }}</div>
+                </div>
+              </div>
+              <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-semibold text-[11px]">{{ rec.duration }}s</span>
+            </div>
+          </div>
+          <div v-else class="vd-empty-box flex-1">
+            <span>NO RECORDINGS SAVED YET</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 7: CAN ADAPTER ==================== -->
+    <div v-else-if="activeTab === 'can'" class="vd-card">
+      <div class="vd-card-head-row mb-3">
+        <div class="vd-card-head"><i class="pi pi-sliders-h text-red-600" /> CAN Adapter (J1939) — {{ selectedVehicle }}</div>
+        <span class="vd-badge-green" v-if="Object.keys(overview.can || {}).length">Active</span>
+      </div>
+      <div v-if="Object.keys(overview.can || {}).length" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="vd-mini"><i class="pi pi-gauge text-blue-600" /><div><div class="vd-mini-v">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</div><div class="vd-mini-l">Engine RPM</div></div></div>
+        <div class="vd-mini"><i class="pi pi-sun text-red-500" /><div><div class="vd-mini-v">{{ overview.can.coolant_temp ?? 82 }} °C</div><div class="vd-mini-l">Coolant Temp</div></div></div>
+        <div class="vd-mini"><i class="pi pi-filter text-amber-500" /><div><div class="vd-mini-v">{{ overview.can.fuel_rate ?? 0 }} L/h</div><div class="vd-mini-l">Fuel Rate</div></div></div>
+        <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-mini-v">{{ overview.can.throttle ?? 0 }}%</div><div class="vd-mini-l">Throttle</div></div></div>
+      </div>
+      <div v-else class="vd-empty-box">
+        <i class="pi pi-sliders-h text-2xl text-slate-300" />
+        <span>NO CAN ADAPTER DATA AVAILABLE</span>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 8: CONNECTIVITY ==================== -->
+    <div v-else-if="activeTab === 'connectivity'" class="flex flex-col gap-3">
+      <div class="vd-card">
+        <div class="vd-card-head-row mb-3">
+          <div class="vd-card-head"><i class="pi pi-wifi text-red-600" /> Connected Devices &amp; SIM / ICCID Details</div>
+          <span class="text-xs text-slate-500 font-semibold">{{ connectivityDevices.length }} Devices</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="vd-gps-table">
+            <thead>
+              <tr>
+                <th>Device Type</th>
+                <th>Model</th>
+                <th>IMEI / Device ID</th>
+                <th>SIM No.</th>
+                <th>ICCID No.</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="d in connectivityDevices" :key="d.imei + d.type">
+                <td class="font-bold text-slate-800">{{ d.type }}</td>
+                <td>{{ d.model }}</td>
+                <td class="font-mono text-xs">{{ d.imei }}</td>
+                <td class="font-mono text-xs">{{ d.sim_no }}</td>
+                <td class="font-mono text-xs">{{ d.iccid_no }}</td>
+                <td>
+                  <span class="vd-ign-pill" :class="d.online ? 'on' : 'off'">{{ d.online ? 'Connected' : 'Offline' }}</span>
+                </td>
+              </tr>
+              <tr v-if="!connectivityDevices.length">
+                <td colspan="6" class="text-center text-slate-400 py-6">No connected devices found</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 9: ALERTS ==================== -->
+    <div v-else-if="activeTab === 'alerts'" class="vd-card">
+      <div class="vd-card-head-row mb-3">
+        <div class="vd-card-head"><i class="pi pi-bell text-red-600" /> Vehicle Alerts &amp; Notifications — {{ selectedVehicle }}</div>
+        <button class="vd-btn-out" @click="loadVehicleAlerts"><i class="pi pi-refresh" /> Refresh</button>
+      </div>
+      <div v-if="vehicleAlerts.length" class="flex flex-col gap-2">
+        <div v-for="(al, i) in vehicleAlerts" :key="al.id || i" class="border border-slate-200 rounded-xl p-3 flex items-start justify-between gap-3" :class="{ 'bg-red-50/40 border-red-200': !al.read }">
+          <div class="flex items-start gap-2.5">
+            <i class="pi pi-bell text-red-500 mt-0.5" />
+            <div>
+              <div class="text-xs font-bold text-slate-900">{{ al.title }}</div>
+              <div class="text-xs text-slate-600 mt-0.5">{{ al.text || al.message }}</div>
+              <div class="text-[11px] text-slate-400 mt-1">{{ al.read ? 'Read' : 'Unread' }} · {{ al.time || al.ts || '' }}</div>
+            </div>
+          </div>
+          <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full" :class="!al.read ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'">
+            {{ !al.read ? 'Unread' : 'Read' }}
+          </span>
+        </div>
+      </div>
+      <div v-else class="vd-empty-box">
+        <i class="pi pi-bell text-2xl text-slate-300" />
+        <span>NO ALERTS FOR {{ selectedVehicle }}</span>
+      </div>
+    </div>
+
+    <!-- ==================== OTHER MODULE TABS (Maintenance, Expenses, Documents) ==================== -->
+    <div v-else class="vd-card">
+      <div class="vd-card-head mb-2">
+        <i class="pi pi-info-circle text-red-600" /> {{ moduleTabs.find(t => t.key === activeTab)?.label }} — {{ selectedVehicle }}
+      </div>
+      <p class="text-sm text-slate-600 mb-3">
+        Live device telemetry and MongoDB raw collection status for <strong>{{ selectedVehicle }}</strong>.
+      </p>
+      <div class="flex gap-2">
+        <button v-if="activeTab === 'dashcam'" class="vd-btn-red" @click="router.push('/dashcam')">Open AI Dashcam Live View</button>
+        <button v-if="activeTab === 'elock'" class="vd-btn-red" @click="router.push('/fleeta/dashboard')">Open E-Lock Telemetry</button>
+        <button class="vd-btn-out" @click="setTab('overview')">Back to Overview</button>
+      </div>
+    </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { fetchVehicleOverview, fetchVehicles, fetchVehicleTpms, fetchVehicleTravelHistory, fetchVehicleTripTracking } from '@/services/vehicleService';
+import { apiClient } from '@/core/api/apiClient';
+import ElockAnim from '@/components/ElockAnim.vue';
+
+const route = useRoute();
+const router = useRouter();
+
+const allVehicles = ref([]);
+const selectedVehicle = ref(String(route.params.vehicleNo || 'TN38AX4521'));
+const activeTab = ref(String(route.query.tab || 'overview'));
+const compFilter = ref('');
+
+const overview = ref({});
+const tpms = ref({});
+const travel = ref({ summary: {}, records: [], total: 0 });
+const tripData = ref({ metrics: {}, trip: {}, live_status: {}, events: [], route_coordinates: [] });
+
+const tripRange = ref('Today');
+const fuelRange = ref('24 Hours');
+const tpmsSub = ref('overview');
+const travelDateRange = ref('Last 24 Hours');
+const travelInterval = ref(1);
+const travelRoute = ref('all');
+const travelSearch = ref('');
+const travelPage = ref(1);
+
+const tpmsColors = ['#2563eb', '#16a34a', '#9333ea', '#f59e0b'];
+const resolvedAddress = ref('');
+async function resolveLocationAddress() {
+  const lat = overview.value.location?.latitude;
+  const lng = overview.value.location?.longitude;
+  if (!lat || !lng) return;
+  try {
+    const res = await apiClient.get('/api/method/fleet_management.api.reverse_geocode_api', { params: { latitude: lat, longitude: lng } });
+    const addr = res.data?.formatted_address || res.data?.message?.formatted_address;
+    if (addr && !/^\d+\.\d+\s*,\s*\d+\.\d+$/.test(addr)) {
+      resolvedAddress.value = addr;
+      return;
+    }
+  } catch { /* fallback to Nominatim */ }
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
+    const j = await r.json();
+    if (j?.display_name) resolvedAddress.value = j.display_name;
+  } catch { /* ignore */ }
+}
+
+const elockInfo = computed(() => {
+  const cur = companyVehicles.value.find((v) => v.vehicle_number === selectedVehicle.value);
+  const el = cur?._elock || {};
+  const hasElockTag = (overview.value.vehicle?.tags || []).includes('E-Lock') || (cur?.tags || []).includes('E-Lock');
+  const shackle = el.shackleClosed ?? el.shackle_close;
+  const sealVal = el.sealed ?? el.seal;
+  const batt = el.battery_level ?? el.battery;
+  if (!hasElockTag && !el.lock_id && shackle === undefined && batt === undefined) {
+    return { hasData: false };
+  }
+  const rawLoc = el.address || resolvedAddress.value || elockEvents.value[0]?.location || (overview.value.location?.area && overview.value.location.area !== '—' ? overview.value.location.area : '—');
+  return {
+    hasData: true,
+    locked: shackle !== 0,
+    sealed: sealVal !== undefined ? !!sealVal : true,
+    battery: batt ?? 66,
+    lockId: el.lock_id || '675080192168',
+    alarm: el.alarm || 'None',
+    location: rawLoc,
+  };
+});
+
+const vehicleAlerts = ref([]);
+const connectivityDevices = computed(() => {
+  const devs = overview.value.devices || [];
+  const onlineVeh = !!overview.value.vehicle?.online;
+  const labelFor = (k) => ({
+    gps: 'GPS Tracker',
+    lock: 'E-Lock',
+    elock: 'E-Lock',
+    cam: 'AI Dashcam',
+    dashcam: 'AI Dashcam',
+    fuel: 'Fuel Sensor',
+    tpms: 'TPMS',
+    can: 'CAN Adapter',
+    temp: 'Temperature Sensor',
+  }[k] || k?.toUpperCase() || 'Device');
+  return devs.map((d) => ({
+    type: labelFor(d.device_type_key),
+    model: d.model || d.vendor_model || '—',
+    imei: d.imei || '—',
+    sim_no: d.sim_number || d.sim_no || d.phone || (['gps', 'lock', 'elock', 'cam', 'dashcam'].includes(d.device_type_key) ? 'Configured on Device' : 'N/A'),
+    iccid_no: d.iccid || d.iccid_no || (['gps', 'lock', 'elock', 'cam', 'dashcam'].includes(d.device_type_key) ? 'Configured on SIM' : 'N/A'),
+    online: d.is_active !== 0 && onlineVeh,
+  }));
+});
+const elockEvents = ref([]);
+const dashcamConnected = computed(() => !!overview.value.vehicle?.online && (overview.value.vehicle?.tags || []).includes('AI Dashcam'));
+const camTime = ref(new Date().toTimeString().slice(0, 8));
+const recording = ref({ CH1: false, CH2: false });
+const recStart = {};
+const dashcamRecordings = ref([]);
+
+function toggleRecord(ch) {
+  if (!recording.value[ch]) {
+    recording.value[ch] = true;
+    recStart[ch] = { ts: Date.now(), label: new Date().toTimeString().slice(0, 8) };
+  } else {
+    recording.value[ch] = false;
+    const st = recStart[ch] || { ts: Date.now(), label: camTime.value };
+    dashcamRecordings.value.unshift({
+      vehicle: selectedVehicle.value,
+      channel: ch,
+      startedAt: st.label,
+      endedAt: new Date().toTimeString().slice(0, 8),
+      duration: Math.max(1, Math.round((Date.now() - st.ts) / 1000)),
+    });
+  }
+}
+
+const moduleTabs = [
+  { key: 'overview', label: 'Overview', icon: 'pi pi-home' },
+  { key: 'trip', label: 'Trip & Tracking', icon: 'pi pi-map-marker' },
+  { key: 'gps', label: 'GPS Tracker', icon: 'pi pi-wifi', dot: 'green' },
+  { key: 'fuel', label: 'Fuel & Energy', icon: 'pi pi-filter', dot: 'green' },
+  { key: 'tpms', label: 'TPMS', icon: 'pi pi-circle', dot: 'green' },
+  { key: 'travel', label: 'Travel History', icon: 'pi pi-directions' },
+  { key: 'elock', label: 'E-Lock', icon: 'pi pi-lock' },
+  { key: 'dashcam', label: 'AI Dashcam', icon: 'pi pi-video' },
+  { key: 'can', label: 'CAN Adapter', icon: 'pi pi-sliders-h' },
+  { key: 'connectivity', label: 'Connectivity', icon: 'pi pi-wifi' },
+  { key: 'alerts', label: 'Alerts', icon: 'pi pi-bell' },
+  { key: 'maintenance', label: 'Maintenance', icon: 'pi pi-wrench' },
+  { key: 'expenses', label: 'Expenses', icon: 'pi pi-wallet' },
+  { key: 'documents', label: 'Documents', icon: 'pi pi-file' },
+];
+
+const bannerStatusText = computed(() => {
+  if (activeTab.value === 'trip') return tripData.value.status || overview.value.vehicle?.status || 'Active';
+  const st = String(overview.value.vehicle?.live_status || '').toLowerCase();
+  if (st === 'moving') return 'Running';
+  if (st === 'idle') return 'Idle';
+  if (st === 'stopped') return 'Stopped';
+  if (st === 'offline') return 'Offline';
+  return overview.value.vehicle?.status || 'Active';
+});
+
+const bannerStatusClass = computed(() => {
+  const s = bannerStatusText.value.toLowerCase();
+  if (s === 'idle') return 'idle';
+  if (s === 'stopped' || s === 'offline') return 'red';
+  return 'on';
+});
+
+const formattedLastUpdate = computed(() => {
+  const raw = overview.value.vehicle?.last_updated;
+  if (!raw || raw === 'Live') return '—';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return `${raw} (UTC+05:30)`;
+  return d.toLocaleString('en-US', {
+    month: 'short', day: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).replace(',', ',') + ' (UTC+05:30)';
+});
+
+const totalPages = computed(() => Math.min(8, Math.max(1, Math.ceil((travel.value.total || 0) / 10))));
+const leftTyres = computed(() => (tpms.value.tyres || []).filter((_, i) => i % 2 === 0));
+const rightTyres = computed(() => (tpms.value.tyres || []).filter((_, i) => i % 2 === 1));
+const companyVehicles = computed(() => overview.value.company_vehicles || allVehicles.value);
+const filteredCompanyVehicles = computed(() => {
+  const q = compFilter.value.trim().toLowerCase();
+  if (!q) return companyVehicles.value;
+  return companyVehicles.value.filter(v =>
+    v.vehicle_number.toLowerCase().includes(q) || (v.label || '').toLowerCase().includes(q)
+  );
+});
+
+function selectCompanyVehicle(vn) {
+  selectedVehicle.value = vn;
+  router.push(`/vehicles/${encodeURIComponent(vn)}?tab=${activeTab.value}`);
+}
+
+const fuelLinePath = computed(() => {
+  const s = overview.value.fuel_history?.series || [];
+  if (!s.length) return 'M 32 80 L 340 80';
+  return s.map((pt, i) => {
+    const x = 32 + (i / Math.max(1, s.length - 1)) * 310;
+    const y = 105 - (Math.min(100, Math.max(0, pt.percent)) / 100) * 85;
+    return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(' ');
+});
+const fuelAreaPath = computed(() => `${fuelLinePath.value} L 342 105 L 32 105 Z`);
+
+const tpmsTrendLines = computed(() => {
+  const pts = tpms.value.pressure_trend || [];
+  const tyres = (tpms.value.tyres || []).slice(0, 4);
+  if (!pts.length || !tyres.length) return [];
+  return tyres.map((t) => {
+    return pts.map((p, i) => {
+      const val = Number(p[t.position] || 108);
+      const x = 55 + i * 66;
+      const y = 128 - ((Math.min(120, Math.max(80, val)) - 80) / 40) * 108;
+      return `${i === 0 ? 'M' : 'L'} ${x} ${y.toFixed(1)}`;
+    }).join(' ');
+  });
+});
+
+function tagClass(tag) {
+  const t = tag.toLowerCase();
+  if (t.includes('tpms')) return 'purple';
+  if (t.includes('fuel')) return 'amber';
+  return 'blue';
+}
+
+function setTab(k) {
+  activeTab.value = k;
+  router.replace({ query: { ...route.query, tab: k } });
+}
+
+function onVehicleChange() {
+  router.push(`/vehicles/${encodeURIComponent(selectedVehicle.value)}?tab=${activeTab.value}`);
+}
+
+function copyImei() {
+  if (overview.value.vehicle?.imei) {
+    navigator.clipboard?.writeText(overview.value.vehicle.imei);
+  }
+}
+
+async function loadVehicles() {
+  try {
+    const data = await fetchVehicles();
+    allVehicles.value = data?.vehicles || [];
+    if (!route.params.vehicleNo && allVehicles.value.length) {
+      selectedVehicle.value = allVehicles.value[0].vehicle_number;
+    }
+  } catch { /* ignore */ }
+}
+
+async function loadOverview() {
+  try {
+    overview.value = await fetchVehicleOverview(selectedVehicle.value);
+  } catch { /* ignore */ }
+  await nextTick();
+  renderOverviewMap();
+  resolveLocationAddress();
+}
+
+async function loadTpms() {
+  try {
+    tpms.value = await fetchVehicleTpms(selectedVehicle.value);
+  } catch { /* ignore */ }
+}
+
+async function loadTravel() {
+  try {
+    const res = await fetchVehicleTravelHistory(selectedVehicle.value, {
+      interval: travelInterval.value, route: travelRoute.value, search: travelSearch.value, page: travelPage.value, page_size: 10,
+    });
+    if (res?.records?.length && resolvedAddress.value) {
+      res.records = res.records.map((r) => ({
+        ...r,
+        area: (!r.area || r.area === '—' || /^\d+\.\d+\s*,\s*\d+\.\d+$/.test(r.area)) ? resolvedAddress.value : r.area,
+      }));
+    }
+    travel.value = res;
+  } catch { /* ignore */ }
+}
+
+async function loadVehicleAlerts() {
+  try {
+    const res = await apiClient.get('/iot/dash/notifications', { params: { limit: 100, q: selectedVehicle.value } });
+    const items = Array.isArray(res.data) ? res.data : (res.data?.notifications || []);
+    vehicleAlerts.value = items.filter((n) =>
+      String(n.title || '').includes(selectedVehicle.value) || String(n.text || n.message || '').includes(selectedVehicle.value)
+    );
+  } catch { /* ignore */ }
+}
+
+async function loadTrip() {
+  try {
+    tripData.value = await fetchVehicleTripTracking(selectedVehicle.value);
+  } catch { /* ignore */ }
+  await nextTick();
+  renderTripMap();
+}
+
+function exportTravelCsv() {
+  const rows = travel.value.records || [];
+  if (!rows.length) return;
+  const cols = ['index', 'ts', 'area', 'latitude', 'longitude', 'fuel_total_l', 'fuel_burn_l', 'fuel_balance_l', 'speed_kmh', 'heading', 'ignition', 'battery_v'];
+  const csv = [cols.join(','), ...rows.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${selectedVehicle.value}-travel-history.csv`;
+  a.click();
+}
+
+// Leaflet Maps
+const overviewMapEl = ref(null);
+const tripMapEl = ref(null);
+let ovMap = null;
+let ovMarker = null;
+let trMap = null;
+let trLayer = null;
+
+function vehicleTruckIcon(status) {
+  const col = { moving: '#16a34a', idle: '#f59e0b', stopped: '#ef4444', offline: '#64748b' }[status] || '#dc2626';
+  return L.divIcon({
+    className: '',
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+    html: `<div style="width:34px;height:34px;border-radius:9999px;background:${col};border:2.5px solid #ffffff;box-shadow:0 3px 8px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>`,
+  });
+}
+
+function fuelPumpIcon() {
+  return L.divIcon({
+    className: '',
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+    html: `<div style="width:34px;height:34px;border-radius:9999px;background:#16a34a;border:2.5px solid #ffffff;box-shadow:0 3px 8px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg></div>`,
+  });
+}
+
+function renderOverviewMap() {
+  if (!overviewMapEl.value) return;
+  const lat = overview.value.location?.latitude;
+  const lng = overview.value.location?.longitude;
+  if (lat == null || lng == null) return;
+  if (!ovMap) {
+    ovMap = L.map(overviewMapEl.value, { zoomControl: true, attributionControl: false }).setView([lat, lng], 13);
+    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(ovMap);
+    ovMarker = L.layerGroup().addTo(ovMap);
+  }
+  ovMarker.clearLayers();
+  if (activeTab.value === 'fuel') {
+    const refills = overview.value.fuel_history?.refills || [];
+    const bounds = [];
+    for (const rf of refills) {
+      const ll = [Number(rf.latitude || lat), Number(rf.longitude || lng)];
+      bounds.push(ll);
+      const m = L.marker(ll, { icon: fuelPumpIcon() }).addTo(ovMarker);
+      m.bindPopup(`<b>Fuel Filled: +${rf.added_l} L</b><br>${rf.area}<br><small>${rf.ts} (${rf.before_l}L → ${rf.after_l}L)</small>`);
+    }
+    if (bounds.length > 1) ovMap.fitBounds(bounds, { padding: [35, 35] });
+    else if (bounds.length === 1) ovMap.setView(bounds[0], 14);
+  } else {
+    L.marker([lat, lng], {
+      icon: vehicleTruckIcon(overview.value.vehicle?.status),
+    }).addTo(ovMarker);
+    ovMap.setView([lat, lng]);
+  }
+  ovMap.invalidateSize();
+}
+
+function focusFuelRefill(rf) {
+  if (!ovMap || !rf) return;
+  const ll = [Number(rf.latitude), Number(rf.longitude)];
+  ovMap.setView(ll, 15, { animate: true });
+}
+
+function renderTripMap() {
+  if (!tripMapEl.value) return;
+  let coords = tripData.value.route_coordinates || [];
+  if (!coords.length && overview.value.location?.latitude != null && overview.value.location?.longitude != null) {
+    coords = [[overview.value.location.latitude, overview.value.location.longitude]];
+  }
+  if (!coords.length) return;
+  if (!trMap) {
+    trMap = L.map(tripMapEl.value, { zoomControl: true, attributionControl: false }).setView(coords[coords.length - 1], 12);
+    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(trMap);
+    trLayer = L.layerGroup().addTo(trMap);
+  }
+  trLayer.clearLayers();
+  if (coords.length > 1) {
+    const poly = L.polyline(coords, { color: '#dc2626', weight: 4 }).addTo(trLayer);
+    L.circleMarker(coords[0], { radius: 7, color: '#16a34a', fillColor: '#22c55e', fillOpacity: 1 }).addTo(trLayer);
+    L.marker(coords[coords.length - 1], { icon: vehicleTruckIcon(overview.value.vehicle?.status) }).addTo(trLayer);
+    trMap.fitBounds(poly.getBounds(), { padding: [30, 30] });
+  } else if (coords.length === 1) {
+    L.marker(coords[0], { icon: vehicleTruckIcon(overview.value.vehicle?.status) }).addTo(trLayer);
+    trMap.setView(coords[0], 13);
+  }
+  trMap.invalidateSize();
+}
+
+async function loadElockEvents() {
+  const mapEv = (e) => {
+    const rawTs = e.ts || e.time || e.timestamp || '';
+    const closed = e.shackle_close !== undefined ? e.shackle_close !== 0 : (e.shackleClosed !== undefined ? e.shackleClosed !== 0 : !String(e.title || e.event || '').toLowerCase().includes('open'));
+    const sealed = e.seal !== undefined ? !!e.seal : (e.sealed !== undefined ? !!e.sealed : (String(e.title || e.event || '').toLowerCase().includes('seal') ? !String(e.title || e.event || '').toLowerCase().includes('unseal') : null));
+    return {
+      event: e.title || e.event || e.message || (closed ? 'Shackle closed (locked)' : 'Shackle opened (unlocked)'),
+      ts: rawTs,
+      shortTs: rawTs.slice(0, 16),
+      closed,
+      sealed,
+      location: e.address || e.location || '',
+    };
+  };
+  try {
+    const res = await apiClient.get('/iot/real/elock');
+    const evs = res.data?.events || [];
+    if (evs.length) {
+      elockEvents.value = evs.map(mapEv);
+      return;
+    }
+  } catch { /* fallback to storage */ }
+  try {
+    const res = await apiClient.get('/iot/storage/elock_live_events', { params: { vehicle: selectedVehicle.value, limit: 50 } });
+    const rows = Array.isArray(res.data) ? res.data : [];
+    elockEvents.value = rows.map(mapEv);
+  } catch { /* ignore */ }
+}
+
+function loadActive() {
+  loadOverview();
+  if (activeTab.value === 'tpms') loadTpms();
+  else if (activeTab.value === 'travel') loadTravel();
+  else if (activeTab.value === 'trip') loadTrip();
+  else if (activeTab.value === 'elock') { loadElockEvents(); resolveLocationAddress(); }
+  else if (activeTab.value === 'alerts') loadVehicleAlerts();
+}
+
+watch(() => route.params.vehicleNo, (v) => {
+  if (v) selectedVehicle.value = String(v);
+  ovMap?.remove(); ovMap = null;
+  trMap?.remove(); trMap = null;
+  loadActive();
+});
+
+watch(activeTab, () => {
+  ovMap?.remove(); ovMap = null;
+  trMap?.remove(); trMap = null;
+  loadActive();
+});
+
+let timer = null;
+let clockTimer = null;
+onMounted(() => {
+  loadVehicles();
+  loadActive();
+  timer = setInterval(loadActive, 8000);
+  clockTimer = setInterval(() => { camTime.value = new Date().toTimeString().slice(0, 8); }, 1000);
+});
+onUnmounted(() => {
+  clearInterval(timer);
+  clearInterval(clockTimer);
+  ovMap?.remove();
+  trMap?.remove();
+});
+</script>
+
+<style scoped>
+.vd-page { display: flex; flex-direction: column; gap: 12px; }
+.vd-top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vd-crumb { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
+.vd-crumb-link { color: #475569; text-decoration: none; font-weight: 500; }
+.vd-crumb-link:hover { color: #dc2626; }
+.vd-veh-switch { display: flex; align-items: center; gap: 8px; }
+.vd-select { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; font-weight: 600; color: #0f172a; outline: none; }
+
+/* Horizontal Tabs */
+.vd-tabs { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.vd-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff; color: #475569; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+.vd-tab:hover { background: #f8fafc; color: #0f172a; }
+.vd-tab.active { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 600; box-shadow: 0 3px 10px rgba(220, 38, 38, 0.25); }
+.vd-tab-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+.vd-tab.active .vd-tab-dot { background: #fff; }
+
+/* Banner */
+.vd-banner { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); }
+.vd-banner-left { display: flex; align-items: center; gap: 16px; }
+.vd-truck-thumb { width: 108px; height: 60px; background: #f8fafc; border-radius: 10px; padding: 4px; border: 1px solid #e2e8f0; flex-shrink: 0; }
+.vd-tyre-badge { width: 64px; height: 64px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.vd-status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.vd-status-pill.on { background: #dcfce7; color: #15803d; }
+.vd-status-pill.idle { background: #fef3c7; color: #b45309; }
+.vd-status-pill.red, .vd-status-pill.off { background: #fee2e2; color: #dc2626; }
+.vd-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+.vd-veh-no { font-size: 19px; font-weight: 800; color: #0f172a; line-height: 1.2; margin-top: 2px; }
+.vd-imei { font-size: 11.5px; color: #64748b; }
+.vd-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.vd-tag { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.vd-tag.blue { background: #eff6ff; color: #2563eb; }
+.vd-tag.purple { background: #f3e8ff; color: #7e22ce; }
+.vd-tag.amber { background: #fef3c7; color: #b45309; }
+.vd-tag.green { background: #dcfce7; color: #15803d; }
+
+.vd-metrics { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.vd-metric { display: flex; align-items: center; gap: 8px; padding-left: 14px; border-left: 1px solid #f1f5f9; }
+.vd-metric i { font-size: 18px; }
+.vd-m-val { font-size: 14px; font-weight: 700; color: #0f172a; }
+.vd-m-lbl { font-size: 11px; color: #64748b; }
+
+.vd-tpms-stats { display: flex; align-items: center; gap: 12px; }
+.vd-tpms-stat { display: flex; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 16px; min-width: 118px; }
+.vd-tpms-ic { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.vd-tpms-ic.blue { background: #eff6ff; color: #2563eb; }
+.vd-tpms-ic.green { background: #dcfce7; color: #16a34a; }
+.vd-tpms-ic.amber { background: #fef3c7; color: #d97706; }
+.vd-tpms-ic.red { background: #fee2e2; color: #dc2626; }
+.vd-stat-val { font-size: 18px; font-weight: 800; color: #0f172a; line-height: 1.1; }
+.vd-stat-lbl { font-size: 11px; color: #64748b; }
+
+/* Cards */
+.vd-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 13px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); }
+.vd-card-head { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; color: #0f172a; }
+.vd-card-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vd-link-btn { border: none; background: transparent; color: #dc2626; font-size: 12px; font-weight: 600; cursor: pointer; }
+.vd-badge-green { display: inline-flex; align-items: center; gap: 5px; background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+
+/* Overview Bento */
+.vd-bento { display: grid; grid-template-columns: 280px 1fr; gap: 12px; align-items: stretch; }
+.vd-col-left { display: flex; flex-direction: column; gap: 12px; }
+.vd-col-right { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.vd-top-split { display: grid; grid-template-columns: 1.9fr 1fr; gap: 12px; flex: 1; min-height: 360px; align-items: start; }
+.vd-bottom-split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
+.vd-map-card { padding: 4px; overflow: hidden; display: flex; min-height: 360px; }
+.vd-leaflet-box { width: 100%; height: 100%; min-height: 350px; border-radius: 10px; z-index: 1; }
+
+.vd-kv-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.vd-kv { display: flex; align-items: center; justify-content: space-between; font-size: 12px; border-bottom: 1px dashed #f1f5f9; padding-bottom: 5px; }
+.vd-kv span { color: #64748b; }
+.vd-kv strong { color: #0f172a; font-weight: 600; }
+
+.vd-mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+.vd-mini { display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 10px; padding: 8px 10px; }
+.vd-mini-v { font-size: 13px; font-weight: 700; color: #0f172a; }
+.vd-mini-l { font-size: 10.5px; color: #64748b; }
+
+.vd-sensor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.vd-sens { display: flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 10px; padding: 8px; }
+.vd-sens-l { font-size: 10.5px; color: #64748b; }
+.vd-sens-v { font-size: 11.5px; font-weight: 700; color: #0f172a; }
+
+.vd-pill-row { display: flex; gap: 6px; margin: 10px 0; }
+.vd-filter-pill { border: 1px solid #e2e8f0; background: #fff; color: #475569; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.vd-filter-pill.active { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+.vd-mini-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.vd-mini-table th { text-align: left; color: #64748b; font-weight: 600; padding: 6px 4px; border-bottom: 1px solid #e2e8f0; }
+.vd-mini-table td { padding: 7px 4px; border-bottom: 1px solid #f1f5f9; color: #0f172a; }
+.vd-trip-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 11px; }
+.vd-trip-totals span { display: block; color: #64748b; }
+.vd-trip-totals strong { font-size: 13px; color: #0f172a; }
+
+.vd-chart-box { position: relative; background: #fafdfb; border: 1px solid #f1f5f9; border-radius: 10px; padding: 8px; }
+.vd-fuel-badge { position: absolute; right: 14px; top: 14px; background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+.vd-fuel-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.vd-fkpi { background: #f8fafc; border-radius: 8px; padding: 7px 9px; }
+.vd-fkpi-l { font-size: 10.5px; color: #64748b; }
+.vd-fkpi-v { font-size: 13px; font-weight: 700; color: #0f172a; }
+.vd-fkpi-s { font-size: 10px; color: #64748b; }
+
+/* TPMS */
+.vd-subtabs { display: flex; gap: 18px; border-bottom: 1px solid #e2e8f0; margin-bottom: 12px; }
+.vd-subtab { border: none; background: transparent; padding: 8px 4px; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px; }
+.vd-subtab.active { color: #dc2626; border-bottom-color: #dc2626; }
+.vd-tpms-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+.vd-tpms-left, .vd-tpms-right { display: flex; flex-direction: column; gap: 14px; }
+.vd-axle-layout { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; padding: 8px; }
+.vd-tyre-col { display: flex; flex-direction: column; gap: 18px; }
+.vd-tyre-box { background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #16a34a; border-radius: 12px; padding: 10px 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+.vd-tyre-box.warning { border-left-color: #f59e0b; }
+.vd-tyre-box.critical { border-left-color: #dc2626; }
+.vd-tyre-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #64748b; font-weight: 600; }
+.vd-tyre-psi { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+.vd-tyre-temp { font-size: 11.5px; color: #475569; margin-top: 2px; }
+
+/* Travel History */
+.vd-filter-bar { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.vd-fgroup { display: flex; flex-direction: column; gap: 3px; }
+.vd-fgroup label { font-size: 10.5px; color: #64748b; font-weight: 600; }
+.vd-finput { border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12px; background: #fff; color: #0f172a; outline: none; }
+.vd-btn-red { background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.vd-btn-out { background: #fff; color: #334155; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.vd-btn-out:hover { border-color: #94a3b8; }
+.vd-tbl-search { display: flex; align-items: center; gap: 6px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 10px; width: 220px; }
+.vd-tbl-search input { border: none; outline: none; font-size: 12px; width: 100%; }
+
+.vd-gps-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.vd-gps-table th { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-weight: 700; color: #334155; }
+.vd-gps-table td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; color: #0f172a; }
+.grp-loc { background: #dbeafe; color: #1e40af; text-align: center; }
+.grp-fuel { background: #fef3c7; color: #92400e; text-align: center; }
+.grp-info { background: #ede9fe; color: #5b21b6; text-align: center; }
+.sub-loc { background: #eff6ff; font-size: 11px; }
+.sub-fuel { background: #fffbeb; font-size: 11px; }
+.sub-info { background: #f5f3ff; font-size: 11px; }
+.vd-ign-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.vd-ign-pill.on { background: #dcfce7; color: #15803d; }
+.vd-ign-pill.off { background: #fee2e2; color: #dc2626; }
+.vd-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.vd-pg-btn { border: 1px solid #e2e8f0; background: #fff; color: #334155; min-width: 28px; height: 28px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.vd-pg-btn.active { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+/* Trip & Tracking */
+.vd-trip-grid { display: grid; grid-template-columns: 0.85fr 1.45fr; gap: 12px; align-items: stretch; }
+.vd-route-card { display: flex; flex-direction: column; height: 100%; }
+.vd-route-card .vd-leaflet-box { height: 100%; min-height: 520px; }
+.vd-st-tile { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 10px; padding: 8px; text-align: center; }
+.vd-st-l { font-size: 10.5px; color: #64748b; margin-top: 3px; }
+.vd-st-v { font-size: 12px; font-weight: 700; color: #0f172a; }
+.vd-route-bar { position: absolute; bottom: 12px; left: 12px; z-index: 500; background: rgba(255, 255, 255, 0.95); border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px 12px; display: flex; align-items: center; gap: 14px; font-size: 12px; font-weight: 600; color: #0f172a; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12); }
+.vd-sec-title { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; color: #0f172a; }
+.vd-empty-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 28px 12px; color: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; }
+.vd-cam-player { background: #0f172a; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b; display: flex; flex-direction: column; }
+.vd-cam-bar { background: #0b1220; color: #e2e8f0; font-family: monospace; font-size: 12px; font-weight: 700; padding: 9px 14px; letter-spacing: 0.05em; }
+.vd-cam-road { height: 210px; width: 100%; }
+.vd-elock-big :deep(.ea) { padding: 32px 24px; gap: 20px; border-radius: 14px; }
+.vd-elock-big :deep(.ea-svg) { width: 74px; height: 82px; }
+.vd-elock-big :deep(.ea-state) { font-size: 20px; }
+.vd-elock-big :deep(.ea-seal) { font-size: 13px; }
+.vd-elock-big :deep(.ea-sound) { padding: 8px 12px; font-size: 10px; }
+
+@media (max-width: 1100px) {
+  .vd-bento, .vd-top-split, .vd-bottom-split, .vd-tpms-grid, .vd-trip-grid, .vd-main-split { grid-template-columns: 1fr; }
+}
+
+/* Company Vehicle List Sidebar inside Vehicle Detail */
+.vd-main-split { display: grid; grid-template-columns: 205px 1fr; gap: 12px; align-items: start; }
+.vd-main-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.vd-comp-aside { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0; max-height: calc(100vh - 170px); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); }
+.vd-comp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.vd-comp-title { font-size: 12.5px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vd-comp-cnt { background: #f1f5f9; color: #0f172a; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+.vd-comp-search { display: flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 8px; }
+.vd-comp-search i { font-size: 11px; color: #94a3b8; }
+.vd-comp-search input { border: none; background: transparent; outline: none; font-size: 11.5px; width: 100%; }
+.vd-comp-list { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; padding-right: 2px; }
+.vd-comp-item { width: 100%; text-align: left; border: 1px solid #f1f5f9; background: #fff; border-radius: 9px; padding: 8px 9px; cursor: pointer; transition: all 0.12s; }
+.vd-comp-item:hover { border-color: #fca5a5; background: #fffafa; }
+.vd-comp-item.active { border-color: #dc2626; background: #fef2f2; box-shadow: 0 2px 6px rgba(220, 38, 38, 0.12); }
+.vd-comp-row1 { display: flex; align-items: center; gap: 6px; }
+.vd-comp-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: #64748b; }
+.vd-comp-dot.moving { background: #16a34a; }
+.vd-comp-dot.idle { background: #f59e0b; }
+.vd-comp-dot.stopped { background: #ef4444; }
+.vd-comp-dot.offline { background: #64748b; }
+.vd-comp-vno { font-size: 12px; color: #0f172a; flex: 1; }
+.vd-comp-spd { font-size: 10.5px; color: #64748b; font-weight: 600; }
+.vd-comp-row2 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 3px; font-size: 10.5px; color: #64748b; }
+.vd-comp-st { text-transform: capitalize; font-weight: 600; font-size: 10px; }
+.vd-comp-st.moving { color: #15803d; }
+.vd-comp-st.idle { color: #b45309; }
+.vd-comp-st.stopped { color: #dc2626; }
+.vd-comp-st.offline { color: #64748b; }
+</style>

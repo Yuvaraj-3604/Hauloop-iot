@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @source "./views";
 html, body, #app { margin: 0; height: 100%; }
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; }
 /* Fleet Command is designed full-viewport (h-[100dvh]); inside the app shell let it fill the content area instead. */
 .layout-content .h-\[100dvh\] { height: 100% !important; }
 /* Device Dashboard sets pixel heights on these two containers once at load (applyFullScreen).

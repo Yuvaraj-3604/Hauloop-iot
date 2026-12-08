@@ -34,3 +34,11 @@ def raw(imei: str = "", vehicle: str = "", device_type: str = "", limit: int = 5
 @router.get("/telemetry")
 def telemetry(imei: str = "", vehicle: str = "", device_type: str = "", limit: int = 50):
     return _read(tsstore.TEL, imei or None, vehicle or None, device_type or None, limit)
+
+
+@router.get("/device/{device_type}")
+def device_raw(device_type: str, imei: str = "", vehicle: str = "", limit: int = 50):
+    coll = tsstore.DEVICE_RAW_COLLECTIONS.get(device_type.lower())
+    if not coll:
+        return {"ok": False, "error": f"unknown device_type '{device_type}'", "rows": []}
+    return _read(coll, imei or None, vehicle or None, None, limit)

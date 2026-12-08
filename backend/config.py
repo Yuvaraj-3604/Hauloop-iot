@@ -1,6 +1,36 @@
 """Central configuration. Override any value with an environment variable."""
 import os
 
+
+def _load_env_files():
+    """Load backend/.env and deploy/secrets.env without overriding existing OS env vars."""
+    base = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(base, ".env"),
+        os.path.join(os.path.dirname(base), "deploy", "secrets.env"),
+    ]
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                for line in f:
+                    s = line.strip()
+                    if not s or s.startswith("#") or "=" not in s:
+                        continue
+                    k, v = s.split("=", 1)
+                    k = k.strip()
+                    v = v.strip()
+                    if len(v) >= 2 and ((v[0] == v[-1] == "'") or (v[0] == v[-1] == '"')):
+                        v = v[1:-1]
+                    if k and k not in os.environ:
+                        os.environ[k] = v
+        except Exception as e:
+            print(f"[config] failed to load {path}: {e}")
+
+
+_load_env_files()
+
 API_HOST = os.getenv("API_HOST", "0.0.0.0")
 API_PORT = int(os.getenv("API_PORT", "8000"))
 
@@ -25,8 +55,8 @@ REAL_ELOCK_CHARGE_BIT = int(os.getenv("REAL_ELOCK_CHARGE_BIT", "4"))  # observed
 STORE_SIMULATOR_DATA = os.getenv("STORE_SIMULATOR_DATA", "0") == "1"
 PORT_CAPTURE = int(os.getenv("PORT_CAPTURE", "5050"))          # raw capture for real-device integration (any protocol)
 
-# Simulator: set RUN_SIMULATOR=0 once real devices are connected
-RUN_SIMULATOR = os.getenv("RUN_SIMULATOR", "1") == "1"
+# Simulator: set RUN_SIMULATOR=1 to enable mock device simulator
+RUN_SIMULATOR = os.getenv("RUN_SIMULATOR", "0") == "1"
 SIM_TARGET_HOST = os.getenv("SIM_TARGET_HOST", "127.0.0.1")
 SIM_INTERVAL_SEC = float(os.getenv("SIM_INTERVAL_SEC", "5"))
 

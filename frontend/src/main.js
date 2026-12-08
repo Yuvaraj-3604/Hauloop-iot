@@ -15,13 +15,18 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', component: () => import('./views/Login.vue'), meta: { public: true } },
-    { path: '/', redirect: '/fleet-operations' },
+    { path: '/', redirect: '/vehicles/TN09BY7788' },
+    { path: '/dashboard', component: () => import('./views/VehicleList.vue') },
+    { path: '/vehicles', component: () => import('./views/VehicleList.vue') },
+    { path: '/vehicles/:vehicleNo', component: () => import('./views/VehicleDetail.vue') },
+    { path: '/trips', redirect: '/vehicles/TN09BY7788?tab=trip' },
+    { path: '/live-tracking', component: () => import('./views/LiveTracking.vue') },
     { path: '/fleet-operations', component: () => import('./views/FleetOperations.vue') },
     { path: '/fleeta/dashboard', component: () => import('./views/DeviceDashboard.vue') },
     { path: '/companies', component: () => import('./views/Companies.vue') },
     { path: '/device-onboarding', component: () => import('./views/DeviceOnboarding.vue') },
     { path: '/hrms-dashboard', component: () => import('./views/dash/HrmsDashboard.vue') },
-    { path: '/transport-dashboard', component: () => import('./views/dash/TransportDashboard.vue') },
+    { path: '/transport-dashboard', redirect: '/dashboard' },
     { path: '/compliance-dashboard', component: () => import('./views/dash/ComplianceDashboard.vue') },
     { path: '/fms-dashboard', component: () => import('./views/dash/FmsDashboard.vue') },
     { path: '/tms-dashboard', component: () => import('./views/dash/TmsDashboard.vue') },
@@ -39,7 +44,7 @@ const pinia = createPinia();
 router.beforeEach(async (to) => {
   const { useAuthStore } = await import('./core/auth/stores/auth.store');
   const auth = useAuthStore(pinia);
-  if (to.meta.public) return auth.isLoggedIn && to.path === '/login' ? '/fleet-operations' : true;
+  if (to.meta.public) return auth.isLoggedIn && to.path === '/login' ? '/vehicles/TN38AX4521' : true;
   if (!auth.isLoggedIn) return { path: '/login', query: { next: to.fullPath } };
   if (!auth._checked) { auth._checked = true; await auth.refresh(); if (!auth.isLoggedIn) return { path: '/login', query: { next: to.fullPath } }; }
   return true;

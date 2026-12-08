@@ -57,6 +57,8 @@ from devices.jimi_dashcam.cloud_api import router as jimi_router  # noqa: E402
 app.include_router(jimi_router)
 from api.store_api import router as store_router  # noqa: E402
 app.include_router(store_router)
+from api.vehicles import router as vehicles_router  # noqa: E402
+app.include_router(vehicles_router)
 
 
 @app.get("/iot/storage")

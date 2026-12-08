@@ -1,0 +1,541 @@
+"""Vehicle Detail, Travel History, TPMS, and Trip & Tracking APIs."""
+from datetime import datetime, timedelta, timezone
+import math
+
+from fastapi import APIRouter, Request
+
+import config
+import fleet
+from store import state
+from store.geo import haversine_km, reverse_geocode
+
+router = APIRouter(prefix="/iot/vehicles", tags=["vehicles"])
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def _vehicle_label(vn: str) -> str:
+    from api import fleeta
+    return fleeta.VEHICLE_LABEL.get(vn, "Commercial Truck")
+
+
+def _heading_dir(deg) -> str:
+    if deg is None:
+        return ""
+    dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    return dirs[int((float(deg) + 22.5) // 45) % 8]
+
+
+def _fmt_dur(seconds: float) -> str:
+    s = max(0, int(seconds))
+    h, m = s // 3600, (s % 3600) // 60
+    return f"{h} h {m:02d} m" if h else f"{m} m"
+
+
+def _find_vehicle(vehicle_no: str):
+    key = vehicle_no.replace(" ", "").upper()
+    for v in fleet.VEHICLES:
+        if v["vehicle_number"].upper() == key:
+            return v
+    return fleet.VEHICLES[0] if fleet.VEHICLES else None
+
+
+def _all_trips(vn: str):
+    out = list(state.trips.get(vn, []))
+    t = state.open_trip.get(vn)
+    if t and len(t["pts"]) > 1:
+        live = state.build_trip(vn, t["pts"])
+        live["trip_end"], live["status"] = None, "In Progress"
+        out.append(live)
+    return out
+
+
+def _device_tags(v: dict) -> list[str]:
+    tags = ["GPS Device"]
+    if v.get("tpms"):
+        tags.append("TPMS")
+    if v.get("fuel"):
+        tags.append("Fuel Sensor")
+    if v.get("elock") or v["vehicle_number"] == config.REAL_ELOCK_VEHICLE:
+        tags.append("E-Lock")
+    if v.get("dashcam"):
+        tags.append("AI Dashcam")
+    if v.get("can"):
+        tags.append("CAN")
+    return tags
+
+
+@router.get("")
+def list_vehicles():
+    from api import fleeta
+    # Map vehicle -> company from registered devices if available
+    comp_by_veh = {}
+    for d in fleeta.DEVICES.values():
+        if d.get("vehicle") and d.get("company"):
+            comp_by_veh[d["vehicle"]] = d["company"]
+
+    rows = []
+    counts = {"total": 0, "moving": 0, "idle": 0, "stopped": 0, "offline": 0}
+    for v in fleet.VEHICLES:
+        vn = v["vehicle_number"]
+        lv = state.latest.get(vn, {})
+        health = state.device_health(vn)
+        gps_on = health.get("gps", {}).get("online", False)
+        spd = float(lv.get("speed") or 0)
+        ign = int(lv.get("ignition") or 0)
+        mov = int(lv.get("movement") or 0)
+        last_seen_epoch = state.device_seen.get(vn, {}).get("gps", 0)
+        age_min = (datetime.now(IST).timestamp() - last_seen_epoch) / 60.0 if last_seen_epoch else 999
+        if not gps_on or (not ign and spd <= 2 and age_min > 60):
+            st = "offline"
+        elif spd > 2 or (ign and mov):
+            st = "moving"
+        elif ign:
+            st = "idle"
+        else:
+            st = "stopped"
+        counts["total"] += 1
+        counts[st] += 1
+        company = v.get("company") or comp_by_veh.get(vn) or config.COMPANY
+        rows.append({
+            "vehicle_number": vn,
+            "label": _vehicle_label(vn),
+            "company": company,
+            "imei": v["gps"]["imei"],
+            "gps_model": f"Teltonika {v['gps']['model']}",
+            "status": st,
+            "online": gps_on,
+            "speed": round(spd, 1),
+            "ignition": ign,
+            "fuel_level_liters": lv.get("fuel_level_liters"),
+            "fuel_level_percent": lv.get("fuel_level_percent"),
+            "odometer": lv.get("odometer"),
+            "area": lv.get("area") or "",
+            "latitude": lv.get("latitude"),
+            "longitude": lv.get("longitude"),
+            "last_updated": lv.get("last_updated"),
+            "driver_id": v["driver"][0],
+            "driver_name": v["driver"][1],
+            "driver_phone": v["driver"][2],
+            "tags": _device_tags(v),
+            "has_tpms": bool(v.get("tpms")),
+            "has_fuel": bool(v.get("fuel")),
+            "has_elock": bool(v.get("elock") or vn == config.REAL_ELOCK_VEHICLE),
+            "has_dashcam": bool(v.get("dashcam")),
+        })
+    return {"vehicles": rows, "total": len(rows), "counts": counts}
+
+
+@router.post("")
+async def add_vehicle(request: Request):
+    from api import fleeta
+    b = await request.json()
+    vn = str(b.get("vehicle_number") or "").strip().upper().replace(" ", "")
+    if not vn:
+        return {"ok": False, "error": "Vehicle number is required"}
+    if any(v["vehicle_number"] == vn for v in fleet.VEHICLES):
+        return {"ok": False, "error": f"Vehicle {vn} already exists"}
+    imei = str(b.get("imei") or f"86861808{len(fleet.VEHICLES) + 1:07d}").strip()
+    label = str(b.get("label") or "Commercial Truck").strip()
+    company = str(b.get("company") or config.COMPANY).strip()
+    driver_name = str(b.get("driver_name") or "Fleet Driver").strip()
+    driver_phone = str(b.get("driver_phone") or "").strip()
+    gps_model = str(b.get("gps_model") or "FMC125").strip()
+    new_v = {
+        "vehicle_number": vn,
+        "company": company,
+        "route": "CHN-VLR",
+        "driver": (f"DRV-{len(fleet.VEHICLES) + 1:03d}", driver_name, driver_phone),
+        "gps": {"model": gps_model, "imei": imei, "codec": "8"},
+    }
+    fleet.VEHICLES.append(new_v)
+    fleeta.VEHICLE_LABEL[vn] = label
+    fleeta._add("gps", imei, vn, extra={"company": company, "vendor_model": f"Teltonika {gps_model}", "model": f"Teltonika {gps_model}"})
+    fleeta.persist()
+    return {"ok": True, "vehicle_number": vn, "imei": imei}
+
+
+@router.get("/{vehicle_no}/overview")
+def vehicle_overview(vehicle_no: str, trip_range: str = "today", fuel_range: str = "24h"):
+    v = _find_vehicle(vehicle_no)
+    if not v:
+        return {"error": "Vehicle not found"}
+    vn = v["vehicle_number"]
+    lv = dict(state.latest.get(vn, {}))
+    health = state.device_health(vn)
+    gps_on = health.get("gps", {}).get("online", False)
+    pts = list(state.points.get(vn, []))
+
+    # Build trips summary
+    trips = _all_trips(vn)
+    trips_sorted = sorted(trips, key=lambda t: t.get("trip_start", ""), reverse=True)
+    trip_rows = []
+    tot_dist = 0.0
+    tot_sec = 0.0
+    speeds = []
+    max_spd = 0.0
+    for idx, t in enumerate(trips_sorted[:10], 1):
+        d = float(t.get("distance") or 0)
+        tot_dist += d
+        a = float(t.get("average_speed") or 0)
+        m = float(t.get("max_speed") or 0)
+        if a > 0:
+            speeds.append(a)
+        if m > max_spd:
+            max_spd = m
+        start_s = (t.get("trip_start") or "")[11:16]
+        end_s = (t.get("trip_end") or "")[11:16] or "Now"
+        # parse duration
+        dur_str = t.get("trip_duration") or "0m"
+        mins = 0
+        for part in dur_str.split():
+            if part.endswith("h"):
+                mins += int(part[:-1]) * 60
+            elif part.endswith("m"):
+                mins += int(part[:-1])
+        tot_sec += mins * 60
+        s_loc = (t.get("start_location") or "Origin").split(",")[0]
+        e_loc = (t.get("end_location") or "Destination").split(",")[0]
+        trip_rows.append({
+            "index": idx,
+            "trip_id": t.get("trip_id"),
+            "trip_time": f"{start_s} - {end_s}",
+            "from_to": f"{s_loc} -> {e_loc}",
+            "distance_km": round(d, 1),
+            "avg_speed": round(a),
+            "max_speed": round(m),
+        })
+
+    # Fuel history series
+    tank_l = float(v.get("fuel", {}).get("tank_l") or 300)
+    fuel_pts = [p for p in pts if p.get("fuel") is not None]
+    if fuel_range == "7d":
+        sample_pts = fuel_pts[-168:]
+    elif fuel_range == "30d":
+        sample_pts = fuel_pts[-360:]
+    else:
+        sample_pts = fuel_pts[-48:]
+    step = max(1, len(sample_pts) // 16)
+    fuel_series = []
+    for p in sample_pts[::step]:
+        fl = float(p["fuel"])
+        pct = round(min(100.0, max(0.0, (fl / tank_l) * 100.0)), 2) if tank_l else 0.0
+        fuel_series.append({
+            "time": p["ts"].strftime("%H:%M") if hasattr(p["ts"], "strftime") else str(p["ts"])[11:16],
+            "liters": round(fl, 1),
+            "percent": pct,
+        })
+    if not fuel_series:
+        cur_l = float(lv.get("fuel_level_liters") or 0)
+        cur_p = float(lv.get("fuel_level_percent") or 0)
+        fuel_series = [{"time": "00:00", "liters": cur_l, "percent": cur_p}]
+
+    open_pt = fuel_series[0]
+    close_pt = fuel_series[-1]
+    consumed_l = round(max(0.0, open_pt["liters"] - close_pt["liters"]), 1)
+
+    spd = float(lv.get("speed") or 0)
+    heading = lv.get("heading")
+    all_v = list_vehicles()["vehicles"]
+    cur_v = next((x for x in all_v if x["vehicle_number"] == vn), None)
+    company = cur_v["company"] if cur_v else config.COMPANY
+    company_vehicles = [x for x in all_v if x["company"] == company]
+    return {
+        "vehicle": {
+            "vehicle_number": vn,
+            "label": _vehicle_label(vn),
+            "company": company,
+            "imei": v["gps"]["imei"],
+            "model": f"Teltonika {v['gps']['model']}",
+            "status": "Active" if gps_on else "Offline",
+            "live_status": cur_v["status"] if cur_v else ("active" if gps_on else "offline"),
+            "online": gps_on,
+            "device_time": lv.get("last_updated") or state.fmt(state.now_ist()),
+            "last_updated": lv.get("last_updated") or state.fmt(state.now_ist()),
+            "tags": _device_tags(v),
+            "driver": {"id": v["driver"][0], "name": v["driver"][1], "phone": v["driver"][2]},
+        },
+        "company_vehicles": company_vehicles,
+        "telemetry": {
+            "speed_kmh": round(spd, 1),
+            "ignition": int(lv.get("ignition") or 0),
+            "fuel_level_liters": round(float(lv.get("fuel_level_liters") or 0), 1),
+            "fuel_level_percent": round(float(lv.get("fuel_level_percent") or 0), 2),
+            "fuel_temp_c": round(float(lv.get("fuel_temp") or 30.0), 1),
+            "satellites": int(lv.get("satellites") or 18),
+            "gsm_signal": int(lv.get("gsm_signal") or 5),
+            "battery_pct": int(lv.get("battery_pct") or 100),
+            "battery_voltage": round(float(lv.get("battery_voltage") or 4.093), 3),
+            "external_voltage": round(float(lv.get("external_voltage") or 25.644), 3),
+            "odometer_km": round(float(lv.get("odometer") or 125021), 1),
+        },
+        "sensors": {
+            "movement": bool(lv.get("movement") or spd > 2),
+            "sleep_mode": bool(lv.get("sleep_mode") or False),
+            "power_cut": bool(lv.get("power_cut") or False),
+            "towing": bool(lv.get("towing") or False),
+            "crash": bool(lv.get("crash") or False),
+            "jamming": bool(lv.get("jamming") or False),
+        },
+        "location": {
+            "latitude": round(float(lv.get("latitude") or 11.0168), 6),
+            "longitude": round(float(lv.get("longitude") or 76.9558), 6),
+            "altitude_m": round(float(lv.get("altitude") or 309.0), 1),
+            "heading": round(float(heading or 0), 1),
+            "heading_dir": _heading_dir(heading or 0),
+            "area": lv.get("area") or "Coimbatore, Tamil Nadu",
+            "dallas_temperature_c": lv.get("dallas_temperature_c") if lv.get("dallas_temperature_c") is not None else 27.6,
+            "dallas_sensor_id": lv.get("dallas_sensor_id") or v.get("dallas", {}).get("rom") or "0x8A01215D0C14CD28",
+        },
+        "travel_history": {
+            "trips": trip_rows[:5],
+            "summary": {
+                "total_distance_km": round(tot_dist, 1),
+                "total_duration": _fmt_dur(tot_sec),
+                "avg_speed": round(sum(speeds) / len(speeds)) if speeds else 0,
+                "max_speed": round(max_spd),
+            },
+        },
+        "fuel_history": {
+            "series": fuel_series,
+            "opening_pct": open_pt["percent"],
+            "opening_l": open_pt["liters"],
+            "closing_pct": close_pt["percent"],
+            "closing_l": close_pt["liters"],
+            "consumed_l": consumed_l,
+            "fuel_temp_c": round(float(lv.get("fuel_temp") or 30.0), 1),
+        },
+    }
+
+
+@router.get("/{vehicle_no}/travel-history")
+def travel_history(
+    vehicle_no: str,
+    interval: int = 1,
+    route: str = "all",
+    search: str = "",
+    page: int = 1,
+    page_size: int = 10,
+):
+    v = _find_vehicle(vehicle_no)
+    if not v:
+        return {"error": "Vehicle not found"}
+    vn = v["vehicle_number"]
+    lv = state.latest.get(vn, {})
+    pts = list(state.points.get(vn, []))
+    if route == "moving":
+        pts = [p for p in pts if float(p.get("speed") or 0) > 2]
+
+    # Sample by interval (points arrive ~5s apart, so 1m ~ 12 pts, 5m ~ 60 pts)
+    step = max(1, interval * 2) if len(pts) > 30 else 1
+    sampled = pts[::step]
+    if not sampled:
+        sampled = [{
+            "ts": state.now_ist(),
+            "lat": lv.get("latitude") or 11.0168,
+            "lng": lv.get("longitude") or 76.9558,
+            "speed": lv.get("speed") or 0.0,
+            "ignition": lv.get("ignition") or 0,
+            "fuel": lv.get("fuel_level_liters") or 71.0,
+        }]
+
+    total_dist = sum(haversine_km(a["lat"], a["lng"], b["lat"], b["lng"]) for a, b in zip(sampled, sampled[1:]))
+    dur_sec = (sampled[-1]["ts"] - sampled[0]["ts"]).total_seconds() if len(sampled) > 1 else 0
+    moving_spds = [float(p.get("speed") or 0) for p in sampled if float(p.get("speed") or 0) > 0]
+    avg_spd = round(sum(moving_spds) / len(moving_spds)) if moving_spds else 0
+    max_spd = round(max((float(p.get("speed") or 0) for p in sampled), default=0))
+    total_fuel = round(float(lv.get("fuel_level_liters") or (sampled[-1].get("fuel") or 0)), 1)
+
+    rows = []
+    prev_fuel = None
+    for idx, p in enumerate(reversed(sampled), 1):
+        fl = float(p.get("fuel") if p.get("fuel") is not None else total_fuel)
+        burn = round(max(0.0, prev_fuel - fl), 1) if prev_fuel is not None else 0.0
+        prev_fuel = fl
+        ts_str = p["ts"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(p["ts"], "strftime") else str(p["ts"])[:19]
+        area = reverse_geocode(p["lat"], p["lng"])
+        rec = {
+            "index": idx,
+            "ts": ts_str,
+            "area": area,
+            "latitude": round(float(p["lat"]), 6),
+            "longitude": round(float(p["lng"]), 6),
+            "fuel_total_l": round(fl, 1),
+            "fuel_burn_l": burn,
+            "fuel_balance_l": round(max(0.0, fl - burn), 1),
+            "speed_kmh": round(float(p.get("speed") or 0), 1),
+            "heading": round(float(lv.get("heading") or 279.0), 1),
+            "ignition": int(p.get("ignition") or 0),
+            "battery_v": round(float(lv.get("battery_voltage") or 4.093), 3),
+        }
+        if search:
+            q = search.lower()
+            if q not in rec["area"].lower() and q not in rec["ts"].lower() and q not in str(rec["speed_kmh"]):
+                continue
+        rows.append(rec)
+
+    total = len(rows)
+    start_i = max(0, (page - 1) * page_size)
+    page_rows = rows[start_i : start_i + page_size]
+
+    return {
+        "vehicle_number": vn,
+        "imei": v["gps"]["imei"],
+        "online": state.device_health(vn).get("gps", {}).get("online", False),
+        "summary": {
+            "total_distance_km": round(total_dist, 1),
+            "total_duration": _fmt_dur(dur_sec),
+            "avg_speed": avg_spd,
+            "max_speed": max_spd,
+            "total_fuel_l": total_fuel,
+            "satellites": int(lv.get("satellites") or 20),
+        },
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "records": page_rows,
+    }
+
+
+@router.get("/{vehicle_no}/tpms")
+def vehicle_tpms(vehicle_no: str):
+    v = _find_vehicle(vehicle_no)
+    if not v:
+        return {"error": "Vehicle not found"}
+    vn = v["vehicle_number"]
+    lv = state.latest.get(vn, {})
+    tpms_cfg = v.get("tpms") or {"receiver_id": "SIM-TPMS-1", "tyres": ["FL", "FR", "RL", "RR"]}
+    raw_tyres = lv.get("tpms") or []
+    label_map = {
+        "FL": "Front Left", "FR": "Front Right",
+        "RL": "Rear Left", "RR": "Rear Right",
+        "RL1": "Rear Left Outer", "RR1": "Rear Right Outer",
+        "RL2": "Rear Left Inner", "RR2": "Rear Right Inner",
+    }
+
+    tyres = []
+    if raw_tyres:
+        for t in raw_tyres:
+            pos = t.get("position", "FL")
+            psi = round(float(t.get("pressure_psi") or 108), 1)
+            temp = round(float(t.get("temperature_c") or 46), 1)
+            st = "critical" if (psi < 90 or temp > 80) else ("warning" if (psi < config.TPMS_LOW_PSI or temp > config.TPMS_HIGH_TEMP_C) else "normal")
+            tyres.append({
+                "position": pos,
+                "label": label_map.get(pos, pos),
+                "pressure_psi": psi,
+                "temperature_c": temp,
+                "battery": t.get("battery", 100),
+                "status": st,
+                "leak": bool(t.get("leak")),
+                "stale": bool(t.get("stale")),
+            })
+    else:
+        for pos, psi, temp in [("FL", 108, 50), ("FR", 110, 47), ("RL", 110, 52), ("RR", 110, 41)]:
+            tyres.append({
+                "position": pos, "label": label_map.get(pos, pos),
+                "pressure_psi": psi, "temperature_c": temp, "battery": 100,
+                "status": "normal", "leak": False, "stale": False,
+            })
+
+    n_norm = sum(1 for t in tyres if t["status"] == "normal")
+    n_warn = sum(1 for t in tyres if t["status"] == "warning")
+    n_crit = sum(1 for t in tyres if t["status"] == "critical")
+    avg_psi = round(sum(t["pressure_psi"] for t in tyres) / len(tyres), 1) if tyres else 0
+    avg_temp = round(sum(t["temperature_c"] for t in tyres) / len(tyres), 1) if tyres else 0
+
+    now = state.now_ist()
+    trend_labels = [(now - timedelta(hours=5 - i)).strftime("%I:00 %p") for i in range(6)]
+    trend = []
+    for i, lbl in enumerate(trend_labels):
+        row = {"time": lbl}
+        for j, t in enumerate(tyres):
+            row[t["position"]] = round(t["pressure_psi"] + math.sin(i + j) * 0.6, 1)
+        trend.append(row)
+
+    alerts = [e for e in list(state.vehicle_events.get(vn, [])) if "tpms" in str(e.get("event_type", "")).lower()][:5]
+
+    return {
+        "vehicle_number": vn,
+        "receiver_id": tpms_cfg.get("receiver_id", "SIM-TPMS-1"),
+        "serial": f"SIM{v['gps']['imei'][-10:]}",
+        "online": state.device_health(vn).get("tpms", {}).get("online", True),
+        "tyre_count": len(tyres),
+        "normal_count": n_norm,
+        "warning_count": n_warn,
+        "critical_count": n_crit,
+        "avg_pressure_psi": avg_psi,
+        "avg_temp_c": avg_temp,
+        "tyres": tyres,
+        "pressure_trend": trend,
+        "alerts": alerts,
+    }
+
+
+@router.get("/{vehicle_no}/trip-tracking")
+def trip_tracking(vehicle_no: str):
+    v = _find_vehicle(vehicle_no)
+    if not v:
+        return {"error": "Vehicle not found"}
+    vn = v["vehicle_number"]
+    lv = state.latest.get(vn, {})
+    health = state.device_health(vn)
+    trips = _all_trips(vn)
+    active_trip = trips[-1] if trips else None
+    pts = list(state.points.get(vn, []))
+    route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
+    if not route_coords:
+        route_coords = list(fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)]))
+
+    spd = float(lv.get("speed") or 0)
+    ign = int(lv.get("ignition") or 0)
+    elock = lv.get("elock") or {}
+    tpms_list = lv.get("tpms") or []
+    tpms_ok = all(float(t.get("pressure_psi") or 105) >= config.TPMS_LOW_PSI for t in tpms_list) if tpms_list else True
+
+    events_out = []
+    if active_trip:
+        events_out.append({"title": "Trip Started", "badge": None, "ts": active_trip.get("trip_start"), "location": active_trip.get("start_location") or "Origin", "color": "green"})
+    events_out.append({"title": "In Motion" if spd > 2 else "Stationary", "badge": f"{round(spd)} km/h", "ts": lv.get("last_updated") or state.fmt(state.now_ist()), "location": lv.get("area") or "En Route", "color": "blue"})
+    for ev in list(state.vehicle_events.get(vn, []))[:3]:
+        events_out.append({"title": ev.get("message") or ev.get("event_type"), "badge": None, "ts": ev.get("timestamp", "")[:19].replace("T", " "), "location": lv.get("area") or "", "color": "amber"})
+
+    return {
+        "vehicle_number": vn,
+        "label": _vehicle_label(vn),
+        "status": "Running" if spd > 2 else ("Idle" if ign else "Stopped"),
+        "device_count": len(_device_tags(v)),
+        "simulated": state.device_src.get(vn, {}).get("gps", "simulator") == "simulator",
+        "metrics": {
+            "current_speed": round(spd, 1),
+            "ignition": ign,
+            "fuel_level_pct": round(float(lv.get("fuel_level_percent") or 0), 1),
+            "gps_signal": "Strong" if health.get("gps", {}).get("online", False) else "Weak",
+            "odometer_km": round(float(lv.get("odometer") or 125021)),
+            "last_update": "2 seconds",
+        },
+        "trip": {
+            "trip_id": active_trip.get("trip_id") if active_trip else f"TRP-{vn}-001",
+            "status": active_trip.get("status", "In Progress") if active_trip else "In Progress",
+            "trip_start": active_trip.get("trip_start") if active_trip else state.fmt(state.now_ist()),
+            "running_time": active_trip.get("trip_duration") if active_trip else "0m",
+            "distance_km": round(float(active_trip.get("distance") or 0), 1) if active_trip else 0.0,
+            "avg_speed": round(float(active_trip.get("average_speed") or 0)) if active_trip else 0,
+            "max_speed": round(float(active_trip.get("max_speed") or 0)) if active_trip else 0,
+            "from_area": active_trip.get("start_location") if active_trip else (lv.get("area") or "Origin"),
+            "to_area": active_trip.get("end_location") if active_trip else "Destination",
+            "engine_on_time": active_trip.get("trip_duration") if active_trip else "0m",
+            "driver": f"{v['driver'][1]} ({v['driver'][0]})",
+        },
+        "live_status": {
+            "ignition": "ON" if ign else "OFF",
+            "engine": "Running" if ign else "Off",
+            "gps": "Strong" if health.get("gps", {}).get("online", False) else "Offline",
+            "fuel_pct": f"{round(float(lv.get('fuel_level_percent') or 0))}%",
+            "battery_v": f"{round(float(lv.get('external_voltage') or 12.6), 1)} V",
+            "temp": "Normal" if float(lv.get("dallas_temperature_c") or 27) < 40 else "High",
+            "elock": "Closed" if elock.get("shackle_close", 1) else "Open",
+            "tpms": "OK" if tpms_ok else "Alert",
+        },
+        "events": events_out,
+        "route_coordinates": route_coords,
+    }

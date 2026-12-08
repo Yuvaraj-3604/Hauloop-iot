@@ -27,6 +27,31 @@ from datetime import datetime, timedelta, timezone
 IST = timezone(timedelta(hours=5, minutes=30))
 URL = os.getenv("DATA_STORE_URL", "").strip()
 RAW, TEL = "hauloop_raw_packets", "hauloop_telemetry"
+DEVICE_RAW_COLLECTIONS = {
+    "gps": "gps_raw_value",
+    "fuel": "fuel_sensor_raw_value",
+    "tpms": "tpms_raw_value",
+    "elock": "elock_raw_value",
+    "lock": "elock_raw_value",
+    "dashcam": "dashcam_raw_value",
+    "cam": "dashcam_raw_value",
+    "jimi": "dashcam_raw_value",
+    "can": "can_adapter_raw_value",
+    "temperature": "temperature_sensor_raw_value",
+    "temp": "temperature_sensor_raw_value",
+    "dallas": "temperature_sensor_raw_value",
+}
+ALL_MONGO_COLLECTIONS = (
+    RAW,
+    TEL,
+    "gps_raw_value",
+    "fuel_sensor_raw_value",
+    "tpms_raw_value",
+    "elock_raw_value",
+    "dashcam_raw_value",
+    "can_adapter_raw_value",
+    "temperature_sensor_raw_value",
+)
 RAW_COLLECTIONS = {"raw_packets", "jimi_raw"}
 SKIP = {"alerts"}                       # simulator-heavy feed: stays in SQLite only
 
@@ -57,16 +82,17 @@ def _device_type(collection, doc):
     if t:
         return t
     for k, v in (("elock", "elock"), ("dashcam", "dashcam"), ("jimi", "dashcam"), ("gps", "gps"), ("teltonika", "gps"),
-                 ("fuel", "fuel"), ("tpms", "tpms"), ("sms", "elock")):
+                 ("fuel", "fuel"), ("tpms", "tpms"), ("can", "can"), ("temperature", "temperature"), ("dallas", "temperature"), ("sms", "elock")):
         if k in collection:
             return v
     return None
 
 
 def to_rows(collection, doc, vehicle, device_id, source, ts):
-    """SQLite record -> (table, row) for the store."""
+    """SQLite record -> list of (table, row) for the store (main + per-device raw collection)."""
     t = _ts(ts)
     imei = str(device_id or doc.get("imei") or doc.get("device_id") or "") or None
+    rows = []
     if collection in RAW_COLLECTIONS:
         hexs = doc.get("raw_hex") or doc.get("hex")
         text = doc.get("ascii") or doc.get("raw_text")
@@ -77,11 +103,26 @@ def to_rows(collection, doc, vehicle, device_id, source, ts):
                 text = bytes.fromhex(hexs).decode("utf-8", "replace")
             except ValueError:
                 text = None
-        return RAW, {"ts": t, "imei": imei, "vehicle": vehicle, "device_type": _device_type(collection, doc) or
-                     ("dashcam" if collection == "jimi_raw" else "elock" if doc.get("protocol") else None),
-                     "transport": "api" if collection == "jimi_raw" else (doc.get("protocol") or "tcp").split()[0].lower(),
-                     "source": source, "direction": doc.get("dir") or "in", "raw_hex": hexs, "raw_text": text,
-                     "remote": doc.get("remote") or doc.get("peer")}
+        dtype = _device_type(collection, doc) or (
+            "dashcam" if collection == "jimi_raw" else "elock" if doc.get("protocol") else None
+        )
+        raw_row = {
+            "ts": t, "imei": imei, "vehicle": vehicle, "device_type": dtype,
+            "transport": "api" if collection == "jimi_raw" else (doc.get("protocol") or "tcp").split()[0].lower(),
+            "source": source, "direction": doc.get("dir") or "in", "raw_hex": hexs, "raw_text": text,
+            "remote": doc.get("remote") or doc.get("peer"),
+        }
+        rows.append((RAW, raw_row))
+        dev_coll = DEVICE_RAW_COLLECTIONS.get(dtype)
+        if dev_coll:
+            rows.append((dev_coll, {
+                "ts": t, "imei": imei, "vehicle": vehicle, "device_type": dtype,
+                "collection": collection, "source": source,
+                "raw_hex": hexs, "raw_text": text,
+                "raw_payload": json.loads(json.dumps(doc, default=str)),
+            }))
+        return rows
+
     data = doc.get("data") if isinstance(doc.get("data"), dict) else doc
     if not imei and isinstance(data, dict):           # nested device ids: elock.imei, cam_gps.imei
         for k in ("imei", "elock", "cam_gps"):
@@ -89,9 +130,19 @@ def to_rows(collection, doc, vehicle, device_id, source, ts):
             v = v.get("imei") if isinstance(v, dict) else v
             if v:
                 imei = str(v); break
-    return TEL, {"ts": t, "imei": imei,
-                 "vehicle": vehicle, "device_type": _device_type(collection, doc), "collection": collection,
-                 "source": source, "data": json.loads(json.dumps(data, default=str))}
+    dtype = _device_type(collection, doc)
+    clean_data = json.loads(json.dumps(data, default=str))
+    rows.append((TEL, {
+        "ts": t, "imei": imei, "vehicle": vehicle, "device_type": dtype,
+        "collection": collection, "source": source, "data": clean_data,
+    }))
+    dev_coll = DEVICE_RAW_COLLECTIONS.get(dtype)
+    if dev_coll:
+        rows.append((dev_coll, {
+            "ts": t, "imei": imei, "vehicle": vehicle, "device_type": dtype,
+            "collection": collection, "source": source, "raw_payload": clean_data,
+        }))
+    return rows
 
 
 # ------------------------------------------------------------------ backends
@@ -104,7 +155,7 @@ class Mongo:
         self.db = self.cli.get_default_database(default="hauloop_iot")
         self.cli.admin.command("ping")
         have = set(self.db.list_collection_names())
-        for name in (RAW, TEL):
+        for name in ALL_MONGO_COLLECTIONS:
             if name not in have:
                 try:
                     self.db.create_collection(name, timeseries={"timeField": "ts", "metaField": "meta", "granularity": "seconds"})
@@ -143,7 +194,7 @@ class Mongo:
         return out
 
     def counts(self):
-        return {t: self.db[t].estimated_document_count() for t in (RAW, TEL)}
+        return {t: self.db[t].estimated_document_count() for t in ALL_MONGO_COLLECTIONS}
 
 
 class Timescale:
@@ -207,10 +258,14 @@ def put(collection, doc, vehicle=None, device_id=None, source=None, ts=None):
     """Called by store/db.insert for every saved record. Never raises, never blocks."""
     if not URL or collection in SKIP:
         return
-    try:
-        _q.put_nowait(to_rows(collection, doc, vehicle, device_id, source, ts))
-    except queue.Full:
-        STATUS["failed"] += 1
+    for item in to_rows(collection, doc, vehicle, device_id, source, ts):
+        # TimescaleDB only has the two core tables (hauloop_raw_packets, hauloop_telemetry)
+        if URL.startswith(("postgres://", "postgresql://")) and item[0] not in (RAW, TEL):
+            continue
+        try:
+            _q.put_nowait(item)
+        except queue.Full:
+            STATUS["failed"] += 1
 
 
 def _connect():
