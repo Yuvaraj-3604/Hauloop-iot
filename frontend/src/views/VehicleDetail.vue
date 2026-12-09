@@ -221,26 +221,10 @@
         <div class="vd-top-split">
           <div class="vd-card vd-map-card relative">
             <div ref="overviewMapEl" class="vd-leaflet-box" />
-            <div v-if="activeTab !== 'fuel'" class="absolute top-2.5 right-2.5 z-[500] flex flex-wrap items-center gap-1.5">
-              <span v-if="!viewingHistoryTrip && activeOverviewTrip" class="bg-white/95 border border-emerald-200 text-emerald-700 px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 shadow-sm">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping" /> Live Tracking
-              </span>
-              <button v-if="viewingHistoryTrip" class="vd-btn-red !py-1 !px-2.5 !text-[11px] shadow-sm" @click="returnToLiveTracking">
+            <div v-if="activeTab !== 'fuel' && viewingHistoryTrip" class="absolute top-2.5 right-2.5 z-[500]">
+              <button class="vd-btn-red !py-1 !px-2.5 !text-[11px] shadow-sm" @click="returnToLiveTracking">
                 <i class="pi pi-replay text-[10px]" /> Return to Live Tracking
               </button>
-              <button
-                class="bg-white/95 border px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center gap-1 shadow-sm"
-                :class="followVehicle ? 'border-blue-500 text-blue-600' : 'border-slate-200 text-slate-600'"
-                @click="followVehicle = !followVehicle"
-              >
-                <i class="pi pi-compass text-[10px]" /> Follow Vehicle
-              </button>
-              <button class="bg-white/95 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center gap-1 shadow-sm hover:border-slate-400" @click="fitOverviewRoute">
-                <i class="pi pi-expand text-[10px]" /> Fit Trip Route
-              </button>
-            </div>
-            <div v-if="activeTab !== 'fuel' && overview.vehicle?.last_updated" class="absolute bottom-2.5 left-2.5 z-[500] bg-white/95 border border-slate-200 rounded-lg px-2.5 py-1 text-[10.5px] font-medium text-slate-600 shadow-sm">
-              Last GPS: <strong class="text-slate-800">{{ overview.vehicle.last_updated }}</strong>
             </div>
           </div>
 
