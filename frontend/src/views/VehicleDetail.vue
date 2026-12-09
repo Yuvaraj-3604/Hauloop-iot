@@ -46,10 +46,6 @@
           <div class="vd-comp-title"><i class="pi pi-building text-red-600" /> {{ currentCompany || 'Company Vehicles' }}</div>
           <span class="vd-comp-cnt">{{ companyVehicles.length }}</span>
         </div>
-        <div class="vd-comp-search">
-          <i class="pi pi-search" />
-          <input v-model="compFilter" placeholder="Filter company vehicles..." />
-        </div>
         <div class="vd-comp-list">
           <button
             v-for="cv in filteredCompanyVehicles"

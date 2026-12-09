@@ -72,11 +72,6 @@
         </div>
 
         <div class="hl-tb-right">
-          <div class="hl-theme-pill" title="Toggle theme" @click="toggleTheme">
-            <span class="hl-theme-opt" :class="{ active: !darkMode }"><i class="pi pi-sun" /></span>
-            <span class="hl-theme-opt" :class="{ active: darkMode }"><i class="pi pi-moon" /></span>
-          </div>
-
           <button class="hl-icon-btn" title="Notifications" @click.stop="openNotifs">
             <i class="pi pi-bell" />
             <span v-if="unread > 0" class="hl-dot" />
@@ -143,7 +138,11 @@ const route = useRoute();
 const router = useRouter();
 
 const collapsed = ref(false);
-const darkMode = ref((() => { try { return localStorage.getItem('fleeta_theme') === 'dark'; } catch { return false; } })());
+const darkMode = ref(false);
+try {
+  localStorage.setItem('fleeta_theme', 'light');
+  document.documentElement.classList.remove('app-dark');
+} catch { /* ignore */ }
 const userMenu = ref(false);
 const settings = ref(false);
 const notifPanel = ref(false);
