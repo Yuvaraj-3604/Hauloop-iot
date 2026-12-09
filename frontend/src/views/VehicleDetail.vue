@@ -649,7 +649,7 @@
 
         <div class="vd-card">
           <div class="vd-card-head"><i class="pi pi-calendar text-blue-600" /> Trip Events</div>
-          <div v-if="(tripData.trips || []).length" class="flex flex-col gap-1.5 mt-2 pb-2 mb-2 border-b border-slate-100">
+          <div v-if="(tripData.trips || []).length" class="flex flex-col gap-1.5 mt-2">
             <div
               v-for="t in tripData.trips"
               :key="t.trip_id"
@@ -668,17 +668,6 @@
                   :class="t.status === 'In Progress' || t.status === 'Live' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'"
                 >{{ t.status }}</span>
               </div>
-            </div>
-          </div>
-          <div class="flex flex-col gap-2.5 mt-2">
-            <div v-for="(ev, idx) in (tripData.events || [])" :key="idx" class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full" :class="ev.color === 'green' ? 'bg-emerald-500' : ev.color === 'blue' ? 'bg-blue-500' : 'bg-amber-500'" />
-                <strong class="text-slate-800">{{ ev.title }}</strong>
-                <span v-if="ev.badge" class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-semibold text-[11px]">{{ ev.badge }}</span>
-              </div>
-              <div class="text-slate-500">{{ ev.ts }}</div>
-              <div class="text-slate-600 truncate max-w-[140px]">{{ ev.location }}</div>
             </div>
           </div>
         </div>
