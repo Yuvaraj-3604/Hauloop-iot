@@ -362,6 +362,16 @@ export async function fetchVehicleOverview(vehicleNo, params = {}) {
           : [
               {
                 index: 1,
+                trip_id: 'TRP-TN01SG7859-001',
+                trip_time: `${demoNowStr(240).slice(11, 16)} - ${demoNowStr(110).slice(11, 16)}`,
+                from_to: 'Coimbatore -> Bangalore',
+                distance_km: 124.8,
+                avg_speed: 47,
+                max_speed: 62,
+                status: 'Completed',
+              },
+              {
+                index: 2,
                 trip_id: 'TRIP-002',
                 trip_time: `${demoNowStr(40).slice(11, 16)} - Now`,
                 from_to: `${seed.waypoints[0][2].split(',')[0]} -> ${last[2].split(',')[0]}`,
@@ -369,16 +379,6 @@ export async function fetchVehicleOverview(vehicleNo, params = {}) {
                 avg_speed: 54,
                 max_speed: 68,
                 status: 'In Progress',
-              },
-              {
-                index: 2,
-                trip_id: 'TRP-TN01SG7859-001',
-                trip_time: `${demoNowStr(240).slice(11, 16)} - ${demoNowStr(110).slice(11, 16)}`,
-                from_to: `${seed.waypoints[0][2].split(',')[0]} -> ${last[2].split(',')[0]}`,
-                distance_km: 124.8,
-                avg_speed: 47,
-                max_speed: 62,
-                status: 'Completed',
               },
             ],
         summary: seed.vehicle_number === 'TN05AB4567'
