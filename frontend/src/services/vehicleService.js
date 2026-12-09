@@ -801,11 +801,19 @@ export async function fetchVehicleTravelHistory(vehicleNo, params = {}) {
       tripsMeta.push({ trip_id: trip1Id, status: 'Completed', from_area: 'Koyambedu', to_area: 'Vellore Bypass' });
     }
 
+    const isAllWithTrip1 = (!routeFilter || routeFilter === 'all' || routeFilter === 'moving') && trip1Rows.length > 0;
     return {
       vehicle_number: seed.vehicle_number,
       imei: seed.imei,
       online: true,
-      summary: { total_distance_km: routeFilter === trip1Id ? 124.8 : 62.4, total_duration: routeFilter === trip1Id ? '2 h 10 m' : '1 h 20 m', avg_speed: routeFilter === trip1Id ? 47 : 49, max_speed: routeFilter === trip1Id ? 62 : 60, total_fuel_l: seed.fuel_level_liters, satellites: seed.satellites },
+      summary: {
+        total_distance_km: routeFilter === trip1Id ? 124.8 : (isAllWithTrip1 ? 187.2 : 62.4),
+        total_duration: routeFilter === trip1Id ? '2 h 10 m' : (isAllWithTrip1 ? '3 h 30 m' : '1 h 20 m'),
+        avg_speed: routeFilter === trip1Id ? 47 : (isAllWithTrip1 ? 48 : 49),
+        max_speed: routeFilter === trip1Id ? 62 : 60,
+        total_fuel_l: seed.fuel_level_liters,
+        satellites: seed.satellites,
+      },
       trips: tripsMeta,
       total,
       page,
@@ -892,7 +900,7 @@ export async function fetchVehicleTripTracking(vehicleNo, tripId = null) {
   } catch { /* fallback */ }
 
   const ov = await fetchVehicleOverview(vehicleNo);
-  const tr = await fetchVehicleTravelHistory(vehicleNo, { page_size: 100 });
+  const tr = await fetchVehicleTravelHistory(vehicleNo, { route: vehicleNo === 'TN01SG7859' ? 'TRIP-002' : 'all', page_size: 100 });
   const chronoRecs = (tr.records || [])
     .filter((r) => Number(r.latitude) && Number(r.longitude))
     .slice()
