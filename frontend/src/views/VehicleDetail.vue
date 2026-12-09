@@ -649,21 +649,30 @@
 
         <div class="vd-card">
           <div class="vd-card-head"><i class="pi pi-calendar text-blue-600" /> Trip Events</div>
-          <div v-if="(tripData.trips || []).length" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
+          <div v-if="(tripData.trips || []).length" class="flex flex-col gap-2 mt-2">
             <div
-              v-for="t in tripData.trips"
+              v-for="(t, idx) in tripData.trips"
               :key="t.trip_id"
-              class="vd-st-tile cursor-pointer transition-colors"
+              class="vd-st-tile !text-left flex items-center justify-between gap-3 px-3 py-2.5 cursor-pointer transition-colors"
               :class="t.trip_id === (selectedTripId || tripData.trip?.trip_id) ? '!border-red-300 !bg-red-50/70' : 'hover:!border-slate-300'"
               @click="selectTripForPlayback(t)"
             >
-              <i
-                class="pi"
-                :class="t.status === 'In Progress' || t.status === 'Live' ? 'pi-play-circle text-emerald-600' : 'pi-check-circle text-blue-600'"
-              />
-              <div class="vd-st-l font-mono truncate">{{ t.trip_id }}</div>
-              <div class="vd-st-v truncate">{{ t.from_area }} → {{ t.to_area }}</div>
-              <div class="text-[10px] text-slate-500 mt-0.5">{{ t.distance_km }} km · {{ t.status }}</div>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <i
+                  class="pi shrink-0"
+                  :class="t.status === 'In Progress' || t.status === 'Live' ? 'pi-play-circle text-emerald-600' : 'pi-check-circle text-blue-600'"
+                />
+                <div class="min-w-0">
+                  <div class="vd-st-v">
+                    Trip {{ tripData.trips.length - idx }} - {{ t.status === 'In Progress' || t.status === 'Live' ? 'Current' : 'Completed' }}
+                  </div>
+                  <div class="vd-st-l !mt-0.5 truncate">{{ t.from_area }} → {{ t.to_area }}</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[11px] font-semibold text-slate-700">{{ t.distance_km }} km</div>
+                <div class="text-[10px] font-mono text-slate-400">{{ t.trip_id }}</div>
+              </div>
             </div>
           </div>
         </div>
