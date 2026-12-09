@@ -197,6 +197,8 @@
             <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-mini-v">{{ overview.telemetry?.battery_pct }}%</div><div class="vd-mini-l">{{ overview.telemetry?.battery_voltage }} V</div></div></div>
             <div class="vd-mini"><i class="pi pi-flash text-blue-500" /><div><div class="vd-mini-v">{{ overview.telemetry?.external_voltage }} V</div><div class="vd-mini-l">External Voltage</div></div></div>
             <div class="vd-mini"><i class="pi pi-sun text-red-500" /><div><div class="vd-mini-v">{{ overview.telemetry?.fuel_temp_c }} °C</div><div class="vd-mini-l">Fuel Temp</div></div></div>
+            <div class="vd-mini"><i class="pi pi-compass text-slate-600" /><div><div class="vd-mini-v">{{ overview.telemetry?.odometer_km != null ? Number(overview.telemetry.odometer_km).toLocaleString() : '—' }} km</div><div class="vd-mini-l">Odometer</div></div></div>
+            <div class="vd-mini"><i class="pi pi-cog text-slate-600" /><div><div class="vd-mini-v">{{ overview.telemetry?.engine_hours != null ? overview.telemetry.engine_hours : '—' }} h</div><div class="vd-mini-l">Engine Hours</div></div></div>
           </div>
         </div>
 
