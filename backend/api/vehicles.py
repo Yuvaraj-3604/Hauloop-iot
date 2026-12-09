@@ -347,9 +347,11 @@ def travel_history(
 
     rows = []
     prev_fuel = None
-    for idx, p in enumerate(reversed(sampled), 1):
+    for idx, p in enumerate(sampled, 1):
         fl = float(p.get("fuel") if p.get("fuel") is not None else total_fuel)
         burn = round(max(0.0, prev_fuel - fl), 1) if prev_fuel is not None else 0.0
+        total_start = round(prev_fuel, 1) if (prev_fuel is not None and burn > 0) else round(fl, 1)
+        balance = round(max(0.0, total_start - burn), 1)
         prev_fuel = fl
         ts_str = p["ts"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(p["ts"], "strftime") else str(p["ts"])[:19]
         area = reverse_geocode(p["lat"], p["lng"])
@@ -359,9 +361,9 @@ def travel_history(
             "area": area,
             "latitude": round(float(p["lat"]), 6),
             "longitude": round(float(p["lng"]), 6),
-            "fuel_total_l": round(fl, 1),
+            "fuel_total_l": total_start,
             "fuel_burn_l": burn,
-            "fuel_balance_l": round(max(0.0, fl - burn), 1),
+            "fuel_balance_l": balance,
             "speed_kmh": round(float(p.get("speed") or 0), 1),
             "heading": round(float(lv.get("heading") or 279.0), 1),
             "ignition": int(p.get("ignition") or 0),
@@ -373,6 +375,7 @@ def travel_history(
                 continue
         rows.append(rec)
 
+    rows.reverse()
     total = len(rows)
     start_i = max(0, (page - 1) * page_size)
     page_rows = rows[start_i : start_i + page_size]

@@ -648,6 +648,8 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
     const rows = seed.waypoints.map((w, i) => {
       const prevFuel = i === 0 ? w[4] : seed.waypoints[i - 1][4];
       const burn = i === 0 ? 0 : Math.max(0, Math.round((prevFuel - w[4]) * 10) / 10);
+      const totalStart = burn > 0 ? prevFuel : w[4];
+      const balance = Math.max(0, Math.round((totalStart - burn) * 10) / 10);
       const isLastStopped = seed.status === 'stopped' && i === seed.waypoints.length - 1;
       return {
         index: i + 1,
@@ -655,9 +657,9 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
         area: w[2],
         latitude: w[0].toFixed(6),
         longitude: w[1].toFixed(6),
-        fuel_total_l: w[4].toFixed(1),
+        fuel_total_l: totalStart.toFixed(1),
         fuel_burn_l: burn,
-        fuel_balance_l: w[4].toFixed(1),
+        fuel_balance_l: balance.toFixed(1),
         speed_kmh: w[3],
         heading: seed.heading,
         ignition: isLastStopped ? 0 : 1,
@@ -685,15 +687,17 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
         const prevRaw = i < raw.length - 1 ? raw[i + 1] : null;
         const prevFuel = prevRaw ? Number(prevRaw.metrics?.fuel_level_liters ?? curFuel) : curFuel;
         const burn = prevRaw ? Math.max(0, Math.round((prevFuel - curFuel) * 10) / 10) : 0;
+        const totalStart = burn > 0 ? prevFuel : curFuel;
+        const balance = Math.max(0, Math.round((totalStart - burn) * 10) / 10);
         return {
           index: i + 1,
           ts: String(h.time || h.ts || '').replace('T', ' ').slice(0, 19),
           area: h.area || ov.location?.area || '—',
           latitude: Number(h.latitude ?? ov.location?.latitude ?? 0).toFixed(6),
           longitude: Number(h.longitude ?? ov.location?.longitude ?? 0).toFixed(6),
-          fuel_total_l: curFuel.toFixed(1),
+          fuel_total_l: totalStart.toFixed(1),
           fuel_burn_l: burn,
-          fuel_balance_l: curFuel.toFixed(1),
+          fuel_balance_l: balance.toFixed(1),
           speed_kmh: Number(h.metrics?.speed ?? h.speed ?? 0),
           heading: Number(h.metrics?.heading ?? 0),
           ignition: Number(h.metrics?.ignition ?? 0),
