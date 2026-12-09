@@ -1551,13 +1551,12 @@ function liveVehicleStatus() {
 
 function vehicleTruckIcon(status, flipX = false, headingDeg = null) {
   const col = { moving: '#16a34a', idle: '#f59e0b', stopped: '#ef4444', offline: '#64748b' }[status] || '#dc2626';
-  let rotStyle = '';
+  let isFlipped = !!flipX;
   if (headingDeg != null && !Number.isNaN(Number(headingDeg))) {
     const h = ((Number(headingDeg) % 360) + 360) % 360;
-    rotStyle = h > 180 ? ` style="transform:scaleX(-1) rotate(${270 - h}deg)"` : ` style="transform:rotate(${h - 90}deg)"`;
-  } else if (flipX) {
-    rotStyle = ' style="transform:scaleX(-1)"';
+    if (h > 180) isFlipped = true;
   }
+  const rotStyle = isFlipped ? ' style="transform:scaleX(-1)"' : '';
   return L.divIcon({
     className: '',
     iconSize: [34, 34],
