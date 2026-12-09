@@ -15,7 +15,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', component: () => import('./views/Login.vue'), meta: { public: true } },
-    { path: '/', redirect: '/vehicles/TN09BY7788' },
+    { path: '/', redirect: '/dashboard' },
     { path: '/dashboard', component: () => import('./views/VehicleList.vue') },
     { path: '/vehicles', component: () => import('./views/VehicleList.vue') },
     { path: '/vehicles/:vehicleNo', component: () => import('./views/VehicleDetail.vue') },
@@ -44,7 +44,7 @@ const pinia = createPinia();
 router.beforeEach(async (to) => {
   const { useAuthStore } = await import('./core/auth/stores/auth.store');
   const auth = useAuthStore(pinia);
-  if (to.meta.public) return auth.isLoggedIn && to.path === '/login' ? '/vehicles/TN38AX4521' : true;
+  if (to.meta.public) return auth.isLoggedIn && to.path === '/login' ? '/dashboard' : true;
   if (!auth.isLoggedIn) return { path: '/login', query: { next: to.fullPath } };
   if (!auth._checked) { auth._checked = true; await auth.refresh(); if (!auth.isLoggedIn) return { path: '/login', query: { next: to.fullPath } }; }
   return true;
