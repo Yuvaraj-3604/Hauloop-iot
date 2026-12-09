@@ -1950,10 +1950,10 @@ onUnmounted(() => {
 .vd-bento { display: grid; grid-template-columns: 280px 1fr; gap: 12px; align-items: stretch; }
 .vd-col-left { display: flex; flex-direction: column; gap: 12px; }
 .vd-col-right { display: flex; flex-direction: column; gap: 12px; height: 100%; }
-.vd-top-split { display: grid; grid-template-columns: 1.9fr 1fr; gap: 12px; flex: 1; min-height: 360px; align-items: start; }
+.vd-top-split { display: grid; grid-template-columns: 1.9fr 1fr; gap: 12px; flex: 1; min-height: 410px; align-items: stretch; }
 .vd-bottom-split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
-.vd-map-card { padding: 4px; overflow: hidden; display: flex; min-height: 360px; }
-.vd-leaflet-box { width: 100%; height: 100%; min-height: 350px; border-radius: 10px; z-index: 1; }
+.vd-map-card { padding: 4px; overflow: hidden; display: flex; flex-direction: column; height: 100%; min-height: 410px; }
+.vd-leaflet-box { width: 100%; flex: 1; height: 100%; min-height: 400px; border-radius: 10px; z-index: 1; }
 
 .vd-kv-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .vd-kv { display: flex; align-items: center; justify-content: space-between; font-size: 12px; border-bottom: 1px dashed #f1f5f9; padding-bottom: 5px; }
