@@ -649,25 +649,21 @@
 
         <div class="vd-card">
           <div class="vd-card-head"><i class="pi pi-calendar text-blue-600" /> Trip Events</div>
-          <div v-if="(tripData.trips || []).length" class="flex flex-col gap-1.5 mt-2">
+          <div v-if="(tripData.trips || []).length" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
             <div
               v-for="t in tripData.trips"
               :key="t.trip_id"
-              class="flex items-center justify-between text-xs px-2 py-1.5 rounded-md cursor-pointer transition-colors"
-              :class="t.trip_id === (selectedTripId || tripData.trip?.trip_id) ? 'bg-red-50 border border-red-200' : 'hover:bg-slate-50 border border-transparent'"
+              class="vd-st-tile cursor-pointer transition-colors"
+              :class="t.trip_id === (selectedTripId || tripData.trip?.trip_id) ? '!border-red-300 !bg-red-50/70' : 'hover:!border-slate-300'"
               @click="selectTripForPlayback(t)"
             >
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="font-mono font-semibold text-slate-800">{{ t.trip_id }}</span>
-                <span class="text-slate-600 truncate">{{ t.from_area }} → {{ t.to_area }}</span>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[11px] text-slate-500">{{ t.distance_km }} km</span>
-                <span
-                  class="px-2 py-0.5 rounded-full font-semibold text-[10px]"
-                  :class="t.status === 'In Progress' || t.status === 'Live' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'"
-                >{{ t.status }}</span>
-              </div>
+              <i
+                class="pi"
+                :class="t.status === 'In Progress' || t.status === 'Live' ? 'pi-play-circle text-emerald-600' : 'pi-check-circle text-blue-600'"
+              />
+              <div class="vd-st-l font-mono truncate">{{ t.trip_id }}</div>
+              <div class="vd-st-v truncate">{{ t.from_area }} → {{ t.to_area }}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">{{ t.distance_km }} km · {{ t.status }}</div>
             </div>
           </div>
         </div>
