@@ -45,6 +45,7 @@ def _all_trips(vn: str):
     if t and len(t["pts"]) > 1:
         live = state.build_trip(vn, t["pts"])
         live["trip_end"], live["status"] = None, "In Progress"
+        live["coordinates"] = [[round(p["lat"], 6), round(p["lng"], 6)] for p in t["pts"]]
         out.append(live)
     return out
 
@@ -198,11 +199,17 @@ def vehicle_overview(vehicle_no: str, trip_range: str = "today", fuel_range: str
         trip_rows.append({
             "index": idx,
             "trip_id": t.get("trip_id"),
+            "status": t.get("status") or ("In Progress" if not t.get("trip_end") else "Completed"),
             "trip_time": f"{start_s} - {end_s}",
             "from_to": f"{s_loc} -> {e_loc}",
             "distance_km": round(d, 1),
             "avg_speed": round(a),
             "max_speed": round(m),
+            "coordinates": t.get("coordinates") or [],
+            "start_lat": t.get("start_lat"),
+            "start_lon": t.get("start_lon"),
+            "end_lat": t.get("end_lat"),
+            "end_lon": t.get("end_lon"),
         })
 
     # Fuel history series

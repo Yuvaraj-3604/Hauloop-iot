@@ -217,8 +217,29 @@
       <div class="vd-col-right">
         <!-- Map + Current Location -->
         <div class="vd-top-split">
-          <div class="vd-card vd-map-card">
+          <div class="vd-card vd-map-card relative">
             <div ref="overviewMapEl" class="vd-leaflet-box" />
+            <div v-if="activeTab !== 'fuel'" class="absolute top-2.5 right-2.5 z-[500] flex flex-wrap items-center gap-1.5">
+              <span v-if="!viewingHistoryTrip && activeOverviewTrip" class="bg-white/95 border border-emerald-200 text-emerald-700 px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 shadow-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping" /> Live Tracking
+              </span>
+              <button v-if="viewingHistoryTrip" class="vd-btn-red !py-1 !px-2.5 !text-[11px] shadow-sm" @click="returnToLiveTracking">
+                <i class="pi pi-replay text-[10px]" /> Return to Live Tracking
+              </button>
+              <button
+                class="bg-white/95 border px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center gap-1 shadow-sm"
+                :class="followVehicle ? 'border-blue-500 text-blue-600' : 'border-slate-200 text-slate-600'"
+                @click="followVehicle = !followVehicle"
+              >
+                <i class="pi pi-compass text-[10px]" /> Follow Vehicle
+              </button>
+              <button class="bg-white/95 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center gap-1 shadow-sm hover:border-slate-400" @click="fitOverviewRoute">
+                <i class="pi pi-expand text-[10px]" /> Fit Trip Route
+              </button>
+            </div>
+            <div v-if="activeTab !== 'fuel' && overview.vehicle?.last_updated" class="absolute bottom-2.5 left-2.5 z-[500] bg-white/95 border border-slate-200 rounded-lg px-2.5 py-1 text-[10.5px] font-medium text-slate-600 shadow-sm">
+              Last GPS: <strong class="text-slate-800">{{ overview.vehicle.last_updated }}</strong>
+            </div>
           </div>
 
           <div class="vd-card flex flex-col justify-between h-full">
@@ -282,9 +303,22 @@
             <table class="vd-mini-table">
               <thead><tr><th>#</th><th>Trip Time</th><th>From → To</th><th>Distance</th><th>Avg. Speed</th><th>Max. Speed</th></tr></thead>
               <tbody>
-                <tr v-for="tr in (overview.travel_history?.trips || [])" :key="tr.index">
+                <tr
+                  v-for="tr in (overview.travel_history?.trips || [])"
+                  :key="tr.index"
+                  class="cursor-pointer transition-colors"
+                  :class="isSelectedOverviewTrip(tr) ? 'bg-red-50/70' : 'hover:bg-slate-50'"
+                  @click="selectOverviewTrip(tr)"
+                >
                   <td>{{ tr.index }}</td>
-                  <td>{{ tr.trip_time }}</td>
+                  <td>
+                    <div class="flex items-center gap-1.5">
+                      <span>{{ tr.trip_time }}</span>
+                      <span v-if="isTripLive(tr)" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" /> Live
+                      </span>
+                    </div>
+                  </td>
                   <td class="truncate max-w-[140px]">{{ tr.from_to }}</td>
                   <td>{{ tr.distance_km }} km</td>
                   <td>{{ tr.avg_speed }} km/h</td>
@@ -1295,6 +1329,14 @@ async function loadOverview() {
         };
       }
     }
+    if (!res || !res.vehicle) return;
+    // Reject out-of-order GPS updates if timestamp went backwards
+    const nextTsStr = String(res.vehicle?.last_updated || '');
+    const nextTsMs = nextTsStr && nextTsStr !== '—' ? Date.parse(nextTsStr.replace(' ', 'T')) : NaN;
+    if (!Number.isNaN(nextTsMs) && lastGpsEpochMs > 0 && nextTsMs < lastGpsEpochMs) {
+      return;
+    }
+    if (!Number.isNaN(nextTsMs)) lastGpsEpochMs = nextTsMs;
     overview.value = res;
   } catch { /* ignore */ }
   await nextTick();
@@ -1358,6 +1400,61 @@ const overviewMapEl = ref(null);
 const tripMapEl = ref(null);
 let ovMap = null;
 let ovMarker = null;
+let ovTruckMarker = null;
+let ovActualPoly = null;
+let ovPlannedPoly = null;
+let ovStartMarker = null;
+let ovEndMarker = null;
+let ovTruckAnim = null;
+let lastOvLatLng = null;
+let lastOvModeKey = '';
+let lastGpsEpochMs = 0;
+let wsConn = null;
+const followVehicle = ref(false);
+const viewingHistoryTrip = ref(null);
+
+const activeOverviewTrip = computed(() => {
+  const list = overview.value.travel_history?.trips || [];
+  return list.find((t) => isTripLive(t)) || null;
+});
+
+function isTripLive(tr) {
+  if (!tr) return false;
+  return tr.status === 'In Progress' || String(tr.trip_time || '').includes('Now');
+}
+
+function isSelectedOverviewTrip(tr) {
+  if (viewingHistoryTrip.value) return viewingHistoryTrip.value.trip_id === tr.trip_id && viewingHistoryTrip.value.index === tr.index;
+  return isTripLive(tr);
+}
+
+function selectOverviewTrip(tr) {
+  if (isTripLive(tr)) {
+    returnToLiveTracking();
+    return;
+  }
+  viewingHistoryTrip.value = tr;
+  lastOvModeKey = '';
+  renderOverviewMap(true);
+}
+
+function returnToLiveTracking() {
+  viewingHistoryTrip.value = null;
+  lastOvModeKey = '';
+  renderOverviewMap(true);
+}
+
+function fitOverviewRoute() {
+  if (!ovMap) return;
+  const pts = [];
+  if (ovActualPoly) pts.push(...ovActualPoly.getLatLngs());
+  if (ovPlannedPoly) pts.push(...ovPlannedPoly.getLatLngs());
+  if (pts.length > 1) {
+    ovMap.fitBounds(L.latLngBounds(pts), { padding: [32, 32] });
+  } else if (ovTruckMarker) {
+    ovMap.setView(ovTruckMarker.getLatLng(), 13);
+  }
+}
 let trMap = null;
 let trLayer = null;
 let trAnimMarker = null;
@@ -1376,14 +1473,20 @@ function liveVehicleStatus() {
   return v.online ? 'stopped' : 'offline';
 }
 
-function vehicleTruckIcon(status, flipX = false) {
+function vehicleTruckIcon(status, flipX = false, headingDeg = null) {
   const col = { moving: '#16a34a', idle: '#f59e0b', stopped: '#ef4444', offline: '#64748b' }[status] || '#dc2626';
-  const tf = flipX ? ' style="transform:scaleX(-1)"' : '';
+  let rotStyle = '';
+  if (headingDeg != null && !Number.isNaN(Number(headingDeg))) {
+    const h = ((Number(headingDeg) % 360) + 360) % 360;
+    rotStyle = h > 180 ? ` style="transform:scaleX(-1) rotate(${270 - h}deg)"` : ` style="transform:rotate(${h - 90}deg)"`;
+  } else if (flipX) {
+    rotStyle = ' style="transform:scaleX(-1)"';
+  }
   return L.divIcon({
     className: '',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
-    html: `<div style="width:34px;height:34px;border-radius:9999px;background:${col};border:2.5px solid #ffffff;box-shadow:0 3px 8px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;"><svg${tf} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>`,
+    html: `<div style="width:34px;height:34px;border-radius:9999px;background:${col};border:2.5px solid #ffffff;box-shadow:0 3px 8px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;"><svg${rotStyle} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>`,
   });
 }
 
@@ -1396,18 +1499,43 @@ function fuelPumpIcon() {
   });
 }
 
-function renderOverviewMap() {
+function animateOvTruck(fromLL, toLL, icon) {
+  if (!ovTruckMarker) return;
+  ovTruckMarker.setIcon(icon);
+  if (!fromLL || (fromLL[0] === toLL[0] && fromLL[1] === toLL[1])) {
+    ovTruckMarker.setLatLng(toLL);
+    return;
+  }
+  if (ovTruckAnim) cancelAnimationFrame(ovTruckAnim);
+  const start = performance.now();
+  const dur = 600;
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / dur);
+    ovTruckMarker.setLatLng([fromLL[0] + (toLL[0] - fromLL[0]) * t, fromLL[1] + (toLL[1] - fromLL[1]) * t]);
+    if (t < 1) ovTruckAnim = requestAnimationFrame(step);
+  };
+  ovTruckAnim = requestAnimationFrame(step);
+}
+
+function renderOverviewMap(forceFit = false) {
   if (!overviewMapEl.value) return;
-  const lat = overview.value.location?.latitude;
-  const lng = overview.value.location?.longitude;
-  if (lat == null || lng == null) return;
+  const rawLat = overview.value.location?.latitude;
+  const rawLng = overview.value.location?.longitude;
+  if (rawLat == null || rawLng == null) return;
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
+  if (Number.isNaN(lat) || Number.isNaN(lng) || (lat === 0 && lng === 0) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+
   if (!ovMap) {
-    ovMap = L.map(overviewMapEl.value, { zoomControl: true, attributionControl: false }).setView([lat, lng], 13);
+    ovMap = L.map(overviewMapEl.value, { zoomControl: true, attributionControl: false }).setView([lat, lng], 12);
     L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(ovMap);
     ovMarker = L.layerGroup().addTo(ovMap);
   }
-  ovMarker.clearLayers();
+
   if (activeTab.value === 'fuel') {
+    lastOvModeKey = 'fuel';
+    ovMarker.clearLayers();
+    ovTruckMarker = null; ovActualPoly = null; ovPlannedPoly = null; ovStartMarker = null; ovEndMarker = null;
     const refills = overview.value.fuel_history?.refills || [];
     const bounds = [];
     for (const rf of refills) {
@@ -1418,11 +1546,45 @@ function renderOverviewMap() {
     }
     if (bounds.length > 1) ovMap.fitBounds(bounds, { padding: [35, 35] });
     else if (bounds.length === 1) ovMap.setView(bounds[0], 14);
+    ovMap.invalidateSize();
+    return;
+  }
+
+  const tripToShow = viewingHistoryTrip.value || activeOverviewTrip.value;
+  const modeKey = `${selectedVehicle.value}:${tripToShow?.trip_id || 'pos'}:${viewingHistoryTrip.value ? 'hist' : 'live'}`;
+  const modeChanged = modeKey !== lastOvModeKey;
+  lastOvModeKey = modeKey;
+
+  const actualCoords = (tripToShow?.coordinates || []).filter((c) => Array.isArray(c) && c.length >= 2 && Number(c[0]) && Number(c[1]));
+  const plannedCoords = !viewingHistoryTrip.value ? (tripToShow?.planned_coordinates || []).filter((c) => Array.isArray(c) && c.length >= 2 && Number(c[0]) && Number(c[1])) : [];
+  const heading = overview.value.location?.heading;
+
+  if (modeChanged || !ovTruckMarker) {
+    ovMarker.clearLayers();
+    ovActualPoly = actualCoords.length > 1 ? L.polyline(actualCoords, { color: '#2563eb', weight: 4, opacity: 0.9 }).addTo(ovMarker) : null;
+    ovPlannedPoly = plannedCoords.length > 1 ? L.polyline(plannedCoords, { color: '#64748b', weight: 3, dashArray: '6, 8', opacity: 0.8 }).addTo(ovMarker) : null;
+    ovStartMarker = actualCoords.length ? L.circleMarker(actualCoords[0], { radius: 7, color: '#16a34a', fillColor: '#22c55e', fillOpacity: 1, weight: 2 }).bindTooltip('Trip Start').addTo(ovMarker) : null;
+    const endPt = plannedCoords.length ? plannedCoords[plannedCoords.length - 1] : (viewingHistoryTrip.value && actualCoords.length > 1 ? actualCoords[actualCoords.length - 1] : null);
+    ovEndMarker = endPt ? L.circleMarker(endPt, { radius: 7, color: '#dc2626', fillColor: '#ef4444', fillOpacity: 1, weight: 2 }).bindTooltip(viewingHistoryTrip.value ? 'Trip End' : 'Planned Destination').addTo(ovMarker) : null;
+    const truckPos = viewingHistoryTrip.value && actualCoords.length ? actualCoords[actualCoords.length - 1] : [lat, lng];
+    const truckIcon = vehicleTruckIcon(viewingHistoryTrip.value ? 'stopped' : liveVehicleStatus(), false, heading);
+    ovTruckMarker = L.marker(truckPos, { icon: truckIcon }).addTo(ovMarker);
+    lastOvLatLng = truckPos;
+    if (actualCoords.length > 1 || plannedCoords.length > 1) {
+      fitOverviewRoute();
+    } else {
+      ovMap.setView(truckPos, 13);
+    }
   } else {
-    L.marker([lat, lng], {
-      icon: vehicleTruckIcon(liveVehicleStatus()),
-    }).addTo(ovMarker);
-    ovMap.setView([lat, lng]);
+    // Incremental live update without reloading the map
+    if (ovActualPoly && actualCoords.length > 1) ovActualPoly.setLatLngs(actualCoords);
+    if (ovPlannedPoly && plannedCoords.length > 1) ovPlannedPoly.setLatLngs(plannedCoords);
+    const nextPos = viewingHistoryTrip.value && actualCoords.length ? actualCoords[actualCoords.length - 1] : [lat, lng];
+    const icon = vehicleTruckIcon(viewingHistoryTrip.value ? 'stopped' : liveVehicleStatus(), false, heading);
+    animateOvTruck(lastOvLatLng, nextPos, icon);
+    lastOvLatLng = nextPos;
+    if (forceFit) fitOverviewRoute();
+    else if (followVehicle.value && !viewingHistoryTrip.value) ovMap.panTo(nextPos, { animate: true });
   }
   ovMap.invalidateSize();
 }
@@ -1582,10 +1744,26 @@ watch(activeTab, () => {
 let timer = null;
 let dashcamTimer = null;
 let clockTimer = null;
+function connectOverviewWs() {
+  try {
+    const base = (apiClient.defaults.baseURL || window.location.origin).replace(/^http/, 'ws').replace(/\/$/, '');
+    wsConn = new WebSocket(`${base}/iot/ws`);
+    wsConn.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg?.vehicle_id === selectedVehicle.value && msg?.device_type === 'gps') {
+          loadOverview();
+        }
+      } catch { /* ignore */ }
+    };
+  } catch { /* fallback to polling */ }
+}
+
 onMounted(() => {
   loadVehicles();
   loadActive();
-  timer = setInterval(loadActive, 8000);
+  connectOverviewWs();
+  timer = setInterval(loadActive, 6000);
   dashcamTimer = setInterval(() => {
     if (activeTab.value === 'dashcam') loadDashcam();
   }, 3000);
@@ -1593,6 +1771,8 @@ onMounted(() => {
 });
 onUnmounted(() => {
   stopRoutePlay(false);
+  if (ovTruckAnim) cancelAnimationFrame(ovTruckAnim);
+  try { wsConn?.close(); } catch { /* ignore */ }
   clearInterval(timer);
   clearInterval(dashcamTimer);
   clearInterval(clockTimer);
