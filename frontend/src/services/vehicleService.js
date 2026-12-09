@@ -657,15 +657,80 @@ export async function fetchVehicleTpms(vehicleNo) {
   };
 }
 
-export async function fetchVehicleTravelHistory(vehicleNo, params) {
+export async function fetchVehicleTravelHistory(vehicleNo, params = {}) {
   try {
     const res = await apiClient.get(`/iot/vehicles/${encodeURIComponent(vehicleNo)}/travel-history`, { params });
     if (res.data && Array.isArray(res.data.records)) return res.data;
   } catch { /* fallback */ }
 
+  const intervalMin = Math.max(1, Number(params.interval || 1));
+  const routeFilter = String(params.route || 'all');
+  const dateRange = String(params.date_range || 'Last 24 Hours').trim();
+  const searchQ = String(params.search || '').trim().toLowerCase();
+  const page = Math.max(1, Number(params.page || 1));
+  const pageSize = Math.max(1, Number(params.page_size || 10));
+
+  const filterByDateRange = (list) => {
+    const low = dateRange.toLowerCase();
+    const nowMs = Date.now();
+    const todayStr = new Date(nowMs + 5.5 * 3600000).toISOString().slice(0, 10);
+    const yestStr = new Date(nowMs + 5.5 * 3600000 - 86400000).toISOString().slice(0, 10);
+    if (!low || low === 'last 24 hours') {
+      const cut = nowMs - 24 * 3600000;
+      return list.filter((r) => {
+        const ms = Date.parse(String(r.ts || '').replace(' ', 'T'));
+        return Number.isNaN(ms) || ms >= cut;
+      });
+    }
+    if (low === 'today') return list.filter((r) => String(r.ts || '').slice(0, 10) === todayStr);
+    if (low === 'yesterday') return list.filter((r) => String(r.ts || '').slice(0, 10) === yestStr);
+    if (low === 'last 7 days') {
+      const cut = nowMs - 7 * 86400000;
+      return list.filter((r) => {
+        const ms = Date.parse(String(r.ts || '').replace(' ', 'T'));
+        return Number.isNaN(ms) || ms >= cut;
+      });
+    }
+    if (low.includes(' to ')) {
+      const [fromD, toD] = dateRange.split(/to/i).map((s) => s.trim().slice(0, 10));
+      return list.filter((r) => {
+        const d = String(r.ts || '').slice(0, 10);
+        return (!fromD || d >= fromD) && (!toD || d <= toD);
+      });
+    }
+    if (/^\d{4}-\d{2}-\d{2}/.test(dateRange)) {
+      const dTarget = dateRange.slice(0, 10);
+      return list.filter((r) => String(r.ts || '').slice(0, 10) === dTarget);
+    }
+    return list;
+  };
+
+  const applyIntervalAndSort = (chronoList) => {
+    const intervalMs = intervalMin * 60000;
+    const sampled = [];
+    let lastMs = null;
+    for (const r of chronoList) {
+      const ms = Date.parse(String(r.ts || '').replace(' ', 'T'));
+      if (lastMs === null || Number.isNaN(ms) || (ms - lastMs) >= intervalMs) {
+        sampled.push(r);
+        if (!Number.isNaN(ms)) lastMs = ms;
+      }
+    }
+    const filtered = searchQ
+      ? sampled.filter((r) =>
+          String(r.area || '').toLowerCase().includes(searchQ) ||
+          String(r.ts || '').toLowerCase().includes(searchQ) ||
+          String(r.speed_kmh ?? '').includes(searchQ) ||
+          String(r.trip_id || '').toLowerCase().includes(searchQ)
+        )
+      : sampled;
+    return filtered.slice().reverse();
+  };
+
   const seed = DEMO_SEED[vehicleNo];
   if (seed) {
-    const rows = seed.waypoints.map((w, i) => {
+    const activeTripId = vehicleNo === 'TN01SG7859' ? 'TRIP-002' : `TRP-${vehicleNo}-001`;
+    const activeRows = seed.waypoints.map((w, i) => {
       const prevFuel = i === 0 ? w[4] : seed.waypoints[i - 1][4];
       const burn = i === 0 ? 0 : Math.max(0, Math.round((prevFuel - w[4]) * 10) / 10);
       const totalStart = burn > 0 ? prevFuel : w[4];
@@ -673,6 +738,7 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
       const isLastStopped = seed.status === 'stopped' && i === seed.waypoints.length - 1;
       return {
         index: i + 1,
+        trip_id: activeTripId,
         ts: demoNowStr((seed.waypoints.length - 1 - i) * 14),
         area: w[2],
         latitude: w[0].toFixed(6),
@@ -685,14 +751,66 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
         ignition: isLastStopped ? 0 : 1,
         battery_v: seed.battery_voltage.toFixed(3),
       };
-    }).reverse();
+    });
+
+    const trip1Id = `TRP-${vehicleNo}-001`;
+    const trip1Areas = ['Koyambedu, Chennai, Tamil Nadu', 'Poonamallee NH48, Chennai, Tamil Nadu', 'Sriperumbudur, Kanchipuram, Tamil Nadu', 'Kanchipuram Bypass, Tamil Nadu', 'Ranipet Industrial Estate, Tamil Nadu', 'Vellore Bypass, Vellore, Tamil Nadu'];
+    const trip1Rows = (seed.trip1_coordinates || []).map((c, i) => {
+      const fl = 312.0 - i * 3.2;
+      const prevFl = i === 0 ? fl : 312.0 - (i - 1) * 3.2;
+      const burn = i === 0 ? 0 : Math.round((prevFl - fl) * 10) / 10;
+      return {
+        index: i + 1,
+        trip_id: trip1Id,
+        ts: demoNowStr(310 - i * 26),
+        area: trip1Areas[i % trip1Areas.length],
+        latitude: Number(c[0]).toFixed(6),
+        longitude: Number(c[1]).toFixed(6),
+        fuel_total_l: (burn > 0 ? prevFl : fl).toFixed(1),
+        fuel_burn_l: burn,
+        fuel_balance_l: fl.toFixed(1),
+        speed_kmh: [44, 52, 60, 56, 49, 0][i % 6],
+        heading: 265,
+        ignition: i === (seed.trip1_coordinates.length - 1) ? 0 : 1,
+        battery_v: seed.battery_voltage.toFixed(3),
+      };
+    });
+
+    let allChrono = [...trip1Rows, ...activeRows];
+    if (routeFilter === 'moving') {
+      allChrono = allChrono.filter((r) => Number(r.speed_kmh) > 2);
+    } else if (routeFilter && routeFilter !== 'all') {
+      allChrono = allChrono.filter((r) => r.trip_id === routeFilter);
+    }
+    if (!routeFilter || routeFilter === 'all' || routeFilter === 'moving') {
+      allChrono = filterByDateRange(allChrono);
+    }
+
+    const sortedNewestFirst = applyIntervalAndSort(allChrono);
+    const total = sortedNewestFirst.length;
+    const startI = (page - 1) * pageSize;
+    const pageRows = sortedNewestFirst.slice(startI, startI + pageSize);
+
+    const tripsMeta = [{
+      trip_id: activeTripId,
+      status: seed.status === 'moving' ? 'In Progress' : 'Completed',
+      from_area: seed.waypoints[0][2].split(',')[0],
+      to_area: vehicleNo === 'TN01SG7859' ? 'Bangalore' : seed.waypoints[seed.waypoints.length - 1][2].split(',')[0],
+    }];
+    if (trip1Rows.length) {
+      tripsMeta.push({ trip_id: trip1Id, status: 'Completed', from_area: 'Koyambedu', to_area: 'Vellore Bypass' });
+    }
+
     return {
       vehicle_number: seed.vehicle_number,
       imei: seed.imei,
       online: true,
-      summary: { total_distance_km: 62.4, total_duration: '1 h 20 m', avg_speed: 49, max_speed: 60, total_fuel_l: seed.fuel_level_liters, satellites: seed.satellites },
-      total: rows.length,
-      records: rows,
+      summary: { total_distance_km: routeFilter === trip1Id ? 124.8 : 62.4, total_duration: routeFilter === trip1Id ? '2 h 10 m' : '1 h 20 m', avg_speed: routeFilter === trip1Id ? 47 : 49, max_speed: routeFilter === trip1Id ? 62 : 60, total_fuel_l: seed.fuel_level_liters, satellites: seed.satellites },
+      trips: tripsMeta,
+      total,
+      page,
+      page_size: pageSize,
+      records: pageRows,
     };
   }
   const ov = await fetchVehicleOverview(vehicleNo);
@@ -700,7 +818,7 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
   let rows = [];
   if (imei) {
     try {
-      const hRes = await apiClient.get(`/iot/fleeta/history/${encodeURIComponent(imei)}`, { params: { limit: 100 } });
+      const hRes = await apiClient.get(`/iot/fleeta/history/${encodeURIComponent(imei)}`, { params: { limit: 200 } });
       const raw = Array.isArray(hRes.data) ? hRes.data : (hRes.data?.rows || []);
       rows = raw.map((h, i) => {
         const curFuel = Number(h.metrics?.fuel_level_liters ?? ov.telemetry?.fuel_level_liters ?? 0);
@@ -711,6 +829,7 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
         const balance = Math.max(0, Math.round((totalStart - burn) * 10) / 10);
         return {
           index: i + 1,
+          trip_id: h.trip_id || `TRP-${vehicleNo}-001`,
           ts: String(h.time || h.ts || '').replace('T', ' ').slice(0, 19),
           area: h.area || ov.location?.area || '—',
           latitude: Number(h.latitude ?? ov.location?.latitude ?? 0).toFixed(6),
@@ -731,6 +850,7 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
     const tsVal = (ov.vehicle?.last_updated && ov.vehicle.last_updated !== 'Live' && ov.vehicle.last_updated !== '—') ? String(ov.vehicle.last_updated).replace('T', ' ').slice(0, 19) : nowTs;
     rows = [{
       index: 1,
+      trip_id: `TRP-${vehicleNo}-001`,
       ts: tsVal,
       area: ov.location?.area || '—',
       latitude: ov.location?.latitude != null ? Number(ov.location.latitude).toFixed(6) : '—',
@@ -739,18 +859,27 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
       fuel_burn_l: 0,
       fuel_balance_l: ov.telemetry?.fuel_level_liters || 0,
       speed_kmh: ov.telemetry?.speed_kmh || 0,
-      heading: 0,
+      heading: ov.location?.heading || 0,
       ignition: ov.telemetry?.ignition || 0,
       battery_v: ov.telemetry?.battery_voltage || 4.093,
     }];
   }
+  let chrono = rows.slice().sort((a, b) => String(a.ts || '').localeCompare(String(b.ts || '')));
+  if (routeFilter === 'moving') chrono = chrono.filter((r) => Number(r.speed_kmh) > 2);
+  else if (routeFilter && routeFilter !== 'all') chrono = chrono.filter((r) => r.trip_id === routeFilter);
+  chrono = filterByDateRange(chrono);
+  const sortedNewest = applyIntervalAndSort(chrono);
+  const startI = (page - 1) * pageSize;
   return {
     vehicle_number: ov.vehicle?.vehicle_number || vehicleNo,
     imei: ov.vehicle?.imei || '',
     online: ov.vehicle?.online ?? true,
-    summary: { total_distance_km: 0, total_duration: `${rows.length} pts`, avg_speed: ov.telemetry?.speed_kmh || 0, max_speed: ov.telemetry?.speed_kmh || 0, total_fuel_l: ov.telemetry?.fuel_level_liters || 0, satellites: ov.telemetry?.satellites || 18 },
-    total: rows.length,
-    records: rows.slice(0, 10),
+    summary: { total_distance_km: 0, total_duration: `${sortedNewest.length} pts`, avg_speed: ov.telemetry?.speed_kmh || 0, max_speed: ov.telemetry?.speed_kmh || 0, total_fuel_l: ov.telemetry?.fuel_level_liters || 0, satellites: ov.telemetry?.satellites || 18 },
+    trips: (ov.travel_history?.trips || []).map((t) => ({ trip_id: t.trip_id, status: t.status, from_area: (t.from_to || '').split('->')[0]?.trim(), to_area: (t.from_to || '').split('->')[1]?.trim() })),
+    total: sortedNewest.length,
+    page,
+    page_size: pageSize,
+    records: sortedNewest.slice(startI, startI + pageSize),
   };
 }
 

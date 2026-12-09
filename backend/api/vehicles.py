@@ -329,11 +329,52 @@ def vehicle_overview(vehicle_no: str, trip_range: str = "today", fuel_range: str
     }
 
 
+def _parse_ts(val):
+    if hasattr(val, "strftime"):
+        return val if val.tzinfo else val.replace(tzinfo=IST)
+    s = str(val or "").strip().replace("T", " ")[:19]
+    if not s:
+        return None
+    try:
+        return datetime.strptime(s, "%Y-%m-%d %H:%M:%S").replace(tzinfo=IST)
+    except Exception:
+        return None
+
+
+def _date_range_bounds(date_range: str, now_ist: datetime):
+    dr = (date_range or "").strip()
+    low = dr.lower()
+    if not dr or low == "last 24 hours":
+        return now_ist - timedelta(hours=24), now_ist + timedelta(minutes=1)
+    if low == "today":
+        s = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
+        return s, s + timedelta(days=1)
+    if low == "yesterday":
+        s = (now_ist - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        return s, s + timedelta(days=1)
+    if low == "last 7 days":
+        return now_ist - timedelta(days=7), now_ist + timedelta(minutes=1)
+    if " to " in low:
+        parts = [p.strip()[:10] for p in dr.split("to", 1)]
+        try:
+            s = datetime.strptime(parts[0], "%Y-%m-%d").replace(tzinfo=IST)
+            e = datetime.strptime(parts[1], "%Y-%m-%d").replace(tzinfo=IST) + timedelta(days=1)
+            return s, e
+        except Exception:
+            pass
+    try:
+        s = datetime.strptime(dr[:10], "%Y-%m-%d").replace(tzinfo=IST)
+        return s, s + timedelta(days=1)
+    except Exception:
+        return None, None
+
+
 @router.get("/{vehicle_no}/travel-history")
 def travel_history(
     vehicle_no: str,
     interval: int = 1,
     route: str = "all",
+    date_range: str = "Last 24 Hours",
     search: str = "",
     page: int = 1,
     page_size: int = 10,
@@ -343,42 +384,99 @@ def travel_history(
         return {"error": "Vehicle not found"}
     vn = v["vehicle_number"]
     lv = state.latest.get(vn, {})
-    pts = list(state.points.get(vn, []))
+    now_ist = state.now_ist()
+    all_trips = _all_trips(vn)
+
+    # Gather points separately per Trip ID (completed trips + active trip)
+    pts = []
+    seen_keys = set()
+    for t_obj in all_trips:
+        tid = t_obj.get("trip_id")
+        t_pts = list(t_obj.get("points") or [])
+        if not t_pts and t_obj.get("status") == "In Progress":
+            ot = state.open_trip.get(vn)
+            if ot:
+                t_pts = list(ot.get("pts") or [])
+        if not t_pts and t_obj.get("coordinates"):
+            t_start = _parse_ts(t_obj.get("trip_start")) or now_ist
+            coords = t_obj.get("coordinates") or []
+            for idx_c, c in enumerate(coords):
+                pts_ts = t_start + timedelta(minutes=idx_c * 14)
+                t_pts.append({
+                    "ts": pts_ts, "lat": c[0], "lng": c[1],
+                    "speed": t_obj.get("average_speed") or t_obj.get("avg_speed_kmh") or 0,
+                    "heading": lv.get("heading"), "ignition": 1,
+                    "fuel": None, "battery_v": lv.get("battery_voltage"),
+                    "area": t_obj.get("start_location") if idx_c == 0 else (t_obj.get("end_location") if idx_c == len(coords) - 1 else reverse_geocode(c[0], c[1])),
+                    "trip_id": tid,
+                })
+        for p in t_pts:
+            p_dt = _parse_ts(p.get("ts"))
+            if not p_dt:
+                continue
+            k = (tid, p_dt.strftime("%Y-%m-%d %H:%M:%S"), round(float(p["lat"]), 5), round(float(p["lng"]), 5))
+            if k in seen_keys:
+                continue
+            seen_keys.add(k)
+            item = dict(p)
+            item["ts"] = p_dt
+            item["trip_id"] = tid
+            pts.append(item)
+
+    if not pts:
+        for p in list(state.points.get(vn, [])):
+            p_dt = _parse_ts(p.get("ts"))
+            if not p_dt:
+                continue
+            item = dict(p)
+            item["ts"] = p_dt
+            pts.append(item)
+
+    pts.sort(key=lambda x: x["ts"])
+
+    # Filter by Route (all, moving, or specific Trip ID)
     if route == "moving":
         pts = [p for p in pts if float(p.get("speed") or 0) > 2]
+    elif route and route != "all":
+        pts = [p for p in pts if str(p.get("trip_id") or "") == route]
 
-    # Sample by interval (points arrive ~5s apart, so 1m ~ 12 pts, 5m ~ 60 pts)
-    step = max(1, interval * 2) if len(pts) > 30 else 1
-    sampled = pts[::step]
-    if not sampled:
-        sampled = [{
-            "ts": state.now_ist(),
-            "lat": lv.get("latitude") or 11.0168,
-            "lng": lv.get("longitude") or 76.9558,
-            "speed": lv.get("speed") or 0.0,
-            "ignition": lv.get("ignition") or 0,
-            "fuel": lv.get("fuel_level_liters") or 71.0,
-        }]
+    # Filter by Date & Time Range
+    dr_start, dr_end = _date_range_bounds(date_range, now_ist)
+    if dr_start and dr_end and (not route or route in ("all", "moving")):
+        pts = [p for p in pts if dr_start <= p["ts"] <= dr_end]
+
+    # Timestamp-based interval filtering (never fabricates records)
+    interval_sec = max(1, int(interval)) * 60
+    sampled = []
+    last_kept_ts = None
+    for p in pts:
+        if last_kept_ts is None or (p["ts"] - last_kept_ts).total_seconds() >= interval_sec:
+            sampled.append(p)
+            last_kept_ts = p["ts"]
 
     total_dist = sum(haversine_km(a["lat"], a["lng"], b["lat"], b["lng"]) for a, b in zip(sampled, sampled[1:]))
     dur_sec = (sampled[-1]["ts"] - sampled[0]["ts"]).total_seconds() if len(sampled) > 1 else 0
     moving_spds = [float(p.get("speed") or 0) for p in sampled if float(p.get("speed") or 0) > 0]
     avg_spd = round(sum(moving_spds) / len(moving_spds)) if moving_spds else 0
     max_spd = round(max((float(p.get("speed") or 0) for p in sampled), default=0))
-    total_fuel = round(float(lv.get("fuel_level_liters") or (sampled[-1].get("fuel") or 0)), 1)
+    total_fuel = round(float(lv.get("fuel_level_liters") or (sampled[-1].get("fuel") if sampled else 0) or 0), 1)
 
     rows = []
     prev_fuel = None
     for idx, p in enumerate(sampled, 1):
-        fl = float(p.get("fuel") if p.get("fuel") is not None else total_fuel)
+        fl_raw = p.get("fuel")
+        fl = float(fl_raw if fl_raw is not None else total_fuel)
         burn = round(max(0.0, prev_fuel - fl), 1) if prev_fuel is not None else 0.0
         total_start = round(prev_fuel, 1) if (prev_fuel is not None and burn > 0) else round(fl, 1)
         balance = round(max(0.0, total_start - burn), 1)
         prev_fuel = fl
-        ts_str = p["ts"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(p["ts"], "strftime") else str(p["ts"])[:19]
-        area = reverse_geocode(p["lat"], p["lng"])
+        ts_str = p["ts"].strftime("%Y-%m-%d %H:%M:%S")
+        area = p.get("area") or reverse_geocode(p["lat"], p["lng"])
+        hdg = p.get("heading") if p.get("heading") is not None else (lv.get("heading") or 0)
+        bat_v = p.get("battery_v") if p.get("battery_v") is not None else (lv.get("battery_voltage") or 4.093)
         rec = {
             "index": idx,
+            "trip_id": p.get("trip_id"),
             "ts": ts_str,
             "area": area,
             "latitude": round(float(p["lat"]), 6),
@@ -387,13 +485,13 @@ def travel_history(
             "fuel_burn_l": burn,
             "fuel_balance_l": balance,
             "speed_kmh": round(float(p.get("speed") or 0), 1),
-            "heading": round(float(lv.get("heading") or 279.0), 1),
+            "heading": round(float(hdg), 1),
             "ignition": int(p.get("ignition") or 0),
-            "battery_v": round(float(lv.get("battery_voltage") or 4.093), 3),
+            "battery_v": round(float(bat_v), 3),
         }
         if search:
             q = search.lower()
-            if q not in rec["area"].lower() and q not in rec["ts"].lower() and q not in str(rec["speed_kmh"]):
+            if q not in rec["area"].lower() and q not in rec["ts"].lower() and q not in str(rec["speed_kmh"]) and q not in str(rec.get("trip_id") or "").lower():
                 continue
         rows.append(rec)
 
@@ -401,6 +499,16 @@ def travel_history(
     total = len(rows)
     start_i = max(0, (page - 1) * page_size)
     page_rows = rows[start_i : start_i + page_size]
+
+    trips_meta = [
+        {
+            "trip_id": t_obj.get("trip_id"),
+            "status": t_obj.get("status") or ("In Progress" if not t_obj.get("trip_end") else "Completed"),
+            "from_area": (t_obj.get("start_location") or "Origin").split(",")[0],
+            "to_area": (t_obj.get("end_location") or "Destination").split(",")[0],
+        }
+        for t_obj in reversed(all_trips)
+    ]
 
     return {
         "vehicle_number": vn,
@@ -414,6 +522,7 @@ def travel_history(
             "total_fuel_l": total_fuel,
             "satellites": int(lv.get("satellites") or 20),
         },
+        "trips": trips_meta,
         "total": total,
         "page": page,
         "page_size": page_size,

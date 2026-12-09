@@ -506,11 +506,11 @@
       <div class="vd-filter-bar">
         <div class="vd-fgroup">
           <label>Date &amp; Time Range</label>
-          <input v-model="travelDateRange" class="vd-finput" />
+          <input v-model="travelDateRange" class="vd-finput" @keyup.enter="travelPage = 1; loadTravel()" />
         </div>
         <div class="vd-fgroup">
           <label>Interval</label>
-          <select v-model="travelInterval" class="vd-finput" @change="loadTravel">
+          <select v-model="travelInterval" class="vd-finput" @change="travelPage = 1; loadTravel()">
             <option :value="1">1 Minute</option>
             <option :value="5">5 Minutes</option>
             <option :value="10">10 Minutes</option>
@@ -519,15 +519,20 @@
         </div>
         <div class="vd-fgroup">
           <label>Route</label>
-          <select v-model="travelRoute" class="vd-finput" @change="loadTravel">
+          <select v-model="travelRoute" class="vd-finput" @change="travelPage = 1; loadTravel()">
             <option value="all">All Movements</option>
             <option value="moving">Moving Only</option>
+            <option
+              v-for="(t, idx) in (travel.trips || [])"
+              :key="t.trip_id"
+              :value="t.trip_id"
+            >Trip {{ (travel.trips || []).length - idx }} - {{ t.status === 'In Progress' || t.status === 'Live' ? 'Current' : 'Completed' }} ({{ t.from_area }} → {{ t.to_area }})</option>
           </select>
         </div>
-        <button class="vd-btn-red" @click="loadTravel"><i class="pi pi-search" /> Search</button>
+        <button class="vd-btn-red" @click="travelPage = 1; loadTravel()"><i class="pi pi-search" /> Search</button>
         <div class="ml-auto flex items-center gap-2">
           <button class="vd-btn-out" @click="playRouteFromTravel"><i class="pi pi-play" /> Play Route</button>
-          <button class="vd-btn-out" @click="setTab('overview')"><i class="pi pi-map" /> Map View</button>
+          <button class="vd-btn-out" @click="openTravelMapView"><i class="pi pi-map" /> Map View</button>
           <button class="vd-btn-out" @click="exportTravelCsv"><i class="pi pi-download" /> Export CSV</button>
         </div>
       </div>
@@ -1369,14 +1374,13 @@ async function loadTpms() {
 async function loadTravel() {
   try {
     const res = await fetchVehicleTravelHistory(selectedVehicle.value, {
-      interval: travelInterval.value, route: travelRoute.value, search: travelSearch.value, page: travelPage.value, page_size: 10,
+      date_range: travelDateRange.value,
+      interval: travelInterval.value,
+      route: travelRoute.value,
+      search: travelSearch.value,
+      page: travelPage.value,
+      page_size: 10,
     });
-    if (res?.records?.length && resolvedAddress.value) {
-      res.records = res.records.map((r) => ({
-        ...r,
-        area: (!r.area || r.area === '—' || /^\d+\.\d+\s*,\s*\d+\.\d+$/.test(r.area)) ? resolvedAddress.value : r.area,
-      }));
-    }
     travel.value = res;
   } catch { /* ignore */ }
 }
@@ -1441,10 +1445,21 @@ function selectTripForPlayback(t) {
   nextTick().then(() => renderTripMap());
 }
 
-function exportTravelCsv() {
-  const rows = travel.value.records || [];
+async function exportTravelCsv() {
+  let rows = travel.value.records || [];
+  try {
+    const full = await fetchVehicleTravelHistory(selectedVehicle.value, {
+      date_range: travelDateRange.value,
+      interval: travelInterval.value,
+      route: travelRoute.value,
+      search: travelSearch.value,
+      page: 1,
+      page_size: 500,
+    });
+    if (full?.records?.length) rows = full.records;
+  } catch { /* fallback to current page */ }
   if (!rows.length) return;
-  const cols = ['index', 'ts', 'area', 'latitude', 'longitude', 'fuel_total_l', 'fuel_burn_l', 'fuel_balance_l', 'speed_kmh', 'heading', 'ignition', 'battery_v'];
+  const cols = ['index', 'trip_id', 'ts', 'area', 'latitude', 'longitude', 'fuel_total_l', 'fuel_burn_l', 'fuel_balance_l', 'speed_kmh', 'heading', 'ignition', 'battery_v'];
   const csv = [cols.join(','), ...rows.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
@@ -1746,7 +1761,12 @@ function startRoutePlay() {
       if (trAnimMarker) trAnimMarker.setIcon(vehicleTruckIcon(liveVehicleStatus()));
       return;
     }
-    trAnimMarker.setLatLng(routePlaySteps[routePlayIdx]);
+    const curPt = routePlaySteps[routePlayIdx];
+    const prevPt = routePlayIdx > 0 ? routePlaySteps[routePlayIdx - 1] : curPt;
+    if (curPt && prevPt && curPt[1] !== prevPt[1]) {
+      trAnimMarker.setIcon(vehicleTruckIcon('moving', curPt[1] < prevPt[1]));
+    }
+    trAnimMarker.setLatLng(curPt);
     const pct = Math.round((routePlayIdx / (routePlaySteps.length - 1)) * 100);
     routePlayLabel.value = `Start → End (${pct}%)`;
     routePlayIdx += 1;
@@ -1754,8 +1774,21 @@ function startRoutePlay() {
 }
 
 function playRouteFromTravel() {
+  if (travelRoute.value && travelRoute.value !== 'all' && travelRoute.value !== 'moving') {
+    selectedTripId.value = travelRoute.value;
+  }
   pendingAutoPlay.value = true;
   setTab('trip');
+}
+
+function openTravelMapView() {
+  if (travelRoute.value && travelRoute.value !== 'all' && travelRoute.value !== 'moving') {
+    const matched = (overview.value.travel_history?.trips || []).find((t) => t.trip_id === travelRoute.value);
+    if (matched) viewingHistoryTrip.value = isTripLive(matched) ? null : matched;
+  } else {
+    viewingHistoryTrip.value = null;
+  }
+  setTab('overview');
 }
 
 async function loadElockEvents() {

@@ -219,8 +219,13 @@ def _close_open_trip(vehicle, t):
 
 def _track_point(vehicle, ts, lv):
     area = lv.get("area") or reverse_geocode(lv["latitude"], lv["longitude"])
-    p = {"ts": ts, "lat": lv["latitude"], "lng": lv["longitude"], "speed": lv.get("speed", 0), "ignition": lv.get("ignition", 0),
-         "fuel": lv.get("fuel_level_liters"), "temp": lv.get("dallas_temperature_c"), "area": area}
+    p = {
+        "ts": ts, "lat": lv["latitude"], "lng": lv["longitude"],
+        "speed": lv.get("speed", 0), "heading": lv.get("heading"),
+        "ignition": lv.get("ignition", 0),
+        "fuel": lv.get("fuel_level_liters"), "temp": lv.get("dallas_temperature_c"),
+        "battery_v": lv.get("battery_voltage"), "area": area,
+    }
     points[vehicle].append(p)
     t = open_trip.get(vehicle)
     ign = bool(p["ignition"])
@@ -232,6 +237,7 @@ def _track_point(vehicle, ts, lv):
                 t = None
         if t is None:
             tid = f"TRIP-{vehicle}-{ts.strftime('%Y%m%d%H%M%S')}"
+            p["trip_id"] = tid
             open_trip[vehicle] = {
                 "trip_id": tid,
                 "start": p,
@@ -241,6 +247,7 @@ def _track_point(vehicle, ts, lv):
                 "events": [_trip_event("Trip Started", ts, area, color="green")],
             }
         else:
+            p["trip_id"] = t.get("trip_id")
             t["off_since"] = None
             t["pts"].append(p)
             moving = spd > 2
@@ -251,6 +258,7 @@ def _track_point(vehicle, ts, lv):
                 if len(t["events"]) > 25:
                     t["events"] = [t["events"][0]] + t["events"][-24:]
     elif t is not None:
+        p["trip_id"] = t.get("trip_id")
         t["pts"].append(p)
         if t.get("off_since") is None:
             t["off_since"] = ts
@@ -285,6 +293,17 @@ def build_trip(vehicle, pts, trip_id=None, events=None):
             "fuel_consumed_liters": round(fuel, 2) if fuel is not None and fuel >= 0 else None,
             "temperature_start_c": s.get("temp"), "temperature_end_c": e.get("temp"), "status": "Completed",
             "events": trip_events,
+            "points": [
+                {
+                    "ts": fmt(pt["ts"]) if hasattr(pt["ts"], "strftime") else str(pt["ts"])[:19],
+                    "lat": pt["lat"], "lng": pt["lng"],
+                    "speed": pt.get("speed", 0), "heading": pt.get("heading"),
+                    "ignition": pt.get("ignition", 0), "fuel": pt.get("fuel"),
+                    "battery_v": pt.get("battery_v"), "area": pt.get("area"),
+                    "trip_id": tid,
+                }
+                for pt in pts
+            ],
             "coordinates": [[round(p["lat"], 6), round(p["lng"], 6)] for p in pts]}
 
 
