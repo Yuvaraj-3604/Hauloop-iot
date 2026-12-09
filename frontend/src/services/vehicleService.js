@@ -1,5 +1,90 @@
 import { apiClient } from '@/core/api/apiClient';
 
+const DEMO_SEED = {
+  TN05AB4567: {
+    vehicle_number: 'TN05AB4567',
+    label: 'Ashok Leyland 4825',
+    company: 'Demo Company',
+    imei: '868618084455661',
+    gps_model: 'Teltonika FMC650',
+    status: 'moving',
+    online: true,
+    speed: 48.5,
+    ignition: 1,
+    fuel_level_liters: 245.0,
+    fuel_level_percent: 70.0,
+    fuel_temp: 29.5,
+    odometer: 148210.4,
+    satellites: 17,
+    gsm_signal: 5,
+    battery_pct: 100,
+    battery_voltage: 4.12,
+    external_voltage: 25.4,
+    heading: 72,
+    altitude_m: 312.0,
+    dallas_temp: 26.8,
+    driver_id: 'DRV-003',
+    driver_name: 'Karthik M',
+    driver_phone: '+91 98422 55110',
+    tags: ['GPS Device', 'TPMS', 'Fuel Sensor', 'E-Lock', 'AI Dashcam'],
+    waypoints: [
+      [11.0168, 76.9558, 'Gandhipuram, Coimbatore, Tamil Nadu', 42, 261.0],
+      [11.0300, 77.0200, 'Neelambur Bypass, Coimbatore, Tamil Nadu', 51, 257.8],
+      [11.0450, 77.0900, 'Karumathampatti, Coimbatore, Tamil Nadu', 46, 254.6],
+      [11.0700, 77.1700, 'Avinashi NH544, Tiruppur, Tamil Nadu', 54, 251.4],
+      [11.1000, 77.2600, 'Perumanallur, Tiruppur, Tamil Nadu', 45, 248.2],
+      [11.1085, 77.3411, 'Tiruppur Textile Hub, Tiruppur, Tamil Nadu', 48.5, 245.0],
+    ],
+    refills: [
+      { ts: '2026-12-09 07:45:00', area: 'Neelambur HPCL Pump, Coimbatore', latitude: 11.0300, longitude: 77.0200, added_l: 120, before_l: 141, after_l: 261 },
+    ],
+  },
+  TN01SG7859: {
+    vehicle_number: 'TN01SG7859',
+    label: 'BharatBenz 3528C',
+    company: 'RRD Logistics',
+    imei: '868618087788992',
+    gps_model: 'Teltonika FMC125',
+    status: 'moving',
+    online: true,
+    speed: 54.2,
+    ignition: 1,
+    fuel_level_liters: 296.0,
+    fuel_level_percent: 74.0,
+    fuel_temp: 30.2,
+    odometer: 96450.8,
+    satellites: 18,
+    gsm_signal: 5,
+    battery_pct: 100,
+    battery_voltage: 4.085,
+    external_voltage: 24.8,
+    heading: 265,
+    altitude_m: 285.0,
+    dallas_temp: 28.4,
+    driver_id: 'DRV-004',
+    driver_name: 'Prakash V',
+    driver_phone: '+91 98401 77859',
+    tags: ['GPS Device', 'TPMS', 'Fuel Sensor', 'E-Lock', 'AI Dashcam'],
+    waypoints: [
+      [13.0827, 80.2707, 'Koyambedu, Chennai, Tamil Nadu', 44, 312.0],
+      [13.0700, 80.1500, 'Poonamallee NH48, Chennai, Tamil Nadu', 56, 308.8],
+      [13.0300, 79.9500, 'Sriperumbudur, Kanchipuram, Tamil Nadu', 60, 305.6],
+      [12.9800, 79.7000, 'Kanchipuram Bypass, Tamil Nadu', 52, 302.4],
+      [12.9400, 79.3500, 'Ranipet Industrial Estate, Tamil Nadu', 50, 299.2],
+      [12.9165, 79.1325, 'Vellore Bypass, Vellore, Tamil Nadu', 54.2, 296.0],
+    ],
+    refills: [
+      { ts: '2026-12-09 06:30:00', area: 'Sriperumbudur IOCL Bunk, NH48', latitude: 13.0300, longitude: 79.9500, added_l: 150, before_l: 162, after_l: 312 },
+    ],
+  },
+};
+
+function demoNowStr(minsAgo = 0) {
+  const d = new Date(Date.now() - minsAgo * 60000);
+  const ist = new Date(d.getTime() + 330 * 60000);
+  return ist.toISOString().replace('T', ' ').slice(0, 19);
+}
+
 function classifyStatus(online, speed, ignition, lastTimeStr, movement) {
   const spd = Number(speed || 0);
   const ign = Number(ignition || 0);
@@ -117,7 +202,7 @@ export async function fetchVehicles() {
     if (camDev) tags.push('AI Dashcam');
     if (canDev) tags.push('CAN Adapter');
 
-    const company = devs.find((d) => d.company)?.company || 'Hauloop Fleet';
+    const company = devs.find((d) => d.company)?.company || 'Demo Company';
     const lat = g?.latitude ?? elockRec?.latitude ?? lm.latitude ?? null;
     const lng = g?.longitude ?? elockRec?.longitude ?? lm.longitude ?? null;
 
@@ -159,19 +244,145 @@ export async function fetchVehicles() {
     };
   });
 
+  for (const seed of Object.values(DEMO_SEED)) {
+    if (!vehicles.some((x) => x.vehicle_number === seed.vehicle_number)) {
+      const last = seed.waypoints[seed.waypoints.length - 1];
+      vehicles.push({
+        ...seed,
+        latitude: last[0],
+        longitude: last[1],
+        area: last[2],
+        last_updated: demoNowStr(1),
+        device_count: seed.tags.length,
+        online_count: seed.tags.length,
+        offline_count: 0,
+      });
+      counts.total += 1;
+      counts[seed.status] = (counts[seed.status] || 0) + 1;
+    }
+  }
+
   return { vehicles, total: vehicles.length, counts };
 }
 
-export async function fetchVehicleOverview(vehicleNo) {
+export async function fetchVehicleOverview(vehicleNo, params = {}) {
   try {
-    const res = await apiClient.get(`/iot/vehicles/${encodeURIComponent(vehicleNo)}/overview`);
+    const res = await apiClient.get(`/iot/vehicles/${encodeURIComponent(vehicleNo)}/overview`, { params });
     if (res.data && res.data.vehicle) return res.data;
   } catch { /* fallback */ }
 
-  const list = await fetchVehicles();
+  let list = { vehicles: [] };
+  try {
+    list = await fetchVehicles();
+  } catch { /* ignore */ }
   const cur = list.vehicles.find((x) => x.vehicle_number === vehicleNo) || list.vehicles[0];
-  if (!cur) return {};
-  const companyVehicles = list.vehicles.filter((x) => x.company === cur.company);
+  const targetVn = cur?.vehicle_number || vehicleNo;
+  const targetCompany = DEMO_SEED[targetVn]?.company || cur?.company || 'Demo Company';
+  const companyVehicles = list.vehicles.filter((x) => x.company === targetCompany);
+
+  const seed = DEMO_SEED[targetVn];
+  if (seed) {
+    const last = seed.waypoints[seed.waypoints.length - 1];
+    const series = seed.waypoints.map((w, i) => ({
+      time: demoNowStr((seed.waypoints.length - 1 - i) * 14).slice(11, 16),
+      liters: w[4],
+      percent: Math.round((w[4] / (seed.vehicle_number === 'TN05AB4567' ? 350 : 400)) * 1000) / 10,
+    }));
+    const openPt = series[0];
+    const closePt = series[series.length - 1];
+    const finalCompanyVehicles = companyVehicles.length ? companyVehicles : [{
+      ...seed,
+      latitude: last[0],
+      longitude: last[1],
+      area: last[2],
+      last_updated: demoNowStr(1),
+    }];
+    const todayIso = demoNowStr(0).slice(0, 10);
+    const inRange = (rng, fromD, toD) => {
+      if (rng === 'Yesterday') return false;
+      if (rng === 'Custom' && fromD && toD) return todayIso >= fromD && todayIso <= toD;
+      return true;
+    };
+    const showTrips = inRange(params.trip_range, params.trip_from, params.trip_to);
+    const showFuel = inRange(params.fuel_range, params.fuel_from, params.fuel_to);
+    return {
+      vehicle: {
+        vehicle_number: seed.vehicle_number,
+        label: seed.label,
+        company: seed.company,
+        imei: seed.imei,
+        model: seed.gps_model,
+        status: 'Active',
+        live_status: seed.status,
+        online: true,
+        device_time: demoNowStr(1),
+        last_updated: demoNowStr(1),
+        tags: seed.tags,
+        driver: { id: seed.driver_id, name: seed.driver_name, phone: seed.driver_phone },
+      },
+      company_vehicles: finalCompanyVehicles,
+      telemetry: {
+        speed_kmh: seed.speed,
+        ignition: seed.ignition,
+        fuel_level_liters: seed.fuel_level_liters,
+        fuel_level_percent: seed.fuel_level_percent,
+        fuel_temp_c: seed.fuel_temp,
+        satellites: seed.satellites,
+        gsm_signal: seed.gsm_signal,
+        battery_pct: seed.battery_pct,
+        battery_voltage: seed.battery_voltage,
+        external_voltage: seed.external_voltage,
+        odometer_km: seed.odometer,
+      },
+      sensors: { movement: true, sleep_mode: false, power_cut: false, towing: false, crash: false, jamming: false },
+      location: {
+        latitude: last[0],
+        longitude: last[1],
+        altitude_m: seed.altitude_m,
+        heading: seed.heading,
+        heading_dir: seed.heading > 200 ? 'W' : 'E',
+        area: last[2],
+        dallas_temperature_c: seed.dallas_temp,
+        dallas_sensor_id: '0x8A01215D0C14CD28',
+      },
+      travel_history: showTrips ? {
+        trips: [
+          {
+            index: 1,
+            trip_id: `TRP-${seed.vehicle_number}-001`,
+            trip_time: `${demoNowStr(120).slice(11, 16)} - Now`,
+            from_to: `${seed.waypoints[0][2].split(',')[0]} -> ${last[2].split(',')[0]}`,
+            distance_km: 62.4,
+            avg_speed: 48,
+            max_speed: 64,
+          },
+        ],
+        summary: { total_distance_km: 62.4, total_duration: '1 h 20 m', avg_speed: 48, max_speed: 64 },
+      } : {
+        trips: [],
+        summary: { total_distance_km: 0, total_duration: '0 m', avg_speed: 0, max_speed: 0 },
+      },
+      fuel_history: showFuel ? {
+        series,
+        opening_pct: openPt.percent,
+        opening_l: openPt.liters,
+        closing_pct: closePt.percent,
+        closing_l: closePt.liters,
+        consumed_l: Math.round((openPt.liters - closePt.liters) * 10) / 10,
+        fuel_temp_c: seed.fuel_temp,
+        refills: seed.refills,
+      } : {
+        series: [{ time: '00:00', liters: 0, percent: 0 }],
+        opening_pct: 0,
+        opening_l: 0,
+        closing_pct: 0,
+        closing_l: 0,
+        consumed_l: 0,
+        fuel_temp_c: seed.fuel_temp,
+        refills: [],
+      },
+    };
+  }
 
   let hist = [];
   if (cur.imei) {
@@ -331,6 +542,37 @@ export async function fetchVehicleTpms(vehicleNo) {
     if (res.data && Array.isArray(res.data.tyres)) return res.data;
   } catch { /* fallback */ }
 
+  const seed = DEMO_SEED[vehicleNo];
+  if (seed) {
+    const tyres = [
+      { position: 'FL', label: 'Front Left', pressure_psi: 108.4, temperature_c: 36.2, battery: 96, status: 'normal' },
+      { position: 'FR', label: 'Front Right', pressure_psi: 109.1, temperature_c: 36.8, battery: 95, status: 'normal' },
+      { position: 'RL', label: 'Rear Left', pressure_psi: 112.0, temperature_c: 38.4, battery: 94, status: 'normal' },
+      { position: 'RR', label: 'Rear Right', pressure_psi: 111.5, temperature_c: 38.1, battery: 93, status: 'normal' },
+    ];
+    return {
+      vehicle_number: seed.vehicle_number,
+      receiver_id: seed.vehicle_number === 'TN05AB4567' ? 'TP0003' : 'TP0004',
+      serial: seed.imei.slice(-10),
+      online: true,
+      tyre_count: 4,
+      normal_count: 4,
+      warning_count: 0,
+      critical_count: 0,
+      avg_pressure_psi: 110.3,
+      avg_temp_c: 37.4,
+      tyres,
+      pressure_trend: ['01:00 PM', '02:00 PM', '03:00 PM', '04:00 PM', '05:00 PM', '06:00 PM'].map((time, idx) => ({
+        time,
+        FL: +(108.0 + idx * 0.1).toFixed(1),
+        FR: +(108.7 + idx * 0.1).toFixed(1),
+        RL: +(111.5 + idx * 0.1).toFixed(1),
+        RR: +(111.0 + idx * 0.1).toFixed(1),
+      })),
+      alerts: [],
+    };
+  }
+
   const list = await fetchVehicles();
   const cur = list.vehicles.find((x) => x.vehicle_number === vehicleNo) || list.vehicles[0];
   const rawTyres = cur?._tpms || [];
@@ -375,6 +617,31 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
     if (res.data && Array.isArray(res.data.records)) return res.data;
   } catch { /* fallback */ }
 
+  const seed = DEMO_SEED[vehicleNo];
+  if (seed) {
+    const rows = seed.waypoints.map((w, i) => ({
+      index: i + 1,
+      ts: demoNowStr((seed.waypoints.length - 1 - i) * 14),
+      area: w[2],
+      latitude: w[0].toFixed(6),
+      longitude: w[1].toFixed(6),
+      fuel_total_l: w[4].toFixed(1),
+      fuel_burn_l: i === 0 ? 0 : 3.2,
+      fuel_balance_l: w[4].toFixed(1),
+      speed_kmh: w[3],
+      heading: seed.heading,
+      ignition: 1,
+      battery_v: seed.battery_voltage.toFixed(3),
+    })).reverse();
+    return {
+      vehicle_number: seed.vehicle_number,
+      imei: seed.imei,
+      online: true,
+      summary: { total_distance_km: 62.4, total_duration: '1 h 20 m', avg_speed: 49, max_speed: 60, total_fuel_l: seed.fuel_level_liters, satellites: seed.satellites },
+      total: rows.length,
+      records: rows,
+    };
+  }
   const ov = await fetchVehicleOverview(vehicleNo);
   const imei = ov.vehicle?.imei;
   let rows = [];
@@ -433,11 +700,38 @@ export async function fetchVehicleTripTracking(vehicleNo) {
   } catch { /* fallback */ }
 
   const ov = await fetchVehicleOverview(vehicleNo);
-  const tr = await fetchVehicleTravelHistory(vehicleNo, { page_size: 20 });
-  const coords = (tr.records || [])
+  const tr = await fetchVehicleTravelHistory(vehicleNo, { page_size: 100 });
+  const chronoRecs = (tr.records || [])
     .filter((r) => Number(r.latitude) && Number(r.longitude))
-    .map((r) => [Number(r.latitude), Number(r.longitude)]);
+    .slice()
+    .sort((a, b) => String(a.ts || '').localeCompare(String(b.ts || '')));
+  const coords = chronoRecs.map((r) => [Number(r.latitude), Number(r.longitude)]);
   if (!coords.length) coords.push([ov.location?.latitude || 11.0168, ov.location?.longitude || 76.9558]);
+  const seed = DEMO_SEED[vehicleNo];
+
+  const haversineKm = (a, b) => {
+    const rad = Math.PI / 180;
+    const dLat = (b[0] - a[0]) * rad;
+    const dLon = (b[1] - a[1]) * rad;
+    const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(s)));
+  };
+  let calcDist = 0;
+  for (let i = 1; i < coords.length; i += 1) calcDist += haversineKm(coords[i - 1], coords[i]);
+  const spds = chronoRecs.map((r) => Number(r.speed_kmh || 0)).filter((x) => !Number.isNaN(x));
+  const avgSpd = spds.length ? Math.round(spds.reduce((a, b) => a + b, 0) / spds.length) : (ov.telemetry?.speed_kmh || 0);
+  const maxSpd = spds.length ? Math.round(Math.max(...spds)) : (ov.telemetry?.speed_kmh || 0);
+  const firstRec = chronoRecs[0];
+  const lastRec = chronoRecs[chronoRecs.length - 1];
+  let durStr = `${coords.length} pts`;
+  if (firstRec?.ts && lastRec?.ts) {
+    const sec = Math.max(0, Math.round((Date.parse(lastRec.ts.replace(' ', 'T')) - Date.parse(firstRec.ts.replace(' ', 'T'))) / 1000));
+    if (!Number.isNaN(sec) && sec > 0) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      durStr = h ? `${h} h ${m} m` : `${m} m`;
+    }
+  }
 
   const tripEvents = [];
   for (const r of (tr.records || []).slice(0, 4)) {
@@ -468,14 +762,14 @@ export async function fetchVehicleTripTracking(vehicleNo) {
     trip: {
       trip_id: `TRP-${ov.vehicle?.vehicle_number || vehicleNo}-001`,
       status: ov.telemetry?.speed_kmh > 2 ? 'In Progress' : 'Stopped',
-      trip_start: ov.vehicle?.last_updated || '',
-      running_time: `${coords.length} pts`,
-      distance_km: 0,
-      avg_speed: ov.telemetry?.speed_kmh || 0,
-      max_speed: ov.telemetry?.speed_kmh || 0,
-      from_area: ov.location?.area || 'Origin',
-      to_area: 'Destination',
-      engine_on_time: '0 m',
+      trip_start: seed ? demoNowStr((seed.waypoints.length - 1) * 14) : (firstRec?.ts || ov.vehicle?.last_updated || ''),
+      running_time: seed ? '1 h 20 m' : durStr,
+      distance_km: seed ? 62.4 : Math.round(calcDist * 10) / 10,
+      avg_speed: seed ? 48 : avgSpd,
+      max_speed: seed ? 64 : maxSpd,
+      from_area: seed ? seed.waypoints[0][2].split(',')[0] : ((firstRec?.area && firstRec.area !== '—' ? firstRec.area : ov.location?.area || 'Origin').split(',')[0]),
+      to_area: seed ? seed.waypoints[seed.waypoints.length - 1][2].split(',')[0] : ((lastRec?.area && lastRec.area !== '—' ? lastRec.area : 'Destination').split(',')[0]),
+      engine_on_time: seed ? '1 h 20 m' : durStr,
       driver: `${ov.vehicle?.driver?.name || 'Driver'} (${ov.vehicle?.driver?.id || 'DRV'})`,
     },
     live_status: {

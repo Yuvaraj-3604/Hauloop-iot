@@ -43,29 +43,10 @@
         </div>
       </nav>
 
-      <!-- Bottom Truck Graphic Card -->
+      <!-- Bottom Truck Graphic (seamlessly merged with sidebar) -->
       <div v-if="!collapsed" class="hl-sb-footer">
         <div class="hl-truck-banner">
-          <svg viewBox="0 0 220 76" class="hl-truck-svg" aria-hidden="true">
-            <defs>
-              <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#1e293b" />
-                <stop offset="55%" stop-color="#4c1d95" stop-opacity="0.65" />
-                <stop offset="100%" stop-color="#ea580c" stop-opacity="0.7" />
-              </linearGradient>
-            </defs>
-            <rect width="220" height="76" rx="10" fill="url(#skyGrad)" />
-            <path d="M0 56 L220 48 L220 76 L0 76 Z" fill="#0f172a" opacity="0.85" />
-            <line x1="15" y1="64" x2="205" y2="57" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="10 8" opacity="0.65" />
-            <rect x="34" y="22" width="84" height="30" rx="3" fill="#e2e8f0" />
-            <rect x="34" y="22" width="84" height="7" rx="2" fill="#dc2626" />
-            <path d="M120 27 L148 27 L158 38 L158 52 L120 52 Z" fill="#f8fafc" />
-            <path d="M126 30 L144 30 L152 38 L126 38 Z" fill="#1e293b" />
-            <circle cx="52" cy="54" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
-            <circle cx="96" cy="54" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
-            <circle cx="142" cy="54" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
-            <circle cx="157" cy="46" r="2.2" fill="#fef08a" />
-          </svg>
+          <img src="/sidebar-truck.jpg" alt="Hauloop Fleet" class="w-full h-[210px] object-cover object-bottom block" />
         </div>
       </div>
     </aside>
@@ -162,7 +143,7 @@ const route = useRoute();
 const router = useRouter();
 
 const collapsed = ref(false);
-const darkMode = ref(false);
+const darkMode = ref((() => { try { return localStorage.getItem('fleeta_theme') === 'dark'; } catch { return false; } })());
 const userMenu = ref(false);
 const settings = ref(false);
 const notifPanel = ref(false);
@@ -224,6 +205,10 @@ function onMenuClick(m) {
 
 function toggleTheme() {
   darkMode.value = !darkMode.value;
+  try {
+    localStorage.setItem('fleeta_theme', darkMode.value ? 'dark' : 'light');
+    document.documentElement.classList.toggle('app-dark', darkMode.value);
+  } catch { /* ignore */ }
 }
 
 function runSearch() {
@@ -440,12 +425,18 @@ onUnmounted(() => {
 }
 
 .hl-sb-footer {
-  padding: 10px 12px 14px;
+  margin-top: auto;
+  padding: 0;
 }
 .hl-truck-banner {
-  border-radius: 10px;
+  position: relative;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.hl-truck-banner img {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.7) 14%, #000 28%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.7) 14%, #000 28%, #000 100%);
+  filter: contrast(1.12) saturate(1.15) brightness(1.04);
+  image-rendering: -webkit-optimize-contrast;
 }
 .hl-truck-svg {
   display: block;
@@ -695,5 +686,62 @@ onUnmounted(() => {
   min-height: 0;
   overflow-y: auto;
   padding: 16px 20px 24px;
+}
+
+/* Dark Mode */
+.hl-shell.hl-dark,
+.hl-dark .hl-main,
+.hl-dark .hl-content {
+  background: #0b1220;
+  color: #e2e8f0;
+}
+.hl-dark .hl-topbar {
+  background: #111827;
+  border-bottom-color: #1e293b;
+  color: #e2e8f0;
+}
+.hl-dark .hl-search-wrap,
+.hl-dark .hl-theme-pill,
+.hl-dark .hl-icon-btn,
+.hl-dark .hl-burger {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+.hl-dark .hl-search-wrap input {
+  color: #e2e8f0;
+}
+.hl-dark .hl-user-name {
+  color: #f1f5f9;
+}
+.hl-dark :deep(.vd-card),
+.hl-dark :deep(.vd-banner),
+.hl-dark :deep(.vd-comp-aside),
+.hl-dark :deep(.vl-kpi),
+.hl-dark :deep(.vl-table-wrap),
+.hl-dark :deep(.vl-search),
+.hl-dark :deep(.vd-tab),
+.hl-dark :deep(.vd-select),
+.hl-dark :deep(.vd-finput),
+.hl-dark :deep(.vd-btn-out),
+.hl-dark :deep(.vd-comp-item),
+.hl-dark :deep(.vd-st-tile),
+.hl-dark :deep(.vd-tel-tile),
+.hl-dark :deep(.vd-sen-tile) {
+  background: #111827 !important;
+  border-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+.hl-dark :deep(.vd-tab.active) {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+.hl-dark :deep(h1),
+.hl-dark :deep(strong),
+.hl-dark :deep(.vd-veh-no),
+.hl-dark :deep(.vd-m-val),
+.hl-dark :deep(.vl-kpi-val) {
+  color: #f8fafc !important;
 }
 </style>

@@ -27,11 +27,12 @@ DEVICE_TYPES = [
     {"name": "DT-CAN-J1939", "device_type_key": "can", "device_type_name": "CAN Adapter", "model": "CAN Adapter (J1939)", "profile_code": "J1939", "capabilities": ["J1939", "250 kbps", "DTC"]},
 ]
 TYPE_BY_NAME = {d["name"]: d for d in DEVICE_TYPES}
-VEHICLE_TYPE = {"TN38AX4521": "heavy_truck", "TN09BY7788": "heavy_truck", "KA01MN3344": "light_van",
-                "TN58CZ1209": "heavy_truck", "TN30DE5566": "pickup", "TS08FG9012": "heavy_truck",
+VEHICLE_TYPE = {"TN38AX4521": "heavy_truck", "TN09BY7788": "heavy_truck", "TN05AB4567": "heavy_truck", "TN01SG7859": "heavy_truck",
+                "KA01MN3344": "light_van", "TN58CZ1209": "heavy_truck", "TN30DE5566": "pickup", "TS08FG9012": "heavy_truck",
                 "TN37EF2210": "heavy_truck", "TN22GH6634": "light_van", "KA05JK8812": "pickup", "TN69LM4407": "heavy_truck",
                 "TN45NP3390": "light_van", "AP26QR5521": "heavy_truck"}
-VEHICLE_LABEL = {"TN38AX4521": "Ashok Leyland 4825 Reefer", "TN09BY7788": "Tata Signa 3518", "KA01MN3344": "Tata Ace Gold",
+VEHICLE_LABEL = {"TN38AX4521": "Ashok Leyland 4825 Reefer", "TN09BY7788": "Tata Signa 3518", "TN05AB4567": "Ashok Leyland 4825",
+                 "TN01SG7859": "BharatBenz 3528C", "KA01MN3344": "Tata Ace Gold",
                  "TN58CZ1209": "BharatBenz 3528C", "TN30DE5566": "Mahindra Bolero Pickup", "TS08FG9012": "Eicher Pro 6028 Reefer",
                  "TN37EF2210": "Ashok Leyland 3120", "TN22GH6634": "Tata Ultra T.7 Reefer", "KA05JK8812": "Isuzu D-Max",
                  "TN69LM4407": "BharatBenz 2823R", "TN45NP3390": "Eicher Pro 2049", "AP26QR5521": "Tata Prima 4028 Reefer"}
@@ -68,11 +69,12 @@ def _add(key, imei, vehicle=None, type_name=None, extra=None, created_days_ago=6
 def _seed():
     for v in fleet.VEHICLES:
         vn = v["vehicle_number"]
-        gps_name = _add("gps", v["gps"]["imei"], vn, extra={"vendor_model": f"Teltonika {v['gps']['model']}", "model": f"Teltonika {v['gps']['model']}"})
+        comp = v.get("company") or config.COMPANY
+        gps_name = _add("gps", v["gps"]["imei"], vn, extra={"company": comp, "vendor_model": f"Teltonika {v['gps']['model']}", "model": f"Teltonika {v['gps']['model']}"})
         if v.get("fuel"):
-            _add("fuel", f"FUEL-{v['gps']['imei']}", vn, extra={"gateway_device": gps_name, "notes": "Main tank (Tank 1)"})
+            _add("fuel", f"FUEL-{v['gps']['imei']}", vn, extra={"company": comp, "gateway_device": gps_name, "notes": "Main tank (Tank 1)"})
             if v["fuel"].get("dual_tank"):
-                _add("fuel", f"FUEL-{v['gps']['imei']}-T2", vn, extra={"gateway_device": gps_name, "tank": 2, "notes": "Reefer tank 2 (secondary)"})
+                _add("fuel", f"FUEL-{v['gps']['imei']}-T2", vn, extra={"company": comp, "gateway_device": gps_name, "tank": 2, "notes": "Reefer tank 2 (secondary)"})
         if v.get("dallas"):
             _add("temp", v["dallas"]["rom"], vn, extra={"gateway_device": gps_name})
         if v.get("tpms"):

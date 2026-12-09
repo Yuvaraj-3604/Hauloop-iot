@@ -22,11 +22,27 @@ ROUTES = {
 
 VEHICLES = [
     {
-        "vehicle_number": "TN09BY7788", "route": "CHN-VLR", "driver": ("DRV-002", "Senthil R", "+91 98840 22334"),
+        "vehicle_number": "TN09BY7788", "company": "Demo Company", "route": "CHN-VLR", "driver": ("DRV-002", "Senthil R", "+91 98840 22334"),
         "gps": {"model": "FMC125", "imei": "868618083943613", "codec": "8"},
         "fuel": {"brand": "Italon", "model": "Italon Proton", "serial": "IT-FL-0002", "tank_l": 300, "via": "gateway"},
         "tpms": {"receiver_id": "TP0002", "tyres": ["FL", "FR", "RL", "RR"]},
         "dashcam": {"model": "Jimi JC400", "imei": "862798050001002", "phone": "013800000002"},
+    },
+    {
+        "vehicle_number": "TN05AB4567", "company": "Demo Company", "route": "CBE-TUP", "driver": ("DRV-003", "Karthik M", "+91 98422 55110"),
+        "gps": {"model": "FMC650", "imei": "868618084455661", "codec": "8"},
+        "fuel": {"brand": "Italon", "model": "Italon Proton", "serial": "IT-FL-0003", "tank_l": 350, "via": "gateway"},
+        "tpms": {"receiver_id": "TP0003", "tyres": ["FL", "FR", "RL", "RR"]},
+        "elock": {"model": "T-98", "id": "675080194567"},
+        "dashcam": {"model": "Jimi JC400", "imei": "862798050004567", "phone": "013800004567"},
+    },
+    {
+        "vehicle_number": "TN01SG7859", "company": "RRD Logistics", "route": "CHN-VLR", "driver": ("DRV-004", "Prakash V", "+91 98401 77859"),
+        "gps": {"model": "FMC125", "imei": "868618087788992", "codec": "8"},
+        "fuel": {"brand": "Italon", "model": "Italon Proton", "serial": "IT-FL-0004", "tank_l": 400, "via": "gateway"},
+        "tpms": {"receiver_id": "TP0004", "tyres": ["FL", "FR", "RL", "RR"]},
+        "elock": {"model": "T-98", "id": "675080197859"},
+        "dashcam": {"model": "Jimi JC400", "imei": "862798050007859", "phone": "013800007859"},
     },
 ]
 

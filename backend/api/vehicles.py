@@ -482,7 +482,9 @@ def trip_tracking(vehicle_no: str):
     trips = _all_trips(vn)
     active_trip = trips[-1] if trips else None
     pts = list(state.points.get(vn, []))
-    route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
+    route_coords = list(active_trip.get("coordinates") or []) if active_trip else []
+    if not route_coords:
+        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
     if not route_coords:
         route_coords = list(fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)]))
 
@@ -518,9 +520,9 @@ def trip_tracking(vehicle_no: str):
             "status": active_trip.get("status", "In Progress") if active_trip else "In Progress",
             "trip_start": active_trip.get("trip_start") if active_trip else state.fmt(state.now_ist()),
             "running_time": active_trip.get("trip_duration") if active_trip else "0m",
-            "distance_km": round(float(active_trip.get("distance") or 0), 1) if active_trip else 0.0,
-            "avg_speed": round(float(active_trip.get("average_speed") or 0)) if active_trip else 0,
-            "max_speed": round(float(active_trip.get("max_speed") or 0)) if active_trip else 0,
+            "distance_km": round(float(active_trip.get("distance") or active_trip.get("total_distance_km") or 0), 1) if active_trip else 0.0,
+            "avg_speed": round(float(active_trip.get("average_speed") or active_trip.get("avg_speed_kmh") or 0)) if active_trip else 0,
+            "max_speed": round(float(active_trip.get("max_speed") or active_trip.get("max_speed_kmh") or 0)) if active_trip else 0,
             "from_area": active_trip.get("start_location") if active_trip else (lv.get("area") or "Origin"),
             "to_area": active_trip.get("end_location") if active_trip else "Destination",
             "engine_on_time": active_trip.get("trip_duration") if active_trip else "0m",
@@ -539,3 +541,112 @@ def trip_tracking(vehicle_no: str):
         "events": events_out,
         "route_coordinates": route_coords,
     }
+
+
+def _seed_demo_vehicles():
+    """Populate realistic demo telemetry, track points, and trips for seeded demo vehicles."""
+    import time
+    now_ist = state.now_ist()
+    now_ep = time.time()
+    specs = {
+        "TN05AB4567": {
+            "route": "CBE-TUP",
+            "areas": [
+                "Gandhipuram, Coimbatore, Tamil Nadu",
+                "Neelambur Bypass, Coimbatore, Tamil Nadu",
+                "Karumathampatti, Coimbatore, Tamil Nadu",
+                "Avinashi NH544, Tiruppur, Tamil Nadu",
+                "Perumanallur, Tiruppur, Tamil Nadu",
+                "Tiruppur Textile Hub, Tiruppur, Tamil Nadu",
+            ],
+            "speed": 48.5, "heading": 72.0, "fuel_l": 245.0, "tank_l": 350.0,
+            "odometer": 148210.4, "ext_v": 25.4, "bat_v": 4.120, "temp_c": 26.8,
+        },
+        "TN01SG7859": {
+            "route": "CHN-VLR",
+            "areas": [
+                "Koyambedu, Chennai, Tamil Nadu",
+                "Poonamallee NH48, Chennai, Tamil Nadu",
+                "Sriperumbudur, Kanchipuram, Tamil Nadu",
+                "Kanchipuram Bypass, Tamil Nadu",
+                "Ranipet Industrial Estate, Tamil Nadu",
+                "Vellore Bypass, Vellore, Tamil Nadu",
+            ],
+            "speed": 54.2, "heading": 265.0, "fuel_l": 296.0, "tank_l": 400.0,
+            "odometer": 96450.8, "ext_v": 24.8, "bat_v": 4.085, "temp_c": 28.4,
+        },
+    }
+    for vn, cfg in specs.items():
+        if vn in state.latest and state.points.get(vn):
+            continue
+        coords = fleet.ROUTES.get(cfg["route"], [(11.0168, 76.9558)])
+        areas = cfg["areas"]
+        pts = []
+        n = len(coords)
+        for i, (lat, lng) in enumerate(coords):
+            ts = now_ist - timedelta(minutes=(n - 1 - i) * 14)
+            fl = round(cfg["fuel_l"] + (n - 1 - i) * 3.2, 1)
+            spd = cfg["speed"] if i == n - 1 else round(38.0 + (i % 3) * 9.5, 1)
+            pts.append({
+                "ts": ts,
+                "lat": lat,
+                "lng": lng,
+                "latitude": lat,
+                "longitude": lng,
+                "speed": spd,
+                "ignition": 1,
+                "movement": 1 if spd > 2 else 0,
+                "heading": cfg["heading"],
+                "fuel": fl,
+                "battery_v": cfg["bat_v"],
+                "area": areas[i % len(areas)],
+            })
+        state.points[vn].extend(pts)
+        last_lat, last_lng = coords[-1]
+        last_area = areas[-1]
+        pct = round((cfg["fuel_l"] / cfg["tank_l"]) * 100.0, 2)
+        state.latest[vn] = {
+            "latitude": last_lat,
+            "longitude": last_lng,
+            "altitude": 312.0,
+            "heading": cfg["heading"],
+            "speed": cfg["speed"],
+            "ignition": 1,
+            "movement": 1,
+            "fuel_level_liters": cfg["fuel_l"],
+            "fuel_level_percent": pct,
+            "fuel_temp": 29.5,
+            "satellites": 17,
+            "gsm_signal": 5,
+            "battery_pct": 100,
+            "battery_voltage": cfg["bat_v"],
+            "external_voltage": cfg["ext_v"],
+            "odometer": cfg["odometer"],
+            "dallas_temperature_c": cfg["temp_c"],
+            "area": last_area,
+            "last_updated": state.fmt(now_ist),
+        }
+        for dev in ("gps", "fuel", "tpms", "elock", "dashcam"):
+            state.device_seen[vn][dev] = now_ep
+            state.device_src[vn][dev] = "demo"
+        state.open_trip[vn] = {"pts": pts}
+        if not state.trips.get(vn):
+            t1_start = now_ist - timedelta(hours=6, minutes=20)
+            t1_end = now_ist - timedelta(hours=4, minutes=35)
+            state.trips[vn] = [
+                {
+                    "trip_id": f"TRP-{vn}-001",
+                    "trip_start": state.fmt(t1_start),
+                    "trip_end": state.fmt(t1_end),
+                    "trip_duration": "1h 45m",
+                    "distance": 62.4,
+                    "average_speed": 42.0,
+                    "max_speed": 68.0,
+                    "start_location": areas[0],
+                    "end_location": areas[-1],
+                    "status": "Completed",
+                }
+            ]
+
+
+_seed_demo_vehicles()

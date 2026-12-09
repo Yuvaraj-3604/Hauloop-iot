@@ -113,14 +113,6 @@ def to_rows(collection, doc, vehicle, device_id, source, ts):
             "remote": doc.get("remote") or doc.get("peer"),
         }
         rows.append((RAW, raw_row))
-        dev_coll = DEVICE_RAW_COLLECTIONS.get(dtype)
-        if dev_coll:
-            rows.append((dev_coll, {
-                "ts": t, "imei": imei, "vehicle": vehicle, "device_type": dtype,
-                "collection": collection, "source": source,
-                "raw_hex": hexs, "raw_text": text,
-                "raw_payload": json.loads(json.dumps(doc, default=str)),
-            }))
         return rows
 
     data = doc.get("data") if isinstance(doc.get("data"), dict) else doc
@@ -132,10 +124,6 @@ def to_rows(collection, doc, vehicle, device_id, source, ts):
                 imei = str(v); break
     dtype = _device_type(collection, doc)
     clean_data = json.loads(json.dumps(data, default=str))
-    rows.append((TEL, {
-        "ts": t, "imei": imei, "vehicle": vehicle, "device_type": dtype,
-        "collection": collection, "source": source, "data": clean_data,
-    }))
     dev_coll = DEVICE_RAW_COLLECTIONS.get(dtype)
     if dev_coll:
         rows.append((dev_coll, {

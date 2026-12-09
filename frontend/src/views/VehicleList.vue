@@ -175,11 +175,33 @@ function openVehicle(vn) {
   router.push(`/vehicles/${encodeURIComponent(vn)}`);
 }
 
+async function resolveAreas(list) {
+  for (const v of list) {
+    if (v.latitude == null || v.longitude == null) continue;
+    const rawArea = String(v.area || '').trim();
+    if (rawArea && rawArea !== '—' && !/^-?\d+\.\d+\s*,\s*-?\d+\.\d+$/.test(rawArea)) continue;
+    const key = `hl_geo_${Number(v.latitude).toFixed(4)}_${Number(v.longitude).toFixed(4)}`;
+    try {
+      const cached = localStorage.getItem(key);
+      if (cached) { v.area = cached; continue; }
+    } catch { /* ignore */ }
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${v.latitude}&lon=${v.longitude}`);
+      const d = await r.json();
+      if (d?.display_name) {
+        v.area = d.display_name;
+        try { localStorage.setItem(key, d.display_name); } catch { /* ignore */ }
+      }
+    } catch { /* ignore */ }
+  }
+}
+
 async function load() {
   try {
     const data = await fetchVehicles();
     vehicles.value = data?.vehicles || [];
     if (data?.counts) counts.value = data.counts;
+    resolveAreas(vehicles.value);
   } catch { /* ignore */ }
 }
 

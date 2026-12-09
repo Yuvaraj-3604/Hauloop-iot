@@ -197,16 +197,31 @@ def ingest(vehicle, device_type, data: dict, ts: datetime = None, source="simula
             print(f"[listener] {e}")
 
 
+IGNITION_OFF_INTERVAL_SEC = 600  # 10 minutes ignition OFF closes a trip and updates trip history
+
+
 def _track_point(vehicle, ts, lv):
     p = {"ts": ts, "lat": lv["latitude"], "lng": lv["longitude"], "speed": lv.get("speed", 0), "ignition": lv.get("ignition", 0),
          "fuel": lv.get("fuel_level_liters"), "temp": lv.get("dallas_temperature_c")}
     points[vehicle].append(p)
     t = open_trip.get(vehicle)
-    if p["ignition"] and t is None:
-        open_trip[vehicle] = {"start": p, "pts": [p]}
+    ign = bool(p["ignition"])
+    if ign:
+        if t is not None and t.get("off_since") is not None:
+            if (ts - t["off_since"]).total_seconds() >= IGNITION_OFF_INTERVAL_SEC:
+                trips[vehicle].append(build_trip(vehicle, t["pts"]))
+                t = None
+                del open_trip[vehicle]
+        if t is None:
+            open_trip[vehicle] = {"start": p, "pts": [p], "off_since": None}
+        else:
+            t["off_since"] = None
+            t["pts"].append(p)
     elif t is not None:
         t["pts"].append(p)
-        if not p["ignition"]:
+        if t.get("off_since") is None:
+            t["off_since"] = ts
+        elif (ts - t["off_since"]).total_seconds() >= IGNITION_OFF_INTERVAL_SEC:
             trips[vehicle].append(build_trip(vehicle, t["pts"]))
             del open_trip[vehicle]
 

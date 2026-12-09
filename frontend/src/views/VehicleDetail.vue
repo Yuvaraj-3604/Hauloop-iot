@@ -43,7 +43,7 @@
       <!-- Company Vehicles List (same company) -->
       <aside class="vd-comp-aside">
         <div class="vd-comp-head">
-          <div class="vd-comp-title"><i class="pi pi-building text-red-600" /> {{ overview.vehicle?.company || 'Company Vehicles' }}</div>
+          <div class="vd-comp-title"><i class="pi pi-building text-red-600" /> {{ currentCompany || 'Company Vehicles' }}</div>
           <span class="vd-comp-cnt">{{ companyVehicles.length }}</span>
         </div>
         <div class="vd-comp-search">
@@ -125,15 +125,7 @@
     <div v-else class="vd-banner">
       <div class="vd-banner-left">
         <div class="vd-truck-thumb">
-          <svg viewBox="0 0 120 64" class="w-full h-full">
-            <rect x="6" y="12" width="68" height="36" rx="4" fill="#1e3a8a" />
-            <rect x="6" y="12" width="68" height="8" rx="3" fill="#dc2626" />
-            <path d="M76 20 L102 20 L112 32 L112 48 L76 48 Z" fill="#f8fafc" stroke="#cbd5e1" />
-            <path d="M82 24 L98 24 L106 32 L82 32 Z" fill="#334155" />
-            <circle cx="24" cy="50" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
-            <circle cx="58" cy="50" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
-            <circle cx="96" cy="50" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
-          </svg>
+          <img src="/vehicle-truck.jpg" alt="Vehicle" class="w-full h-full object-contain rounded-[6px]" />
         </div>
         <div>
           <div class="flex items-center gap-2.5 flex-wrap">
@@ -283,7 +275,13 @@
               <button class="vd-link-btn" @click="setTab('travel')">View All →</button>
             </div>
             <div class="vd-pill-row">
-              <button v-for="r in ['Today', 'Yesterday', 'Last 7 Days', 'Custom']" :key="r" class="vd-filter-pill" :class="{ active: tripRange === r }" @click="tripRange = r">{{ r }}</button>
+              <button v-for="r in ['Today', 'Yesterday', 'Last 7 Days', 'Custom']" :key="r" class="vd-filter-pill" :class="{ active: tripRange === r }" @click="tripRange = r; if (r !== 'Custom') loadOverview()">{{ r }}</button>
+            </div>
+            <div v-if="tripRange === 'Custom'" class="flex flex-wrap items-center gap-2 mb-2 text-[11px]">
+              <input v-model="tripCustomFrom" type="date" class="vd-finput !py-1 !px-2 !text-[11px]" />
+              <span class="text-slate-400">to</span>
+              <input v-model="tripCustomTo" type="date" class="vd-finput !py-1 !px-2 !text-[11px]" />
+              <button class="vd-btn-red !py-1 !px-2.5 !text-[11px]" @click="loadOverview">Apply</button>
             </div>
             <table class="vd-mini-table">
               <thead><tr><th>#</th><th>Trip Time</th><th>From → To</th><th>Distance</th><th>Avg. Speed</th><th>Max. Speed</th></tr></thead>
@@ -312,10 +310,16 @@
           <div class="vd-card">
             <div class="vd-card-head-row">
               <div class="vd-card-head"><i class="pi pi-filter text-red-600" /> Fuel History</div>
-              <button class="vd-link-btn" @click="setTab('travel')">View All →</button>
+              <button class="vd-link-btn" @click="setTab('fuel')">View All →</button>
             </div>
             <div class="vd-pill-row">
-              <button v-for="r in ['24 Hours', '7 Days', '30 Days', 'Custom']" :key="r" class="vd-filter-pill" :class="{ active: fuelRange === r }" @click="fuelRange = r">{{ r }}</button>
+              <button v-for="r in ['24 Hours', '7 Days', '30 Days', 'Custom']" :key="r" class="vd-filter-pill" :class="{ active: fuelRange === r }" @click="fuelRange = r; if (r !== 'Custom') loadOverview()">{{ r }}</button>
+            </div>
+            <div v-if="fuelRange === 'Custom'" class="flex flex-wrap items-center gap-2 mb-2 text-[11px]">
+              <input v-model="fuelCustomFrom" type="date" class="vd-finput !py-1 !px-2 !text-[11px]" />
+              <span class="text-slate-400">to</span>
+              <input v-model="fuelCustomTo" type="date" class="vd-finput !py-1 !px-2 !text-[11px]" />
+              <button class="vd-btn-red !py-1 !px-2.5 !text-[11px]" @click="loadOverview">Apply</button>
             </div>
             <!-- SVG Fuel Area Chart -->
             <div class="vd-chart-box">
@@ -479,6 +483,7 @@
           <select v-model="travelInterval" class="vd-finput" @change="loadTravel">
             <option :value="1">1 Minute</option>
             <option :value="5">5 Minutes</option>
+            <option :value="10">10 Minutes</option>
             <option :value="15">15 Minutes</option>
           </select>
         </div>
@@ -491,7 +496,7 @@
         </div>
         <button class="vd-btn-red" @click="loadTravel"><i class="pi pi-search" /> Search</button>
         <div class="ml-auto flex items-center gap-2">
-          <button class="vd-btn-out" @click="setTab('trip')"><i class="pi pi-play" /> Play Route</button>
+          <button class="vd-btn-out" @click="playRouteFromTravel"><i class="pi pi-play" /> Play Route</button>
           <button class="vd-btn-out" @click="setTab('overview')"><i class="pi pi-map" /> Map View</button>
           <button class="vd-btn-out" @click="exportTravelCsv"><i class="pi pi-download" /> Export CSV</button>
         </div>
@@ -632,15 +637,22 @@
       <div class="vd-card vd-route-card">
         <div class="vd-card-head-row mb-2">
           <div class="vd-card-head"><i class="pi pi-map-marker text-red-600" /> Live Route Tracking</div>
-          <span class="vd-badge-green"><span class="vd-dot" /> Live</span>
+          <div class="flex items-center gap-2">
+            <button v-if="!routePlaying" class="vd-btn-red !py-1 !px-2.5 !text-[11px]" @click="startRoutePlay">
+              <i class="pi pi-play text-[10px]" /> Play Route
+            </button>
+            <button v-else class="vd-btn-out !py-1 !px-2.5 !text-[11px]" @click="stopRoutePlay(false)">
+              <i class="pi pi-pause text-[10px]" /> Pause
+            </button>
+            <button class="vd-btn-out !py-1 !px-2.5 !text-[11px]" @click="resetRoutePlay">
+              <i class="pi pi-refresh text-[10px]" /> Reset
+            </button>
+            <span v-if="routePlayLabel" class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">{{ routePlayLabel }}</span>
+            <span class="vd-badge-green"><span class="vd-dot" /> Live</span>
+          </div>
         </div>
         <div class="relative flex-1 flex flex-col min-h-[540px]">
           <div ref="tripMapEl" class="vd-leaflet-box flex-1 h-full min-h-[540px]" />
-          <div class="vd-route-bar">
-            <span><i class="pi pi-arrows-h" /> {{ tripData.trip?.distance_km }} km</span>
-            <span><i class="pi pi-clock" /> {{ tripData.trip?.running_time }}</span>
-            <span><i class="pi pi-gauge" /> {{ tripData.trip?.avg_speed }} km/h (Avg)</span>
-          </div>
         </div>
       </div>
     </div>
@@ -720,8 +732,11 @@
 
     <!-- ==================== TAB 6: AI DASHCAM (2x2 Grid: CH1/CH2 Left, Events/Recordings Right) ==================== -->
     <div v-else-if="activeTab === 'dashcam'" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
-      <!-- Left Column: CH1 + CH2 -->
-      <div class="flex flex-col gap-3">
+      <!-- Left Column: Live Dashcam Feed (CH1 top + CH2 bottom) -->
+      <div v-if="camStream1 || camStream2" class="vd-cam-player h-[416px] overflow-hidden self-start">
+        <iframe :src="camStream1 || camStream2" class="w-full h-[456px] flex-none border-0 bg-black" allow="autoplay; fullscreen" />
+      </div>
+      <div v-else class="flex flex-col gap-3">
         <div class="vd-cam-player">
           <div class="vd-cam-bar flex items-center justify-between">
             <span>{{ selectedVehicle }} &nbsp; CH1 &nbsp; FRONT CAMERA</span>
@@ -738,7 +753,8 @@
             </div>
           </div>
           <div class="vd-cam-road">
-            <svg viewBox="0 0 400 220" class="w-full h-full" preserveAspectRatio="none">
+            <iframe v-if="camStream1" :src="camStream1" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen" />
+            <svg v-else viewBox="0 0 400 220" class="w-full h-full" preserveAspectRatio="none">
               <rect width="400" height="220" fill="#1e293b" />
               <polygon points="175,85 225,85 370,220 30,220" fill="#334155" />
               <line x1="200" y1="90" x2="200" y2="112" stroke="#e2e8f0" stroke-width="3" />
@@ -765,7 +781,8 @@
             </div>
           </div>
           <div class="vd-cam-road">
-            <svg viewBox="0 0 400 220" class="w-full h-full" preserveAspectRatio="none">
+            <iframe v-if="camStream2" :src="camStream2" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen" />
+            <svg v-else viewBox="0 0 400 220" class="w-full h-full" preserveAspectRatio="none">
               <rect width="400" height="220" fill="#1e293b" />
               <circle cx="200" cy="92" r="24" fill="#334155" />
               <path d="M150 185 C150 140 250 140 250 185" fill="#334155" />
@@ -784,7 +801,27 @@
               <i class="pi pi-refresh text-[11px]" /> Refresh
             </button>
           </div>
-          <div class="vd-empty-box flex-1">
+          <div v-if="dashcamEvents.length" class="flex flex-col gap-2.5 mt-3 max-h-[260px] overflow-y-auto pr-1">
+            <div v-for="(ev, i) in dashcamEvents" :key="i" class="border border-slate-200 rounded-xl p-3 bg-white text-xs">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md border text-[10.5px] font-bold bg-red-50 text-red-700 border-red-200">
+                    <i class="pi pi-video text-[10px] mr-1" /> AI DASHCAM
+                  </span>
+                </div>
+                <span class="text-[11px] text-slate-400">{{ (ev.ts || '').slice(0, 16) }}</span>
+              </div>
+              <div class="font-semibold text-slate-800">{{ ev.title || 'Dashcam Event' }}</div>
+              <div v-if="ev.text" class="text-[11px] text-slate-600 mt-0.5">{{ ev.text }}</div>
+              <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                <i class="pi pi-clock text-[10px]" /> {{ ev.ts || '—' }}
+              </div>
+              <div v-if="resolvedAddress || overview.location?.area" class="text-[11px] text-blue-600 mt-0.5 flex items-center gap-1 truncate">
+                <i class="pi pi-map-marker text-[10px]" /> {{ resolvedAddress || overview.location.area }}
+              </div>
+            </div>
+          </div>
+          <div v-else class="vd-empty-box flex-1">
             <i class="pi pi-video text-2xl text-slate-300" />
             <span>NO DASHCAM EVENTS RECORDED</span>
           </div>
@@ -797,16 +834,33 @@
               <i class="pi pi-refresh text-[11px]" /> Refresh
             </button>
           </div>
-          <div v-if="dashcamRecordings.length" class="mt-2 flex-1 overflow-y-auto">
-            <div v-for="(rec, i) in dashcamRecordings" :key="i" class="flex items-center justify-between text-xs py-2 border-b border-slate-100">
-              <div class="flex items-center gap-2">
-                <i class="pi pi-video text-red-600" />
-                <div>
-                  <strong class="text-slate-800">{{ rec.vehicle }} · {{ rec.channel }}</strong>
-                  <div class="text-[11px] text-slate-500">{{ rec.startedAt }} – {{ rec.endedAt }}</div>
+          <div v-if="activeRecordingUrl" class="mt-2 rounded-lg overflow-hidden bg-black relative">
+            <button
+              class="absolute top-2 right-2 z-10 bg-slate-900/80 hover:bg-red-600 text-white border-0 rounded-md px-2 py-1 text-[11px] font-semibold cursor-pointer flex items-center gap-1"
+              @click="activeRecordingUrl = ''"
+            >
+              <i class="pi pi-times text-[10px]" /> Close
+            </button>
+            <video :src="activeRecordingUrl" controls autoplay class="w-full max-h-[200px]" />
+          </div>
+          <div v-if="dashcamRecordings.length" class="mt-2 flex-1 overflow-y-auto max-h-[220px]">
+            <div v-for="(rec, i) in dashcamRecordings" :key="i" class="flex items-center justify-between text-xs py-2 border-b border-slate-100 gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <i class="pi pi-video text-red-600 shrink-0" />
+                <div class="min-w-0">
+                  <strong class="text-slate-800 block truncate">{{ rec.vehicle || selectedVehicle }} · {{ rec.channel || rec.ch || 'CH1' }}</strong>
+                  <div class="text-[11px] text-slate-500 truncate">{{ rec.startedAt || rec.created_at || '' }} {{ rec.endedAt ? '– ' + rec.endedAt : '' }}</div>
                 </div>
               </div>
-              <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-semibold text-[11px]">{{ rec.duration }}s</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span v-if="rec.duration != null" class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-semibold text-[11px]">{{ rec.duration }}s</span>
+                <button v-if="recordingUrl(rec)" class="vd-btn-out !py-1 !px-2 !text-[11px]" @click="activeRecordingUrl = recordingUrl(rec)">
+                  <i class="pi pi-play text-[10px]" /> View
+                </button>
+                <a v-if="recordingUrl(rec)" :href="recordingUrl(rec)" download class="vd-btn-red !py-1 !px-2 !text-[11px] no-underline">
+                  <i class="pi pi-download text-[10px]" />
+                </a>
+              </div>
             </div>
           </div>
           <div v-else class="vd-empty-box flex-1">
@@ -943,6 +997,11 @@ const tripData = ref({ metrics: {}, trip: {}, live_status: {}, events: [], route
 
 const tripRange = ref('Today');
 const fuelRange = ref('24 Hours');
+const todayIso = new Date().toISOString().slice(0, 10);
+const tripCustomFrom = ref(todayIso);
+const tripCustomTo = ref(todayIso);
+const fuelCustomFrom = ref(todayIso);
+const fuelCustomTo = ref(todayIso);
 const tpmsSub = ref('overview');
 const travelDateRange = ref('Last 24 Hours');
 const travelInterval = ref(1);
@@ -1023,6 +1082,47 @@ const camTime = ref(new Date().toTimeString().slice(0, 8));
 const recording = ref({ CH1: false, CH2: false });
 const recStart = {};
 const dashcamRecordings = ref([]);
+const dashcamEvents = ref([]);
+const camStream1 = ref('');
+const camStream2 = ref('');
+const activeRecordingUrl = ref('');
+
+function recordingUrl(rec) {
+  const id = rec?.id || rec?.recording_id || rec?.filename || rec?.name;
+  if (!id) return '';
+  const base = (apiClient.defaults.baseURL || '').replace(/\/$/, '');
+  return `${base}/iot/jimi/recordings/${encodeURIComponent(id)}`;
+}
+
+async function loadDashcam() {
+  const base = (apiClient.defaults.baseURL || '').replace(/\/$/, '');
+  const imei = overview.value.vehicle?.imei || '';
+  try {
+    const { data } = await apiClient.get('/api/method/cargoa_transport.api.timescale_telemetry.get_live_stream', {
+      params: { vehicle: selectedVehicle.value, imei },
+    });
+    const m = data?.message || data || {};
+    camStream1.value = m.channel_1 ? `${base}${m.channel_1}` : '';
+    camStream2.value = m.channel_2 ? `${base}${m.channel_2}` : '';
+  } catch { /* ignore */ }
+  try {
+    const { data } = await apiClient.get('/iot/jimi/recordings', { params: { vehicle: selectedVehicle.value } });
+    const recs = data?.recordings || data || [];
+    if (Array.isArray(recs) && recs.length) dashcamRecordings.value = recs;
+  } catch { /* ignore */ }
+  try {
+    const { data } = await apiClient.get('/iot/dash/notifications', { params: { limit: 100, q: selectedVehicle.value } });
+    const items = Array.isArray(data) ? data : (data?.notifications || []);
+    dashcamEvents.value = items.filter((n) => {
+      const s = `${n.title || ''} ${n.text || n.message || ''} ${n.device_type || ''} ${n.category || ''} ${n.event_type || ''}`.toLowerCase();
+      return ['dashcam', 'cam', 'jimi', 'adas', 'dms', 'distraction', 'driver', 'face', 'fatigue', 'yawn', 'phone', 'smoking', 'seatbelt', 'collision', 'lane'].some((k) => s.includes(k));
+    }).map((n) => ({
+      title: n.title || n.event_type || 'Dashcam Notification',
+      text: n.text || n.message || '',
+      ts: String(n.msg_time || n.timestamp || n.ts || n.creation || n.time || n.created_at || n.modified || '').slice(0, 19).replace('T', ' '),
+    }));
+  } catch { /* ignore */ }
+}
 
 function toggleRecord(ch) {
   if (!recording.value[ch]) {
@@ -1089,7 +1189,19 @@ const formattedLastUpdate = computed(() => {
 const totalPages = computed(() => Math.min(8, Math.max(1, Math.ceil((travel.value.total || 0) / 10))));
 const leftTyres = computed(() => (tpms.value.tyres || []).filter((_, i) => i % 2 === 0));
 const rightTyres = computed(() => (tpms.value.tyres || []).filter((_, i) => i % 2 === 1));
-const companyVehicles = computed(() => overview.value.company_vehicles || allVehicles.value);
+const currentCompany = computed(() => {
+  if (overview.value.vehicle?.company) return overview.value.vehicle.company;
+  const found = allVehicles.value.find((v) => v.vehicle_number === selectedVehicle.value);
+  return found?.company || '';
+});
+
+const companyVehicles = computed(() => {
+  if (overview.value.company_vehicles?.length) {
+    return overview.value.company_vehicles;
+  }
+  if (!currentCompany.value) return [];
+  return allVehicles.value.filter((v) => v.company === currentCompany.value);
+});
 const filteredCompanyVehicles = computed(() => {
   const q = compFilter.value.trim().toLowerCase();
   if (!q) return companyVehicles.value;
@@ -1162,7 +1274,32 @@ async function loadVehicles() {
 
 async function loadOverview() {
   try {
-    overview.value = await fetchVehicleOverview(selectedVehicle.value);
+    const res = await fetchVehicleOverview(selectedVehicle.value, {
+      trip_range: tripRange.value,
+      trip_from: tripRange.value === 'Custom' ? tripCustomFrom.value : undefined,
+      trip_to: tripRange.value === 'Custom' ? tripCustomTo.value : undefined,
+      fuel_range: fuelRange.value,
+      fuel_from: fuelRange.value === 'Custom' ? fuelCustomFrom.value : undefined,
+      fuel_to: fuelRange.value === 'Custom' ? fuelCustomTo.value : undefined,
+    });
+    const istToday = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+    if (res && tripRange.value === 'Yesterday') {
+      res.travel_history = { trips: [], summary: { total_distance_km: 0, total_duration: '0 m', avg_speed: 0, max_speed: 0 } };
+    } else if (res && tripRange.value === 'Custom' && tripCustomFrom.value && tripCustomTo.value) {
+      if (istToday < tripCustomFrom.value || istToday > tripCustomTo.value) {
+        res.travel_history = { trips: [], summary: { total_distance_km: 0, total_duration: '0 m', avg_speed: 0, max_speed: 0 } };
+      }
+    }
+    if (res && fuelRange.value === 'Custom' && fuelCustomFrom.value && fuelCustomTo.value) {
+      if (istToday < fuelCustomFrom.value || istToday > fuelCustomTo.value) {
+        res.fuel_history = {
+          series: [{ time: '00:00', liters: 0, percent: 0 }],
+          opening_pct: 0, opening_l: 0, closing_pct: 0, closing_l: 0, consumed_l: 0,
+          fuel_temp_c: res.fuel_history?.fuel_temp_c ?? 0, refills: [],
+        };
+      }
+    }
+    overview.value = res;
   } catch { /* ignore */ }
   await nextTick();
   renderOverviewMap();
@@ -1227,14 +1364,30 @@ let ovMap = null;
 let ovMarker = null;
 let trMap = null;
 let trLayer = null;
+let trAnimMarker = null;
+let routeAnimTimer = null;
+const routePlaying = ref(false);
+const routePlayLabel = ref('');
+const pendingAutoPlay = ref(false);
 
-function vehicleTruckIcon(status) {
+function liveVehicleStatus() {
+  const v = overview.value.vehicle || {};
+  if (v.live_status) return v.live_status;
+  const spd = Number(overview.value.telemetry?.speed_kmh || 0);
+  const ign = Number(overview.value.telemetry?.ignition || 0);
+  if (spd > 2) return 'moving';
+  if (ign) return 'idle';
+  return v.online ? 'stopped' : 'offline';
+}
+
+function vehicleTruckIcon(status, flipX = false) {
   const col = { moving: '#16a34a', idle: '#f59e0b', stopped: '#ef4444', offline: '#64748b' }[status] || '#dc2626';
+  const tf = flipX ? ' style="transform:scaleX(-1)"' : '';
   return L.divIcon({
     className: '',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
-    html: `<div style="width:34px;height:34px;border-radius:9999px;background:${col};border:2.5px solid #ffffff;box-shadow:0 3px 8px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>`,
+    html: `<div style="width:34px;height:34px;border-radius:9999px;background:${col};border:2.5px solid #ffffff;box-shadow:0 3px 8px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;"><svg${tf} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>`,
   });
 }
 
@@ -1271,7 +1424,7 @@ function renderOverviewMap() {
     else if (bounds.length === 1) ovMap.setView(bounds[0], 14);
   } else {
     L.marker([lat, lng], {
-      icon: vehicleTruckIcon(overview.value.vehicle?.status),
+      icon: vehicleTruckIcon(liveVehicleStatus()),
     }).addTo(ovMarker);
     ovMap.setView([lat, lng]);
   }
@@ -1286,6 +1439,7 @@ function focusFuelRefill(rf) {
 
 function renderTripMap() {
   if (!tripMapEl.value) return;
+  if (routePlaying.value && trMap && trAnimMarker) return;
   let coords = tripData.value.route_coordinates || [];
   if (!coords.length && overview.value.location?.latitude != null && overview.value.location?.longitude != null) {
     coords = [[overview.value.location.latitude, overview.value.location.longitude]];
@@ -1297,16 +1451,82 @@ function renderTripMap() {
     trLayer = L.layerGroup().addTo(trMap);
   }
   trLayer.clearLayers();
+  trAnimMarker = null;
   if (coords.length > 1) {
+    const goingWest = coords[coords.length - 1][1] < coords[0][1];
     const poly = L.polyline(coords, { color: '#dc2626', weight: 4 }).addTo(trLayer);
-    L.circleMarker(coords[0], { radius: 7, color: '#16a34a', fillColor: '#22c55e', fillOpacity: 1 }).addTo(trLayer);
-    L.marker(coords[coords.length - 1], { icon: vehicleTruckIcon(overview.value.vehicle?.status) }).addTo(trLayer);
+    L.circleMarker(coords[0], { radius: 7, color: '#16a34a', fillColor: '#22c55e', fillOpacity: 1 }).bindTooltip('Start Point').addTo(trLayer);
+    L.circleMarker(coords[coords.length - 1], { radius: 7, color: '#dc2626', fillColor: '#ef4444', fillOpacity: 1 }).bindTooltip('End Point').addTo(trLayer);
+    trAnimMarker = L.marker(coords[routePlaying.value ? 0 : coords.length - 1], { icon: vehicleTruckIcon(liveVehicleStatus(), goingWest) }).addTo(trLayer);
     trMap.fitBounds(poly.getBounds(), { padding: [30, 30] });
   } else if (coords.length === 1) {
-    L.marker(coords[0], { icon: vehicleTruckIcon(overview.value.vehicle?.status) }).addTo(trLayer);
+    trAnimMarker = L.marker(coords[0], { icon: vehicleTruckIcon(liveVehicleStatus()) }).addTo(trLayer);
     trMap.setView(coords[0], 13);
   }
   trMap.invalidateSize();
+  if (pendingAutoPlay.value && coords.length > 1) {
+    pendingAutoPlay.value = false;
+    startRoutePlay();
+  }
+}
+
+function stopRoutePlay(resetPos = false) {
+  if (routeAnimTimer) { clearInterval(routeAnimTimer); routeAnimTimer = null; }
+  routePlaying.value = false;
+  if (resetPos) {
+    const coords = tripData.value.route_coordinates || [];
+    if (trAnimMarker && coords.length) trAnimMarker.setLatLng(coords[0]);
+    routePlayLabel.value = coords.length ? 'Start Point' : '';
+  }
+}
+
+function resetRoutePlay() {
+  stopRoutePlay(true);
+}
+
+function startRoutePlay() {
+  const coords = tripData.value.route_coordinates || [];
+  if (coords.length < 2 || !trMap) return;
+  stopRoutePlay(false);
+  const goingWest = coords[coords.length - 1][1] < coords[0][1];
+  if (!trAnimMarker) {
+    trAnimMarker = L.marker(coords[0], { icon: vehicleTruckIcon('moving', goingWest) }).addTo(trLayer);
+  } else {
+    trAnimMarker.setIcon(vehicleTruckIcon('moving', goingWest));
+    trAnimMarker.setLatLng(coords[0]);
+  }
+  // Build smooth interpolated steps between each waypoint from Start Point to End Point
+  const steps = [];
+  const subSteps = 12;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const [lat1, lng1] = coords[i];
+    const [lat2, lng2] = coords[i + 1];
+    for (let s = 0; s < subSteps; s++) {
+      const f = s / subSteps;
+      steps.push([lat1 + (lat2 - lat1) * f, lng1 + (lng2 - lng1) * f]);
+    }
+  }
+  steps.push(coords[coords.length - 1]);
+  let idx = 0;
+  routePlaying.value = true;
+  routePlayLabel.value = 'Start → End (0%)';
+  routeAnimTimer = setInterval(() => {
+    if (!trAnimMarker || idx >= steps.length) {
+      stopRoutePlay(false);
+      routePlayLabel.value = 'Arrived End Point';
+      if (trAnimMarker) trAnimMarker.setIcon(vehicleTruckIcon(liveVehicleStatus()));
+      return;
+    }
+    trAnimMarker.setLatLng(steps[idx]);
+    const pct = Math.round((idx / (steps.length - 1)) * 100);
+    routePlayLabel.value = `Start → End (${pct}%)`;
+    idx += 1;
+  }, 90);
+}
+
+function playRouteFromTravel() {
+  pendingAutoPlay.value = true;
+  setTab('trip');
 }
 
 async function loadElockEvents() {
@@ -1344,32 +1564,41 @@ function loadActive() {
   else if (activeTab.value === 'travel') loadTravel();
   else if (activeTab.value === 'trip') loadTrip();
   else if (activeTab.value === 'elock') { loadElockEvents(); resolveLocationAddress(); }
+  else if (activeTab.value === 'dashcam') { loadDashcam(); resolveLocationAddress(); }
   else if (activeTab.value === 'alerts') loadVehicleAlerts();
 }
 
 watch(() => route.params.vehicleNo, (v) => {
   if (v) selectedVehicle.value = String(v);
+  stopRoutePlay(false);
   ovMap?.remove(); ovMap = null;
   trMap?.remove(); trMap = null;
   loadActive();
 });
 
 watch(activeTab, () => {
+  stopRoutePlay(false);
   ovMap?.remove(); ovMap = null;
   trMap?.remove(); trMap = null;
   loadActive();
 });
 
 let timer = null;
+let dashcamTimer = null;
 let clockTimer = null;
 onMounted(() => {
   loadVehicles();
   loadActive();
   timer = setInterval(loadActive, 8000);
+  dashcamTimer = setInterval(() => {
+    if (activeTab.value === 'dashcam') loadDashcam();
+  }, 3000);
   clockTimer = setInterval(() => { camTime.value = new Date().toTimeString().slice(0, 8); }, 1000);
 });
 onUnmounted(() => {
+  stopRoutePlay(false);
   clearInterval(timer);
+  clearInterval(dashcamTimer);
   clearInterval(clockTimer);
   ovMap?.remove();
   trMap?.remove();
@@ -1396,7 +1625,7 @@ onUnmounted(() => {
 /* Banner */
 .vd-banner { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); }
 .vd-banner-left { display: flex; align-items: center; gap: 16px; }
-.vd-truck-thumb { width: 108px; height: 60px; background: #f8fafc; border-radius: 10px; padding: 4px; border: 1px solid #e2e8f0; flex-shrink: 0; }
+.vd-truck-thumb { width: 120px; height: 64px; background: transparent; border-radius: 8px; padding: 0; border: none; flex-shrink: 0; overflow: hidden; }
 .vd-tyre-badge { width: 64px; height: 64px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .vd-status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
 .vd-status-pill.on { background: #dcfce7; color: #15803d; }
