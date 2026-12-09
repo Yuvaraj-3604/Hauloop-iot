@@ -40,12 +40,27 @@ def _find_vehicle(vehicle_no: str):
 
 
 def _all_trips(vn: str):
-    out = list(state.trips.get(vn, []))
+    v = _find_vehicle(vn)
+    default_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])] if v else []
+    out = []
+    for t in state.trips.get(vn, []):
+        item = dict(t)
+        if not item.get("coordinates"):
+            item["coordinates"] = [list(c) for c in default_coords]
+        if not item.get("events"):
+            item["events"] = [
+                {"title": "Trip Started", "badge": None, "ts": item.get("trip_start"), "location": item.get("start_location") or "Origin", "color": "green"},
+                {"title": "Trip Completed", "badge": f"{round(float(item.get('distance') or item.get('distance_km') or 0), 1)} km", "ts": item.get("trip_end") or item.get("trip_start"), "location": item.get("end_location") or "Destination", "color": "green"},
+            ]
+        out.append(item)
     t = state.open_trip.get(vn)
     if t and len(t["pts"]) > 1:
-        live = state.build_trip(vn, t["pts"])
+        live = state.build_trip(vn, t["pts"], trip_id=t.get("trip_id"), events=t.get("events"))
         live["trip_end"], live["status"] = None, "In Progress"
         live["coordinates"] = [[round(p["lat"], 6), round(p["lng"], 6)] for p in t["pts"]]
+        # Keep only live events for this active trip (replace Trip Completed if present)
+        live_evs = [ev for ev in (live.get("events") or []) if ev.get("title") != "Trip Completed"]
+        live["events"] = live_evs
         out.append(live)
     return out
 
@@ -482,7 +497,7 @@ def vehicle_tpms(vehicle_no: str):
 
 
 @router.get("/{vehicle_no}/trip-tracking")
-def trip_tracking(vehicle_no: str):
+def trip_tracking(vehicle_no: str, trip_id: str | None = None):
     v = _find_vehicle(vehicle_no)
     if not v:
         return {"error": "Vehicle not found"}
@@ -490,26 +505,67 @@ def trip_tracking(vehicle_no: str):
     lv = state.latest.get(vn, {})
     health = state.device_health(vn)
     trips = _all_trips(vn)
-    active_trip = trips[-1] if trips else None
-    pts = list(state.points.get(vn, []))
-    route_coords = list(active_trip.get("coordinates") or []) if active_trip else []
-    if not route_coords:
-        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
-    if not route_coords:
-        route_coords = list(fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)]))
-
     spd = float(lv.get("speed") or 0)
     ign = int(lv.get("ignition") or 0)
     elock = lv.get("elock") or {}
     tpms_list = lv.get("tpms") or []
     tpms_ok = all(float(t.get("pressure_psi") or 105) >= config.TPMS_LOW_PSI for t in tpms_list) if tpms_list else True
+    driver_str = f"{v['driver'][1]} ({v['driver'][0]})"
 
-    events_out = []
-    if active_trip:
-        events_out.append({"title": "Trip Started", "badge": None, "ts": active_trip.get("trip_start"), "location": active_trip.get("start_location") or "Origin", "color": "green"})
-    events_out.append({"title": "In Motion" if spd > 2 else "Stationary", "badge": f"{round(spd)} km/h", "ts": lv.get("last_updated") or state.fmt(state.now_ist()), "location": lv.get("area") or "En Route", "color": "blue"})
-    for ev in list(state.vehicle_events.get(vn, []))[:3]:
-        events_out.append({"title": ev.get("message") or ev.get("event_type"), "badge": None, "ts": ev.get("timestamp", "")[:19].replace("T", " "), "location": lv.get("area") or "", "color": "amber"})
+    def _serialize_trip(t_obj, is_active: bool):
+        tid = t_obj.get("trip_id") or f"TRP-{vn}-001"
+        t_coords = list(t_obj.get("coordinates") or [])
+        if not t_coords and is_active:
+            pts = list(state.points.get(vn, []))
+            t_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
+        if not t_coords:
+            t_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
+        t_evs = list(t_obj.get("events") or [])
+        if not t_evs:
+            t_evs.append({"title": "Trip Started", "badge": None, "ts": t_obj.get("trip_start"), "location": t_obj.get("start_location") or "Origin", "color": "green"})
+        if is_active:
+            has_motion = any(e.get("title") in ("In Motion", "Stationary") for e in t_evs)
+            if not has_motion:
+                t_evs.append({"title": "In Motion" if spd > 2 else "Stationary", "badge": f"{round(spd)} km/h", "ts": lv.get("last_updated") or state.fmt(state.now_ist()), "location": lv.get("area") or "En Route", "color": "blue"})
+        return {
+            "trip_id": tid,
+            "status": t_obj.get("status") or ("In Progress" if is_active else "Completed"),
+            "trip_start": t_obj.get("trip_start") or state.fmt(state.now_ist()),
+            "trip_end": t_obj.get("trip_end"),
+            "running_time": t_obj.get("trip_duration") or "0m",
+            "distance_km": round(float(t_obj.get("distance") or t_obj.get("total_distance_km") or 0), 1),
+            "avg_speed": round(float(t_obj.get("average_speed") or t_obj.get("avg_speed_kmh") or 0)),
+            "max_speed": round(float(t_obj.get("max_speed") or t_obj.get("max_speed_kmh") or 0)),
+            "from_area": (t_obj.get("start_location") or (lv.get("area") or "Origin")).split(",")[0],
+            "to_area": (t_obj.get("end_location") or "Destination").split(",")[0],
+            "engine_on_time": t_obj.get("trip_duration") or "0m",
+            "driver": driver_str,
+            "events": t_evs,
+            "route_coordinates": t_coords,
+        }
+
+    serialized_trips = []
+    for t_obj in reversed(trips):
+        is_act = (t_obj.get("status") == "In Progress")
+        serialized_trips.append(_serialize_trip(t_obj, is_act))
+
+    if serialized_trips:
+        selected = next((x for x in serialized_trips if trip_id and x["trip_id"] == trip_id), None)
+        if not selected:
+            selected = next((x for x in serialized_trips if x["status"] == "In Progress"), serialized_trips[0])
+        active_trip_out = {k: selected[k] for k in ("trip_id", "status", "trip_start", "running_time", "distance_km", "avg_speed", "max_speed", "from_area", "to_area", "engine_on_time", "driver")}
+        events_out = selected["events"]
+        route_coords = selected["route_coordinates"]
+    else:
+        pts = list(state.points.get(vn, []))
+        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]] or [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
+        active_trip_out = {
+            "trip_id": f"TRP-{vn}-001", "status": "In Progress", "trip_start": state.fmt(state.now_ist()),
+            "running_time": "0m", "distance_km": 0.0, "avg_speed": 0, "max_speed": 0,
+            "from_area": lv.get("area") or "Origin", "to_area": "Destination",
+            "engine_on_time": "0m", "driver": driver_str,
+        }
+        events_out = [{"title": "In Motion" if spd > 2 else "Stationary", "badge": f"{round(spd)} km/h", "ts": lv.get("last_updated") or state.fmt(state.now_ist()), "location": lv.get("area") or "En Route", "color": "blue"}]
 
     return {
         "vehicle_number": vn,
@@ -525,19 +581,8 @@ def trip_tracking(vehicle_no: str):
             "odometer_km": round(float(lv.get("odometer") or 125021)),
             "last_update": "2 seconds",
         },
-        "trip": {
-            "trip_id": active_trip.get("trip_id") if active_trip else f"TRP-{vn}-001",
-            "status": active_trip.get("status", "In Progress") if active_trip else "In Progress",
-            "trip_start": active_trip.get("trip_start") if active_trip else state.fmt(state.now_ist()),
-            "running_time": active_trip.get("trip_duration") if active_trip else "0m",
-            "distance_km": round(float(active_trip.get("distance") or active_trip.get("total_distance_km") or 0), 1) if active_trip else 0.0,
-            "avg_speed": round(float(active_trip.get("average_speed") or active_trip.get("avg_speed_kmh") or 0)) if active_trip else 0,
-            "max_speed": round(float(active_trip.get("max_speed") or active_trip.get("max_speed_kmh") or 0)) if active_trip else 0,
-            "from_area": active_trip.get("start_location") if active_trip else (lv.get("area") or "Origin"),
-            "to_area": active_trip.get("end_location") if active_trip else "Destination",
-            "engine_on_time": active_trip.get("trip_duration") if active_trip else "0m",
-            "driver": f"{v['driver'][1]} ({v['driver'][0]})",
-        },
+        "trip": active_trip_out,
+        "trips": serialized_trips,
         "live_status": {
             "ignition": "ON" if ign else "OFF",
             "engine": "Running" if ign else "Off",
@@ -639,7 +684,14 @@ def _seed_demo_vehicles():
         for dev in ("gps", "fuel", "tpms", "elock", "dashcam"):
             state.device_seen[vn][dev] = now_ep
             state.device_src[vn][dev] = "demo"
-        state.open_trip[vn] = {"pts": pts}
+        state.open_trip[vn] = {
+            "trip_id": f"TRIP-{vn}-002",
+            "pts": pts,
+            "events": [
+                {"title": "Trip Started", "badge": None, "ts": state.fmt(pts[0]["ts"]), "location": areas[0], "color": "green"},
+                {"title": "In Motion", "badge": f"{round(cfg['speed'])} km/h", "ts": state.fmt(now_ist), "location": last_area, "color": "blue"},
+            ],
+        }
         if not state.trips.get(vn):
             t1_start = now_ist - timedelta(hours=6, minutes=20)
             t1_end = now_ist - timedelta(hours=4, minutes=35)
@@ -655,6 +707,12 @@ def _seed_demo_vehicles():
                     "start_location": areas[0],
                     "end_location": areas[-1],
                     "status": "Completed",
+                    "coordinates": [[round(c[0], 6), round(c[1], 6)] for c in coords],
+                    "events": [
+                        {"title": "Trip Started", "badge": None, "ts": state.fmt(t1_start), "location": areas[0], "color": "green"},
+                        {"title": "In Motion", "badge": "48 km/h", "ts": state.fmt(t1_start + timedelta(minutes=35)), "location": areas[min(2, len(areas) - 1)], "color": "blue"},
+                        {"title": "Trip Completed", "badge": "62.4 km", "ts": state.fmt(t1_end), "location": areas[-1], "color": "green"},
+                    ],
                 }
             ]
 

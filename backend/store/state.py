@@ -200,48 +200,91 @@ def ingest(vehicle, device_type, data: dict, ts: datetime = None, source="simula
 IGNITION_OFF_INTERVAL_SEC = 600  # 10 minutes ignition OFF closes a trip and updates trip history
 
 
+def _trip_event(title, ts, area, badge=None, color="blue"):
+    return {
+        "title": title,
+        "badge": badge,
+        "ts": fmt(ts) if hasattr(ts, "strftime") else str(ts),
+        "location": area or "En Route",
+        "color": color,
+    }
+
+
+def _close_open_trip(vehicle, t):
+    completed = build_trip(vehicle, t["pts"], trip_id=t.get("trip_id"), events=t.get("events"))
+    trips[vehicle].append(completed)
+    mongo.insert("trips", completed)
+    del open_trip[vehicle]
+
+
 def _track_point(vehicle, ts, lv):
+    area = lv.get("area") or reverse_geocode(lv["latitude"], lv["longitude"])
     p = {"ts": ts, "lat": lv["latitude"], "lng": lv["longitude"], "speed": lv.get("speed", 0), "ignition": lv.get("ignition", 0),
-         "fuel": lv.get("fuel_level_liters"), "temp": lv.get("dallas_temperature_c")}
+         "fuel": lv.get("fuel_level_liters"), "temp": lv.get("dallas_temperature_c"), "area": area}
     points[vehicle].append(p)
     t = open_trip.get(vehicle)
     ign = bool(p["ignition"])
+    spd = float(p.get("speed") or 0)
     if ign:
         if t is not None and t.get("off_since") is not None:
             if (ts - t["off_since"]).total_seconds() >= IGNITION_OFF_INTERVAL_SEC:
-                trips[vehicle].append(build_trip(vehicle, t["pts"]))
+                _close_open_trip(vehicle, t)
                 t = None
-                del open_trip[vehicle]
         if t is None:
-            open_trip[vehicle] = {"start": p, "pts": [p], "off_since": None}
+            tid = f"TRIP-{vehicle}-{ts.strftime('%Y%m%d%H%M%S')}"
+            open_trip[vehicle] = {
+                "trip_id": tid,
+                "start": p,
+                "pts": [p],
+                "off_since": None,
+                "last_moving": spd > 2,
+                "events": [_trip_event("Trip Started", ts, area, color="green")],
+            }
         else:
             t["off_since"] = None
             t["pts"].append(p)
+            moving = spd > 2
+            if moving != t.get("last_moving"):
+                t["last_moving"] = moving
+                ev = _trip_event("In Motion" if moving else "Ignition ON (Idle)", ts, area, badge=f"{round(spd)} km/h", color="blue" if moving else "amber")
+                t.setdefault("events", []).append(ev)
+                if len(t["events"]) > 25:
+                    t["events"] = [t["events"][0]] + t["events"][-24:]
     elif t is not None:
         t["pts"].append(p)
         if t.get("off_since") is None:
             t["off_since"] = ts
+            t.setdefault("events", []).append(_trip_event("Ignition OFF", ts, area, badge="0 km/h", color="amber"))
         elif (ts - t["off_since"]).total_seconds() >= IGNITION_OFF_INTERVAL_SEC:
-            trips[vehicle].append(build_trip(vehicle, t["pts"]))
-            del open_trip[vehicle]
+            _close_open_trip(vehicle, t)
 
 
-def build_trip(vehicle, pts):
+def build_trip(vehicle, pts, trip_id=None, events=None):
     dist = sum(haversine_km(a["lat"], a["lng"], b["lat"], b["lng"]) for a, b in zip(pts, pts[1:]))
     s, e = pts[0], pts[-1]
     dur = (e["ts"] - s["ts"]).total_seconds()
     moving = [p["speed"] for p in pts if p["speed"] > 2]
     fuel = (s["fuel"] - e["fuel"]) if (s.get("fuel") is not None and e.get("fuel") is not None) else None
     h, m = int(dur // 3600), int(dur % 3600 // 60)
-    tid = f"TRIP-{vehicle}-{s['ts'].strftime('%Y%m%d%H%M%S')}"
+    tid = trip_id or f"TRIP-{vehicle}-{s['ts'].strftime('%Y%m%d%H%M%S')}"
+    s_loc = s.get("area") or reverse_geocode(s["lat"], s["lng"])
+    e_loc = e.get("area") or reverse_geocode(e["lat"], e["lng"])
+    avg_spd = round(sum(moving) / len(moving), 1) if moving else 0
+    max_spd = max([p["speed"] for p in pts] or [0])
+    trip_events = list(events or [])
+    if not trip_events:
+        trip_events.append(_trip_event("Trip Started", s["ts"], s_loc, color="green"))
+    trip_events.append(_trip_event("Trip Completed", e["ts"], e_loc, badge=f"{round(dist, 1)} km", color="green"))
     return {"name": tid, "trip_id": tid, "vehicle": vehicle, "imei": fleet.get_vehicle(vehicle)["gps"]["imei"],
             "trip_start": fmt(s["ts"]), "trip_end": fmt(e["ts"]), "trip_duration": f"{h}h {m}m" if h else f"{m}m",
-            "total_distance_km": round(dist, 2), "distance_km": round(dist, 2),
-            "max_speed_kmh": max([p["speed"] for p in pts] or [0]), "avg_speed_kmh": round(sum(moving) / len(moving), 1) if moving else 0,
-            "start_location": reverse_geocode(s["lat"], s["lng"]), "end_location": reverse_geocode(e["lat"], e["lng"]),
+            "total_distance_km": round(dist, 2), "distance_km": round(dist, 2), "distance": round(dist, 2),
+            "max_speed_kmh": max_spd, "max_speed": max_spd,
+            "avg_speed_kmh": avg_spd, "average_speed": avg_spd,
+            "start_location": s_loc, "end_location": e_loc,
             "start_lat": s["lat"], "start_lon": s["lng"], "end_lat": e["lat"], "end_lon": e["lng"],
             "fuel_consumed_liters": round(fuel, 2) if fuel is not None and fuel >= 0 else None,
             "temperature_start_c": s.get("temp"), "temperature_end_c": e.get("temp"), "status": "Completed",
+            "events": trip_events,
             "coordinates": [[round(p["lat"], 6), round(p["lng"], 6)] for p in pts]}
 
 

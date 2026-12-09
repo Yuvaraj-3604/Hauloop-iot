@@ -754,9 +754,11 @@ export async function fetchVehicleTravelHistory(vehicleNo, params) {
   };
 }
 
-export async function fetchVehicleTripTracking(vehicleNo) {
+export async function fetchVehicleTripTracking(vehicleNo, tripId = null) {
   try {
-    const res = await apiClient.get(`/iot/vehicles/${encodeURIComponent(vehicleNo)}/trip-tracking`);
+    const res = await apiClient.get(`/iot/vehicles/${encodeURIComponent(vehicleNo)}/trip-tracking`, {
+      params: tripId ? { trip_id: tripId } : {},
+    });
     if (res.data && res.data.trip) return res.data;
   } catch { /* fallback */ }
 
@@ -808,6 +810,52 @@ export async function fetchVehicleTripTracking(vehicleNo) {
     tripEvents.push({ title: 'Live Position', badge: `${ov.telemetry?.speed_kmh || 0} km/h`, ts: ov.vehicle?.last_updated || '', location: ov.location?.area || '—', color: 'blue' });
   }
 
+  const driverStr = `${ov.vehicle?.driver?.name || 'Driver'} (${ov.vehicle?.driver?.id || 'DRV'})`;
+  const activeTripObj = {
+    trip_id: vehicleNo === 'TN01SG7859' ? 'TRIP-002' : `TRP-${ov.vehicle?.vehicle_number || vehicleNo}-001`,
+    status: ov.telemetry?.speed_kmh > 2 ? 'In Progress' : (vehicleNo === 'TN05AB4567' ? 'Completed' : 'Stopped'),
+    trip_start: seed ? demoNowStr((seed.waypoints.length - 1) * 14) : (firstRec?.ts || ov.vehicle?.last_updated || ''),
+    running_time: seed ? '1 h 20 m' : durStr,
+    distance_km: seed ? 62.4 : Math.round(calcDist * 10) / 10,
+    avg_speed: seed ? 48 : avgSpd,
+    max_speed: seed ? 64 : maxSpd,
+    from_area: seed ? seed.waypoints[0][2].split(',')[0] : ((firstRec?.area && firstRec.area !== '—' ? firstRec.area : ov.location?.area || 'Origin').split(',')[0]),
+    to_area: seed ? (vehicleNo === 'TN01SG7859' ? 'Bangalore' : seed.waypoints[seed.waypoints.length - 1][2].split(',')[0]) : ((lastRec?.area && lastRec.area !== '—' ? lastRec.area : 'Destination').split(',')[0]),
+    engine_on_time: seed ? '1 h 20 m' : durStr,
+    driver: driverStr,
+    events: tripEvents,
+    route_coordinates: coords,
+  };
+
+  const tripsList = [activeTripObj];
+  if (seed?.trip1_coordinates?.length) {
+    const t1StartTs = demoNowStr(310);
+    const t1EndTs = demoNowStr(180);
+    tripsList.push({
+      trip_id: `TRP-${vehicleNo}-001`,
+      status: 'Completed',
+      trip_start: t1StartTs,
+      trip_end: t1EndTs,
+      running_time: '2 h 10 m',
+      distance_km: 124.8,
+      avg_speed: 47,
+      max_speed: 62,
+      from_area: 'Koyambedu',
+      to_area: 'Vellore Bypass',
+      engine_on_time: '2 h 10 m',
+      driver: driverStr,
+      events: [
+        { title: 'Trip Started', badge: null, ts: t1StartTs, location: 'Koyambedu, Chennai', color: 'green' },
+        { title: 'In Motion', badge: '56 km/h', ts: demoNowStr(255), location: 'Sriperumbudur, Kanchipuram', color: 'blue' },
+        { title: 'Trip Completed', badge: '124.8 km', ts: t1EndTs, location: 'Vellore Bypass, Vellore', color: 'green' },
+      ],
+      route_coordinates: seed.trip1_coordinates.map((c) => [Number(c[0]), Number(c[1])]),
+    });
+  }
+
+  const chosenTrip = (tripId && tripsList.find((t) => t.trip_id === tripId)) || activeTripObj;
+  const { events: chosenEvents, route_coordinates: chosenCoords, ...chosenMeta } = chosenTrip;
+
   return {
     vehicle_number: ov.vehicle?.vehicle_number || vehicleNo,
     label: ov.vehicle?.label || 'Commercial Truck',
@@ -820,19 +868,8 @@ export async function fetchVehicleTripTracking(vehicleNo) {
       odometer_km: ov.telemetry?.odometer_km || 0,
       last_update: ov.vehicle?.last_updated || 'Live',
     },
-    trip: {
-      trip_id: vehicleNo === 'TN01SG7859' ? 'TRIP-002' : `TRP-${ov.vehicle?.vehicle_number || vehicleNo}-001`,
-      status: ov.telemetry?.speed_kmh > 2 ? 'In Progress' : (vehicleNo === 'TN05AB4567' ? 'Completed' : 'Stopped'),
-      trip_start: seed ? demoNowStr((seed.waypoints.length - 1) * 14) : (firstRec?.ts || ov.vehicle?.last_updated || ''),
-      running_time: seed ? '1 h 20 m' : durStr,
-      distance_km: seed ? 62.4 : Math.round(calcDist * 10) / 10,
-      avg_speed: seed ? 48 : avgSpd,
-      max_speed: seed ? 64 : maxSpd,
-      from_area: seed ? seed.waypoints[0][2].split(',')[0] : ((firstRec?.area && firstRec.area !== '—' ? firstRec.area : ov.location?.area || 'Origin').split(',')[0]),
-      to_area: seed ? seed.waypoints[seed.waypoints.length - 1][2].split(',')[0] : ((lastRec?.area && lastRec.area !== '—' ? lastRec.area : 'Destination').split(',')[0]),
-      engine_on_time: seed ? '1 h 20 m' : durStr,
-      driver: `${ov.vehicle?.driver?.name || 'Driver'} (${ov.vehicle?.driver?.id || 'DRV'})`,
-    },
+    trip: chosenMeta,
+    trips: tripsList,
     live_status: {
       ignition: ov.telemetry?.ignition ? 'ON' : 'OFF',
       engine: ov.telemetry?.ignition ? 'Running' : 'Off',
@@ -843,7 +880,7 @@ export async function fetchVehicleTripTracking(vehicleNo) {
       elock: 'Closed',
       tpms: 'OK',
     },
-    events: tripEvents,
-    route_coordinates: coords,
+    events: chosenEvents,
+    route_coordinates: chosenCoords,
   };
 }

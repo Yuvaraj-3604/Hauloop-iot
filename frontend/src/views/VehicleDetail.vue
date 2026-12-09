@@ -649,6 +649,27 @@
 
         <div class="vd-card">
           <div class="vd-card-head"><i class="pi pi-calendar text-blue-600" /> Trip Events</div>
+          <div v-if="(tripData.trips || []).length" class="flex flex-col gap-1.5 mt-2 pb-2 mb-2 border-b border-slate-100">
+            <div
+              v-for="t in tripData.trips"
+              :key="t.trip_id"
+              class="flex items-center justify-between text-xs px-2 py-1.5 rounded-md cursor-pointer transition-colors"
+              :class="t.trip_id === (selectedTripId || tripData.trip?.trip_id) ? 'bg-red-50 border border-red-200' : 'hover:bg-slate-50 border border-transparent'"
+              @click="selectTripForPlayback(t)"
+            >
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono font-semibold text-slate-800">{{ t.trip_id }}</span>
+                <span class="text-slate-600 truncate">{{ t.from_area }} → {{ t.to_area }}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] text-slate-500">{{ t.distance_km }} km</span>
+                <span
+                  class="px-2 py-0.5 rounded-full font-semibold text-[10px]"
+                  :class="t.status === 'In Progress' || t.status === 'Live' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'"
+                >{{ t.status }}</span>
+              </div>
+            </div>
+          </div>
           <div class="flex flex-col gap-2.5 mt-2">
             <div v-for="(ev, idx) in (tripData.events || [])" :key="idx" class="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
               <div class="flex items-center gap-2">
@@ -671,7 +692,7 @@
             <button v-if="!routePlaying" class="vd-btn-red !py-1 !px-2.5 !text-[11px]" @click="startRoutePlay">
               <i class="pi pi-play text-[10px]" /> Play Route
             </button>
-            <button v-else class="vd-btn-out !py-1 !px-2.5 !text-[11px]" @click="stopRoutePlay(false)">
+            <button v-else class="vd-btn-out !py-1 !px-2.5 !text-[11px]" @click="stopRoutePlay(false, true)">
               <i class="pi pi-pause text-[10px]" /> Pause
             </button>
             <button class="vd-btn-out !py-1 !px-2.5 !text-[11px]" @click="resetRoutePlay">
@@ -1023,7 +1044,8 @@ const compFilter = ref('');
 const overview = ref({});
 const tpms = ref({});
 const travel = ref({ summary: {}, records: [], total: 0 });
-const tripData = ref({ metrics: {}, trip: {}, live_status: {}, events: [], route_coordinates: [] });
+const tripData = ref({ metrics: {}, trip: {}, trips: [], live_status: {}, events: [], route_coordinates: [] });
+const selectedTripId = ref(null);
 
 const tripRange = ref('Today');
 const fuelRange = ref('24 Hours');
@@ -1377,10 +1399,52 @@ async function loadVehicleAlerts() {
 
 async function loadTrip() {
   try {
-    tripData.value = await fetchVehicleTripTracking(selectedVehicle.value);
+    const fresh = await fetchVehicleTripTracking(selectedVehicle.value);
+    const activeId = fresh.trip?.trip_id || null;
+    if (!selectedTripId.value) {
+      selectedTripId.value = activeId;
+    }
+    const viewingCompleted = selectedTripId.value && selectedTripId.value !== activeId;
+    const savedSelected = viewingCompleted ? (fresh.trips || []).find((t) => t.trip_id === selectedTripId.value) : null;
+    if (viewingCompleted && savedSelected) {
+      const { events: savedEvents, route_coordinates: savedCoords, ...savedMeta } = savedSelected;
+      tripData.value = {
+        ...fresh,
+        trip: savedMeta,
+        events: savedEvents || [],
+        route_coordinates: savedCoords || [],
+      };
+    } else if (viewingCompleted && tripData.value.trip?.trip_id === selectedTripId.value) {
+      tripData.value = {
+        ...tripData.value,
+        metrics: fresh.metrics,
+        live_status: fresh.live_status,
+        trips: fresh.trips || tripData.value.trips || [],
+      };
+    } else {
+      tripData.value = fresh;
+    }
   } catch { /* ignore */ }
   await nextTick();
   renderTripMap();
+}
+
+function selectTripForPlayback(t) {
+  if (!t || !t.trip_id) return;
+  selectedTripId.value = t.trip_id;
+  stopRoutePlay(false, false);
+  routePaused.value = false;
+  routePlayIdx = 0;
+  routePlaySteps = [];
+  routePlayLabel.value = '';
+  const { events: tEvents, route_coordinates: tCoords, ...tMeta } = t;
+  tripData.value = {
+    ...tripData.value,
+    trip: tMeta,
+    events: tEvents || [],
+    route_coordinates: tCoords || [],
+  };
+  nextTick().then(() => renderTripMap());
 }
 
 function exportTravelCsv() {
@@ -1460,8 +1524,11 @@ let trLayer = null;
 let trAnimMarker = null;
 let routeAnimTimer = null;
 const routePlaying = ref(false);
+const routePaused = ref(false);
 const routePlayLabel = ref('');
 const pendingAutoPlay = ref(false);
+let routePlaySteps = [];
+let routePlayIdx = 0;
 
 function liveVehicleStatus() {
   const v = overview.value.vehicle || {};
@@ -1597,7 +1664,7 @@ function focusFuelRefill(rf) {
 
 function renderTripMap() {
   if (!tripMapEl.value) return;
-  if (routePlaying.value && trMap && trAnimMarker) return;
+  if ((routePlaying.value || routePaused.value) && trMap && trAnimMarker) return;
   let coords = tripData.value.route_coordinates || [];
   if (!coords.length && overview.value.location?.latitude != null && overview.value.location?.longitude != null) {
     coords = [[overview.value.location.latitude, overview.value.location.longitude]];
@@ -1628,10 +1695,13 @@ function renderTripMap() {
   }
 }
 
-function stopRoutePlay(resetPos = false) {
+function stopRoutePlay(resetPos = false, pauseMode = false) {
   if (routeAnimTimer) { clearInterval(routeAnimTimer); routeAnimTimer = null; }
   routePlaying.value = false;
+  routePaused.value = pauseMode;
   if (resetPos) {
+    routePlayIdx = 0;
+    routePlaySteps = [];
     const coords = tripData.value.route_coordinates || [];
     if (trAnimMarker && coords.length) trAnimMarker.setLatLng(coords[0]);
     routePlayLabel.value = coords.length ? 'Start Point' : '';
@@ -1639,46 +1709,53 @@ function stopRoutePlay(resetPos = false) {
 }
 
 function resetRoutePlay() {
-  stopRoutePlay(true);
+  stopRoutePlay(true, false);
 }
 
 function startRoutePlay() {
   const coords = tripData.value.route_coordinates || [];
   if (coords.length < 2 || !trMap) return;
-  stopRoutePlay(false);
+  const resuming = routePaused.value && routePlaySteps.length > 1 && routePlayIdx < routePlaySteps.length;
+  if (routeAnimTimer) { clearInterval(routeAnimTimer); routeAnimTimer = null; }
   const goingWest = coords[coords.length - 1][1] < coords[0][1];
-  if (!trAnimMarker) {
-    trAnimMarker = L.marker(coords[0], { icon: vehicleTruckIcon('moving', goingWest) }).addTo(trLayer);
-  } else {
-    trAnimMarker.setIcon(vehicleTruckIcon('moving', goingWest));
-    trAnimMarker.setLatLng(coords[0]);
-  }
-  // Build smooth interpolated steps between each waypoint from Start Point to End Point
-  const steps = [];
-  const subSteps = 12;
-  for (let i = 0; i < coords.length - 1; i++) {
-    const [lat1, lng1] = coords[i];
-    const [lat2, lng2] = coords[i + 1];
-    for (let s = 0; s < subSteps; s++) {
-      const f = s / subSteps;
-      steps.push([lat1 + (lat2 - lat1) * f, lng1 + (lng2 - lng1) * f]);
+  if (!resuming) {
+    if (!trAnimMarker) {
+      trAnimMarker = L.marker(coords[0], { icon: vehicleTruckIcon('moving', goingWest) }).addTo(trLayer);
+    } else {
+      trAnimMarker.setIcon(vehicleTruckIcon('moving', goingWest));
+      trAnimMarker.setLatLng(coords[0]);
     }
+    // Build smooth interpolated steps between each waypoint from Start Point to End Point
+    routePlaySteps = [];
+    const subSteps = 12;
+    for (let i = 0; i < coords.length - 1; i++) {
+      const [lat1, lng1] = coords[i];
+      const [lat2, lng2] = coords[i + 1];
+      for (let s = 0; s < subSteps; s++) {
+        const f = s / subSteps;
+        routePlaySteps.push([lat1 + (lat2 - lat1) * f, lng1 + (lng2 - lng1) * f]);
+      }
+    }
+    routePlaySteps.push(coords[coords.length - 1]);
+    routePlayIdx = 0;
+    routePlayLabel.value = 'Start → End (0%)';
+  } else if (trAnimMarker) {
+    trAnimMarker.setIcon(vehicleTruckIcon('moving', goingWest));
   }
-  steps.push(coords[coords.length - 1]);
-  let idx = 0;
+  routePaused.value = false;
   routePlaying.value = true;
-  routePlayLabel.value = 'Start → End (0%)';
   routeAnimTimer = setInterval(() => {
-    if (!trAnimMarker || idx >= steps.length) {
-      stopRoutePlay(false);
+    if (!trAnimMarker || routePlayIdx >= routePlaySteps.length) {
+      stopRoutePlay(false, false);
+      routePlayIdx = 0;
       routePlayLabel.value = 'Arrived End Point';
       if (trAnimMarker) trAnimMarker.setIcon(vehicleTruckIcon(liveVehicleStatus()));
       return;
     }
-    trAnimMarker.setLatLng(steps[idx]);
-    const pct = Math.round((idx / (steps.length - 1)) * 100);
+    trAnimMarker.setLatLng(routePlaySteps[routePlayIdx]);
+    const pct = Math.round((routePlayIdx / (routePlaySteps.length - 1)) * 100);
     routePlayLabel.value = `Start → End (${pct}%)`;
-    idx += 1;
+    routePlayIdx += 1;
   }, 90);
 }
 
@@ -1728,7 +1805,8 @@ function loadActive() {
 
 watch(() => route.params.vehicleNo, (v) => {
   if (v) selectedVehicle.value = String(v);
-  stopRoutePlay(false);
+  selectedTripId.value = null;
+  stopRoutePlay(false, false);
   ovMap?.remove(); ovMap = null;
   trMap?.remove(); trMap = null;
   loadActive();
