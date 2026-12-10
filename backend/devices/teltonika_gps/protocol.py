@@ -212,7 +212,7 @@ def normalize(rec: dict, fuel_cal=None, reefer_cal=None) -> dict:
     d = {
         "latitude": round(rec["lat"], 6), "longitude": round(rec["lng"], 6), "speed": rec["speed"],
         "heading": rec["heading"], "altitude": rec["alt"], "satellites": rec["sats"],
-        "ignition": io.get(IO_IGNITION, 0), "gsm_signal": io.get(IO_GSM),
+        "ignition": io.get(IO_IGNITION), "gsm_signal": io.get(IO_GSM),
         "external_voltage": round(io[IO_EXT_VOLTAGE] / 1000, 2) if IO_EXT_VOLTAGE in io else None,
         "battery_voltage": round(io[IO_BATTERY_VOLTAGE] / 1000, 2) if IO_BATTERY_VOLTAGE in io else None,
         "odometer": round(io[IO_TOTAL_ODOMETER] / 1000, 1) if IO_TOTAL_ODOMETER in io else None,

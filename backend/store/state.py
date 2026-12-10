@@ -176,7 +176,9 @@ def ingest(vehicle, device_type, data: dict, ts: datetime = None, source="simula
     # and on every SMS/command reply (the user asked for the reading, so always show it)
     if source != "simulator" and device_type == "gps" and data.get("ignition") is not None:
         ign = int(data["ignition"])
-        if force_alert or prev_ign is None or ign != int(prev_ign):
+        turned_on = ign == 1 and (prev_ign is None or int(prev_ign) == 0)
+        turned_off = ign == 0 and prev_ign is not None and int(prev_ign) == 1
+        if force_alert or turned_on or turned_off:
             try:
                 from devices.elock_t98e.live import push_alarm
                 via = {"sms": "SMS reply", "pasted": "pasted payload"}.get(source, "TCP")
