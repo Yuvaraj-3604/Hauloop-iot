@@ -172,6 +172,7 @@ async def add_vehicle(request: Request):
 
 @router.get("/{vehicle_no}/overview")
 def vehicle_overview(vehicle_no: str, trip_range: str = "today", fuel_range: str = "24h"):
+    from api import fleeta
     v = _find_vehicle(vehicle_no)
     if not v:
         return {"error": "Vehicle not found"}
@@ -304,14 +305,28 @@ def vehicle_overview(vehicle_no: str, trip_range: str = "today", fuel_range: str
             if vn == "TN05AB4567"
             else ({"rpm": 1480, "coolant_temp": 84, "fuel_rate": 18.6, "throttle": 42} if vn == "TN01SG7859" else {})
         ),
-        "devices": [
-            {"device_type_key": "gps", "model": f"Teltonika {v['gps']['model']}", "imei": v["gps"]["imei"], "sim_number": "+91 98401 45671" if vn == "TN05AB4567" else "+91 98401 78591", "iccid": f"899140110000{vn[-4:]}001", "is_active": 1},
-            {"device_type_key": "fuel", "model": "Escort TD-150", "imei": f"FL-{vn[-4:]}-01", "sim_number": "N/A", "iccid": "N/A", "is_active": 1},
-            {"device_type_key": "tpms", "model": "Sensata TPMS-BLE", "imei": f"TPMS-{vn[-4:]}-01", "sim_number": "N/A", "iccid": "N/A", "is_active": 1},
-            {"device_type_key": "elock", "model": "Jointech JT701 / T98E", "imei": f"8642920600{vn[-4:]}1", "sim_number": "+91 98401 45672" if vn == "TN05AB4567" else "+91 98401 78592", "iccid": f"899140110000{vn[-4:]}002", "is_active": 1},
-            {"device_type_key": "dashcam", "model": "Jimi JC400 AI", "imei": f"8668860400{vn[-4:]}1", "sim_number": "+91 98401 45673" if vn == "TN05AB4567" else "+91 98401 78593", "iccid": f"899140110000{vn[-4:]}003", "is_active": 1},
-            {"device_type_key": "can", "model": "Teltonika ALL-CAN300", "imei": f"CAN-{vn[-4:]}-01", "sim_number": "N/A", "iccid": "N/A", "is_active": 1},
-        ] if vn in ("TN05AB4567", "TN01SG7859") else [],
+        "devices": (
+            [
+                {
+                    "device_type_key": d.get("device_type_key") or d.get("device_type") or "gps",
+                    "model": d.get("model") or d.get("vendor_model") or "—",
+                    "imei": d.get("imei") or "—",
+                    "sim_number": d.get("sim_number") or d.get("sim_no") or d.get("phone") or "Configured on Device",
+                    "iccid": d.get("iccid") or d.get("iccid_no") or "Configured on SIM",
+                    "is_active": 1 if d.get("is_active", 1) else 0,
+                }
+                for d in fleeta.DEVICES.values()
+                if d.get("vehicle") == vn
+            ]
+            or [
+                {"device_type_key": "gps", "model": f"Teltonika {v['gps']['model']}", "imei": v["gps"]["imei"], "sim_number": "+91 98401 45671" if vn == "TN05AB4567" else "+91 98401 78591", "iccid": f"899140110000{vn[-4:]}001", "is_active": 1},
+                *( [{"device_type_key": "fuel", "model": "Escort TD-150", "imei": f"FL-{vn[-4:]}-01", "sim_number": "N/A", "iccid": "N/A", "is_active": 1}] if v.get("fuel") else [] ),
+                *( [{"device_type_key": "tpms", "model": "Sensata TPMS-BLE", "imei": f"TPMS-{vn[-4:]}-01", "sim_number": "N/A", "iccid": "N/A", "is_active": 1}] if v.get("tpms") else [] ),
+                *( [{"device_type_key": "elock", "model": "Jointech JT701 / T98E", "imei": v.get("elock", {}).get("id") or f"8642920600{vn[-4:]}1", "sim_number": "Configured on Device", "iccid": "Configured on SIM", "is_active": 1}] if (v.get("elock") or vn == config.REAL_ELOCK_VEHICLE) else [] ),
+                *( [{"device_type_key": "dashcam", "model": "Jimi JC400 AI", "imei": v.get("dashcam", {}).get("imei") or f"8668860400{vn[-4:]}1", "sim_number": "Configured on Device", "iccid": "Configured on SIM", "is_active": 1}] if v.get("dashcam") else [] ),
+                *( [{"device_type_key": "can", "model": "Teltonika ALL-CAN300", "imei": f"CAN-{vn[-4:]}-01", "sim_number": "N/A", "iccid": "N/A", "is_active": 1}] if v.get("can") or vn in ("TN05AB4567", "TN01SG7859") else [] ),
+            ]
+        ),
         "location": {
             "latitude": round(float(lv.get("latitude") or 11.0168), 6),
             "longitude": round(float(lv.get("longitude") or 76.9558), 6),
