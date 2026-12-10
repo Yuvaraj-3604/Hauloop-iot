@@ -1047,6 +1047,22 @@ const travelSearch = ref('');
 const travelPage = ref(1);
 
 const tpmsColors = ['#2563eb', '#16a34a', '#9333ea', '#f59e0b'];
+function dedupeAddress(addr) {
+  if (!addr || typeof addr !== 'string') return addr;
+  const seen = new Set();
+  return addr
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => {
+      if (!p) return false;
+      const key = p.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/chch/g, 'ch');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .join(', ');
+}
+
 const resolvedAddress = ref('');
 async function resolveLocationAddress() {
   const lat = overview.value.location?.latitude;
@@ -1056,14 +1072,14 @@ async function resolveLocationAddress() {
     const res = await apiClient.get('/api/method/fleet_management.api.reverse_geocode_api', { params: { latitude: lat, longitude: lng } });
     const addr = res.data?.formatted_address || res.data?.message?.formatted_address;
     if (addr && !/^\d+\.\d+\s*,\s*\d+\.\d+$/.test(addr)) {
-      resolvedAddress.value = addr;
+      resolvedAddress.value = dedupeAddress(addr);
       return;
     }
   } catch { /* fallback to Nominatim */ }
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
     const j = await r.json();
-    if (j?.display_name) resolvedAddress.value = j.display_name;
+    if (j?.display_name) resolvedAddress.value = dedupeAddress(j.display_name);
   } catch { /* ignore */ }
 }
 
@@ -1085,7 +1101,7 @@ const elockInfo = computed(() => {
     battery: batt ?? 66,
     lockId: el.lock_id || '675080192168',
     alarm: el.alarm || 'None',
-    location: rawLoc,
+    location: dedupeAddress(rawLoc),
   };
 });
 
