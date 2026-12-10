@@ -236,7 +236,7 @@ def _track_point(vehicle, ts, lv):
     spd = float(p.get("speed") or 0)
     if t and t.get("pts"):
         last_p = t["pts"][-1]
-        if spd <= 3 and haversine_km(last_p["lat"], last_p["lng"], p["lat"], p["lng"]) < 0.03:
+        if spd <= 3 and haversine_km(last_p["lat"], last_p["lng"], p["lat"], p["lng"]) < 0.05:
             p["lat"], p["lng"], p["speed"] = last_p["lat"], last_p["lng"], 0
             p["area"] = last_p.get("area") or p["area"]
     if ign:

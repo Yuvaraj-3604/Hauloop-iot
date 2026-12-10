@@ -177,18 +177,6 @@ def vehicle_overview(vehicle_no: str, trip_range: str = "today", fuel_range: str
         return {"error": "Vehicle not found"}
     vn = v["vehicle_number"]
     lv = dict(state.latest.get(vn, {}))
-    if lv.get("latitude") is None:
-        from store import db as _db
-        saved = _db.query("gps_data", vehicle=vn, limit=1)
-        if saved:
-            d = (saved[0].get("data") if isinstance(saved[0].get("data"), dict) else saved[0]) or {}
-            if d.get("latitude") is not None and d.get("longitude") is not None:
-                lv.setdefault("latitude", d["latitude"])
-                lv.setdefault("longitude", d["longitude"])
-                lv.setdefault("area", d.get("area") or reverse_geocode(d["latitude"], d["longitude"]))
-                lv.setdefault("altitude", d.get("altitude"))
-                lv.setdefault("heading", d.get("heading"))
-                lv.setdefault("last_updated", saved[0].get("ts"))
     health = state.device_health(vn)
     gps_on = health.get("gps", {}).get("online", False)
     pts = list(state.points.get(vn, []))
@@ -693,16 +681,7 @@ def trip_tracking(vehicle_no: str, trip_id: str | None = None):
         route_coords = selected["route_coordinates"]
     else:
         pts = list(state.points.get(vn, []))
-        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
-        if not route_coords:
-            from store import db as _db
-            saved = _db.query("gps_data", vehicle=vn, limit=40)
-            for row in reversed(saved or []):
-                d = (row.get("data") if isinstance(row.get("data"), dict) else row) or {}
-                if d.get("latitude") is not None and d.get("longitude") is not None:
-                    route_coords.append([float(d["latitude"]), float(d["longitude"])])
-        if not route_coords:
-            route_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
+        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]] or [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
         active_trip_out = {
             "trip_id": f"TRP-{vn}-001", "status": "In Progress", "trip_start": state.fmt(state.now_ist()),
             "running_time": "0m", "distance_km": 0.0, "avg_speed": 0, "max_speed": 0,
