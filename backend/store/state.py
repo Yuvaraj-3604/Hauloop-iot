@@ -130,6 +130,7 @@ def ingest(vehicle, device_type, data: dict, ts: datetime = None, source="simula
     """Single entry point for every decoded record."""
     ts = ts or now_ist()
     prev_ign = None
+    is_stale_gps = False
     force_alert = bool(data.pop("force_alert", False))
     # A real device on this vehicle wins: ignore the simulator for that device type while real data is fresh (5 min)
     if source != "simulator":
@@ -141,14 +142,18 @@ def ingest(vehicle, device_type, data: dict, ts: datetime = None, source="simula
         if source != "simulator" and device_type == "gps":      # GPS tracker card only (camera etc. have their own data)
             rl = real_latest[vehicle]
             prev_ign = rl.get("ignition")
-            if source == "device" and device_type == "gps":
-                # a full record from the tracker: drop values that came only from older SMS replies
-                for k in ("location_source", "digital_input_1"):
-                    if k not in data:
-                        rl.pop(k, None)
-                data.setdefault("location_source", "GPS tracker (TCP)")
-            rl.update({k: v for k, v in data.items() if v is not None})
-            rl["last_updated"] = fmt(ts); rl["source"] = source
+            prev_ts = rl.get("_last_ts")
+            if prev_ts is not None and ts < prev_ts and not force_alert:
+                is_stale_gps = True
+            if not is_stale_gps:
+                if source == "device" and device_type == "gps":
+                    # a full record from the tracker: drop values that came only from older SMS replies
+                    for k in ("location_source", "digital_input_1"):
+                        if k not in data:
+                            rl.pop(k, None)
+                    data.setdefault("location_source", "GPS tracker (TCP)")
+                rl.update({k: v for k, v in data.items() if v is not None})
+                rl["last_updated"] = fmt(ts); rl["source"] = source; rl["_last_ts"] = ts
         lv = latest[vehicle]
         lv.update({k: v for k, v in data.items() if v is not None})
         if data.get("fuel_source"):          # real BLE fuel sensor: never keep old/simulated level or temperature
@@ -174,7 +179,7 @@ def ingest(vehicle, device_type, data: dict, ts: datetime = None, source="simula
         db.insert(COLLECTION_BY_TYPE.get(device_type, "device_data"), evt, vehicle=vehicle, source=source, ts=fmt(ts))
     # Ignition alert (pop-up + sound + notification): on every change from the real tracker,
     # and on every SMS/command reply (the user asked for the reading, so always show it)
-    if source != "simulator" and device_type == "gps" and data.get("ignition") is not None:
+    if source != "simulator" and device_type == "gps" and not is_stale_gps and data.get("ignition") is not None:
         ign = int(data["ignition"])
         turned_on = ign == 1 and (prev_ign is None or int(prev_ign) == 0)
         turned_off = ign == 0 and prev_ign is not None and int(prev_ign) == 1

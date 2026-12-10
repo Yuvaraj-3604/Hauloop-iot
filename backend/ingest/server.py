@@ -141,6 +141,7 @@ async def handle_teltonika(reader, writer):
                 print(f"[teltonika] {vehicle} decode error: {e}")
                 writer.write(struct.pack(">I", 0)); await writer.drain()
                 continue
+            records.sort(key=lambda x: x["ts"])
             for r in records:
                 n = teltonika.normalize(r, fuel_cal, reefer_cal)
                 n["status"] = "moving" if n["speed"] > 2 else ("idle" if n["ignition"] else "stopped")
