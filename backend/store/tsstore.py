@@ -127,7 +127,7 @@ def to_rows(collection, doc, vehicle, device_id, source, ts):
     dev_coll = DEVICE_RAW_COLLECTIONS.get(dtype)
     if dev_coll:
         rows.append((dev_coll, {
-            "ts": t, "imei": imei, "vehicle": vehicle, "device_type": dtype,
+            "ts": t, "timestamp": t, "imei": imei, "vehicle": vehicle, "device_type": dtype,
             "collection": collection, "source": source, "raw_payload": clean_data,
         }))
     return rows
