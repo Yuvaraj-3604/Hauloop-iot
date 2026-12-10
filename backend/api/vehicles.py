@@ -693,7 +693,18 @@ def trip_tracking(vehicle_no: str, trip_id: str | None = None):
         route_coords = selected["route_coordinates"]
     else:
         pts = list(state.points.get(vn, []))
-        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]] or [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
+        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
+        if not route_coords:
+            from store import db as _db
+            saved = _db.query("gps_data", vehicle=vn, limit=40)
+            for row in reversed(saved):
+                d = (row.get("data") if isinstance(row.get("data"), dict) else row) or {}
+                if d.get("latitude") is not None and d.get("longitude") is not None:
+                    route_coords.append([round(float(d["latitude"]), 6), round(float(d["longitude"]), 6)])
+                    if not lv.get("area") and d.get("area"):
+                        lv["area"] = d["area"]
+        if not route_coords:
+            route_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
         active_trip_out = {
             "trip_id": f"TRP-{vn}-001", "status": "In Progress", "trip_start": state.fmt(state.now_ist()),
             "running_time": "0m", "distance_km": 0.0, "avg_speed": 0, "max_speed": 0,
