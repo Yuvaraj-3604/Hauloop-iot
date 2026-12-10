@@ -41,7 +41,7 @@ def _find_vehicle(vehicle_no: str):
 
 def _all_trips(vn: str):
     v = _find_vehicle(vn)
-    default_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])] if v else []
+    default_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])] if (v and vn in ("TN05AB4567", "TN01SG7859")) else []
     out = []
     for t in state.trips.get(vn, []):
         item = dict(t)
@@ -658,7 +658,10 @@ def trip_tracking(vehicle_no: str, trip_id: str | None = None):
             pts = list(state.points.get(vn, []))
             t_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
         if not t_coords:
-            t_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
+            if vn in ("TN05AB4567", "TN01SG7859"):
+                t_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
+            elif lv.get("latitude") is not None and lv.get("longitude") is not None:
+                t_coords = [[float(lv["latitude"]), float(lv["longitude"])]]
         t_evs = list(t_obj.get("events") or [])
         if not t_evs:
             t_evs.append({"title": "Trip Started", "badge": None, "ts": t_obj.get("trip_start"), "location": t_obj.get("start_location") or "Origin", "color": "green"})
@@ -697,7 +700,12 @@ def trip_tracking(vehicle_no: str, trip_id: str | None = None):
         route_coords = selected["route_coordinates"]
     else:
         pts = list(state.points.get(vn, []))
-        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]] or [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
+        route_coords = [[float(p["lat"]), float(p["lng"])] for p in pts[-40:]]
+        if not route_coords:
+            if vn in ("TN05AB4567", "TN01SG7859"):
+                route_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
+            elif lv.get("latitude") is not None and lv.get("longitude") is not None:
+                route_coords = [[float(lv["latitude"]), float(lv["longitude"])]]
         active_trip_out = {
             "trip_id": f"TRP-{vn}-001", "status": "In Progress", "trip_start": state.fmt(state.now_ist()),
             "running_time": "0m", "distance_km": 0.0, "avg_speed": 0, "max_speed": 0,
