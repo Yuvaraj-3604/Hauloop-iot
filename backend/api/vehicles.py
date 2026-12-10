@@ -177,6 +177,18 @@ def vehicle_overview(vehicle_no: str, trip_range: str = "today", fuel_range: str
         return {"error": "Vehicle not found"}
     vn = v["vehicle_number"]
     lv = dict(state.latest.get(vn, {}))
+    if lv.get("latitude") is None:
+        from store import db as _db
+        saved = _db.query("gps_data", vehicle=vn, limit=1)
+        if saved:
+            d = (saved[0].get("data") if isinstance(saved[0].get("data"), dict) else saved[0]) or {}
+            if d.get("latitude") is not None and d.get("longitude") is not None:
+                lv.setdefault("latitude", d["latitude"])
+                lv.setdefault("longitude", d["longitude"])
+                lv.setdefault("area", d.get("area") or reverse_geocode(d["latitude"], d["longitude"]))
+                lv.setdefault("altitude", d.get("altitude"))
+                lv.setdefault("heading", d.get("heading"))
+                lv.setdefault("last_updated", saved[0].get("ts"))
     health = state.device_health(vn)
     gps_on = health.get("gps", {}).get("online", False)
     pts = list(state.points.get(vn, []))
