@@ -234,6 +234,11 @@ def _track_point(vehicle, ts, lv):
     t = open_trip.get(vehicle)
     ign = bool(p["ignition"])
     spd = float(p.get("speed") or 0)
+    if t and t.get("pts"):
+        last_p = t["pts"][-1]
+        if spd <= 3 and haversine_km(last_p["lat"], last_p["lng"], p["lat"], p["lng"]) < 0.05:
+            p["lat"], p["lng"], p["speed"] = last_p["lat"], last_p["lng"], 0
+            p["area"] = last_p.get("area") or p["area"]
     if ign:
         if t is not None and t.get("off_since") is not None:
             if (ts - t["off_since"]).total_seconds() >= IGNITION_OFF_INTERVAL_SEC:
