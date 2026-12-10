@@ -697,12 +697,10 @@ def trip_tracking(vehicle_no: str, trip_id: str | None = None):
         if not route_coords:
             from store import db as _db
             saved = _db.query("gps_data", vehicle=vn, limit=40)
-            for row in reversed(saved):
+            for row in reversed(saved or []):
                 d = (row.get("data") if isinstance(row.get("data"), dict) else row) or {}
                 if d.get("latitude") is not None and d.get("longitude") is not None:
-                    route_coords.append([round(float(d["latitude"]), 6), round(float(d["longitude"]), 6)])
-                    if not lv.get("area") and d.get("area"):
-                        lv["area"] = d["area"]
+                    route_coords.append([float(d["latitude"]), float(d["longitude"])])
         if not route_coords:
             route_coords = [list(c) for c in fleet.ROUTES.get(v.get("route", "CBE-TUP"), [(11.0168, 76.9558)])]
         active_trip_out = {
