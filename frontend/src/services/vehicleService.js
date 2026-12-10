@@ -534,13 +534,6 @@ export async function fetchVehicleOverview(vehicleNo, params = {}) {
       crash: false,
       jamming: false,
     },
-    devices: [
-      { device_type_key: 'gps', model: cur.gps_model || 'Teltonika FMC', imei: cur.imei || '—', sim_number: 'Configured on Device', iccid: 'Configured on SIM', is_active: cur.online ? 1 : 0 },
-      ...((cur.tags || []).includes('Fuel Sensor') ? [{ device_type_key: 'fuel', model: 'Italon / Escort Fuel', imei: `FL-${targetVn.slice(-4)}`, sim_number: 'N/A', iccid: 'N/A', is_active: 1 }] : []),
-      ...((cur.tags || []).includes('TPMS') ? [{ device_type_key: 'tpms', model: 'TPMS RF 433', imei: `TPMS-${targetVn.slice(-4)}`, sim_number: 'N/A', iccid: 'N/A', is_active: 1 }] : []),
-      ...((cur.tags || []).includes('E-Lock') ? [{ device_type_key: 'elock', model: 'T-98E E-Lock', imei: cur.elock_device_id || '675080192168', sim_number: 'Configured on Device', iccid: 'Configured on SIM', is_active: 1 }] : []),
-      ...((cur.tags || []).includes('AI Dashcam') ? [{ device_type_key: 'dashcam', model: 'Jimi JC261 / JC400', imei: '864993061069051', sim_number: 'Configured on Device', iccid: 'Configured on SIM', is_active: 1 }] : []),
-    ],
     location: {
       latitude: lastLat != null ? Number(lastLat) : null,
       longitude: lastLng != null ? Number(lastLng) : null,
