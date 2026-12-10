@@ -176,10 +176,7 @@ def ingest(vehicle, device_type, data: dict, ts: datetime = None, source="simula
     # and on every SMS/command reply (the user asked for the reading, so always show it)
     if source != "simulator" and device_type == "gps" and data.get("ignition") is not None:
         ign = int(data["ignition"])
-        now_t = time.time()
-        last_ign_t = _last_alert.get((vehicle, "ignition_ts"), 0)
-        if force_alert or ((prev_ign is None or ign != int(prev_ign)) and (now_t - last_ign_t >= 30)):
-            _last_alert[(vehicle, "ignition_ts")] = now_t
+        if force_alert or prev_ign is None or ign != int(prev_ign):
             try:
                 from devices.elock_t98e.live import push_alarm
                 via = {"sms": "SMS reply", "pasted": "pasted payload"}.get(source, "TCP")
