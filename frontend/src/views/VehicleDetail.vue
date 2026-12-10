@@ -173,7 +173,7 @@
     </div>
 
     <!-- ==================== TAB 1: OVERVIEW / GPS TRACKER (Image 3) ==================== -->
-    <div v-if="activeTab === 'overview' || activeTab === 'gps' || activeTab === 'fuel'" class="vd-bento">
+    <div v-if="activeTab === 'overview' || activeTab === 'gps'" class="vd-bento">
       <!-- Left Column -->
       <div class="vd-col-left">
         <div class="vd-card">
@@ -363,6 +363,230 @@
               <div class="vd-fkpi"><div class="vd-fkpi-l">Fuel Temp</div><div class="vd-fkpi-v">{{ overview.fuel_history?.fuel_temp_c }} °C</div></div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB: FUEL & ENERGY ==================== -->
+    <div v-else-if="activeTab === 'fuel'" class="flex flex-col gap-3">
+      <!-- Top Banner -->
+      <div class="vd-card flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+            <i class="pi pi-filter text-2xl text-emerald-600" />
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="vd-badge-green" v-if="overview.vehicle?.online"><span class="vd-dot" /> Online</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600" v-else>Offline</span>
+            </div>
+            <div class="text-base font-extrabold text-slate-900 mt-0.5">Fuel Level Input</div>
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-mono">
+              <span>{{ overview.vehicle?.imei || '—' }}</span>
+              <span class="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-sans font-semibold">Via Tracker</span>
+              <span class="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-sans font-semibold">{{ overview.vehicle?.model || 'Fuel Sensor' }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-6">
+          <div class="flex items-center gap-2.5">
+            <i class="pi pi-gauge text-lg text-red-500" />
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">{{ Math.round(overview.telemetry?.fuel_level_percent || 0) }}%</div>
+              <div class="text-[11px] text-slate-500">Current Fuel</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <i class="pi pi-database text-lg text-blue-500" />
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">{{ overview.telemetry?.fuel_level_liters || 0 }} L</div>
+              <div class="text-[11px] text-slate-500">≈ {{ fuelTankCapacity }} L (Tank)</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <i class="pi pi-tint text-lg text-purple-500" />
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">{{ overview.fuel_history?.consumed_l ?? 0 }} L</div>
+              <div class="text-[11px] text-slate-500">Consumed (24 h)</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <i class="pi pi-clock text-lg text-slate-500" />
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">{{ overview.vehicle?.last_updated || '—' }}</div>
+              <div class="text-[11px] text-slate-500">Last Reading</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tabs -->
+      <div class="vd-subtabs">
+        <button class="vd-subtab" :class="{ active: fuelSub === 'overview' }" @click="fuelSub = 'overview'">
+          <i class="pi pi-box" /> Overview
+        </button>
+        <button class="vd-subtab" :class="{ active: fuelSub === 'refills' }" @click="fuelSub = 'refills'">
+          <i class="pi pi-history" /> Refill / Drop Log
+        </button>
+      </div>
+
+      <!-- Overview Sub-tab -->
+      <div v-if="fuelSub === 'overview'" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <!-- Top Left: Current Fuel Level -->
+        <div class="vd-card flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-24 rounded-xl border-2 border-slate-300 bg-slate-100 relative overflow-hidden flex flex-col justify-end shrink-0">
+                <div
+                  class="w-full bg-gradient-to-t from-emerald-600 to-emerald-400 transition-all duration-500"
+                  :style="{ height: Math.min(100, Math.max(4, Number(overview.telemetry?.fuel_level_percent || 0))) + '%' }"
+                />
+                <div class="absolute inset-x-0 top-1 flex justify-center">
+                  <span class="w-6 h-1.5 rounded-full bg-slate-400/70" />
+                </div>
+              </div>
+              <div>
+                <div class="text-xs font-semibold text-slate-500">Current Fuel Level</div>
+                <div class="text-3xl font-black text-slate-900 leading-tight">{{ Math.round(overview.telemetry?.fuel_level_percent || 0) }}%</div>
+                <div class="text-xs font-semibold text-slate-600">≈ {{ overview.telemetry?.fuel_level_liters || 0 }} L / {{ fuelTankCapacity }} L</div>
+                <div class="text-[11px] text-emerald-700 font-semibold mt-1.5 flex items-center gap-1">
+                  <i class="pi pi-check-circle text-[11px]" /> Tank Capacity : {{ fuelTankCapacity }} L
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2 min-w-[180px]">
+              <div class="flex items-center justify-between text-xs bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+                <span class="text-slate-600 flex items-center gap-1.5"><i class="pi pi-bookmark text-purple-500" /> Fuel Status</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold" :class="(overview.telemetry?.fuel_level_percent || 0) < 15 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'">
+                  {{ (overview.telemetry?.fuel_level_percent || 0) < 15 ? 'Low' : 'Normal' }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between text-xs bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+                <span class="text-slate-600 flex items-center gap-1.5"><i class="pi pi-wifi text-emerald-600" /> Sensor Signal</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold" :class="overview.vehicle?.online ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'">
+                  {{ overview.vehicle?.online ? 'Stable' : 'Offline' }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between text-xs bg-slate-50 rounded-lg px-3 py-2 border border-slate-100">
+                <span class="text-slate-600 flex items-center gap-1.5"><i class="pi pi-bolt text-blue-600" /> Power Supply</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">
+                  {{ overview.telemetry?.external_voltage || 12.6 }} V
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Right: Fuel Level Trend -->
+        <div class="vd-card">
+          <div class="vd-card-head-row mb-2">
+            <div class="vd-card-head"><i class="pi pi-chart-line text-red-500" /> Fuel Level Trend</div>
+            <div class="flex items-center gap-1">
+              <button
+                v-for="r in ['24 Hours', '7 Days', '30 Days']"
+                :key="r"
+                class="px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer border"
+                :class="fuelRange === r ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'"
+                @click="fuelRange = r; loadOverview()"
+              >{{ r === '24 Hours' ? '24H' : (r === '7 Days' ? '7D' : '30D') }}</button>
+            </div>
+          </div>
+          <div class="vd-chart-box">
+            <svg viewBox="0 0 360 110" class="w-full h-28">
+              <defs>
+                <linearGradient id="fuelGradTab" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#22c55e" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#22c55e" stop-opacity="0.02" />
+                </linearGradient>
+              </defs>
+              <line x1="28" y1="15" x2="352" y2="15" stroke="#e2e8f0" stroke-dasharray="3" />
+              <line x1="28" y1="45" x2="352" y2="45" stroke="#e2e8f0" stroke-dasharray="3" />
+              <line x1="28" y1="75" x2="352" y2="75" stroke="#e2e8f0" stroke-dasharray="3" />
+              <text x="4" y="18" font-size="8" fill="#94a3b8">100%</text>
+              <text x="8" y="48" font-size="8" fill="#94a3b8">75%</text>
+              <text x="8" y="78" font-size="8" fill="#94a3b8">50%</text>
+              <path :d="fuelAreaPath" fill="url(#fuelGradTab)" />
+              <path :d="fuelLinePath" fill="none" stroke="#16a34a" stroke-width="2.5" />
+            </svg>
+            <div class="vd-fuel-badge !bg-emerald-600">{{ Math.round(overview.telemetry?.fuel_level_percent || 0) }}%</div>
+          </div>
+        </div>
+
+        <!-- Bottom Left: Device Information -->
+        <div class="vd-card">
+          <div class="vd-card-head"><i class="pi pi-microchip text-purple-600" /> Device Information</div>
+          <div class="vd-kv-list mt-2">
+            <div class="vd-kv"><span>Manufacturer</span><strong>Escort / Teltonika</strong></div>
+            <div class="vd-kv"><span>Sensor Input</span><strong>Tracker Input ({{ overview.vehicle?.model || 'FMC' }})</strong></div>
+            <div class="vd-kv"><span>Fuel Temp</span><strong>{{ overview.telemetry?.fuel_temp_c ?? 28 }} °C</strong></div>
+            <div class="vd-kv"><span>Current Liters</span><strong>{{ overview.telemetry?.fuel_level_liters || 0 }} L</strong></div>
+            <div class="vd-kv"><span>Calibration</span><strong>Linear Tank Profile</strong></div>
+            <div class="vd-kv"><span>Last Reading</span><strong>{{ overview.vehicle?.last_updated || '—' }}</strong></div>
+          </div>
+        </div>
+
+        <!-- Bottom Right: Fuel Insights -->
+        <div class="vd-card">
+          <div class="vd-card-head"><i class="pi pi-bolt text-amber-500" /> Fuel Insights ({{ fuelRange }})</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-3">
+            <div class="rounded-xl p-3 bg-blue-50/70 border border-blue-100">
+              <div class="text-[11px] text-slate-500">Opening Level</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-1">{{ Math.round(overview.fuel_history?.opening_pct || 0) }}% ({{ overview.fuel_history?.opening_l || 0 }} L)</div>
+            </div>
+            <div class="rounded-xl p-3 bg-emerald-50/70 border border-emerald-100">
+              <div class="text-[11px] text-slate-500">Closing Level</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-1">{{ Math.round(overview.fuel_history?.closing_pct || 0) }}% ({{ overview.fuel_history?.closing_l || 0 }} L)</div>
+            </div>
+            <div class="rounded-xl p-3 bg-amber-50/70 border border-amber-100">
+              <div class="text-[11px] text-slate-500">Fuel Consumed</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-1">{{ overview.fuel_history?.consumed_l ?? 0 }} L</div>
+            </div>
+            <div class="rounded-xl p-3 bg-purple-50/70 border border-purple-100">
+              <div class="text-[11px] text-slate-500">Refilled</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-1">{{ fuelRefilledTotal }} L</div>
+            </div>
+            <div class="rounded-xl p-3 bg-sky-50/70 border border-sky-100">
+              <div class="text-[11px] text-slate-500">Avg. Consumption</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-1">{{ overview.fuel_history?.consumed_l ?? 0 }} L / day</div>
+            </div>
+            <div class="rounded-xl p-3 bg-emerald-50/70 border border-emerald-100">
+              <div class="text-[11px] text-slate-500">Current Status</div>
+              <div class="text-sm font-extrabold text-emerald-700 mt-1">{{ (overview.telemetry?.fuel_level_percent || 0) < 15 ? 'Low' : 'Normal' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Refill / Drop Log Sub-tab -->
+      <div v-else class="vd-card">
+        <div class="vd-card-head-row mb-3">
+          <div class="vd-card-head"><i class="pi pi-history text-red-600" /> Refill / Drop Log</div>
+          <span class="text-xs text-slate-500 font-semibold">{{ (overview.fuel_history?.refills || []).length }} Events</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="vd-gps-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Location</th>
+                <th>Before (L)</th>
+                <th>After (L)</th>
+                <th>Added (L)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(rf, idx) in (overview.fuel_history?.refills || [])" :key="idx">
+                <td class="font-mono text-xs">{{ rf.ts }}</td>
+                <td>{{ rf.area }}</td>
+                <td>{{ rf.before_l }} L</td>
+                <td>{{ rf.after_l }} L</td>
+                <td class="font-bold text-emerald-600">+{{ rf.added_l }} L</td>
+              </tr>
+              <tr v-if="!(overview.fuel_history?.refills || []).length">
+                <td colspan="5" class="text-center text-slate-400 py-6">No refill or drop events recorded</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -1040,6 +1264,17 @@ const tripCustomTo = ref(todayIso);
 const fuelCustomFrom = ref(todayIso);
 const fuelCustomTo = ref(todayIso);
 const tpmsSub = ref('overview');
+const fuelSub = ref('overview');
+const fuelTankCapacity = computed(() => {
+  const lit = Number(overview.value.telemetry?.fuel_level_liters || 0);
+  const pct = Number(overview.value.telemetry?.fuel_level_percent || 0);
+  if (lit > 0 && pct > 0) return Math.round((lit / pct) * 100);
+  return 300;
+});
+const fuelRefilledTotal = computed(() => {
+  const list = overview.value.fuel_history?.refills || [];
+  return Math.round(list.reduce((sum, r) => sum + Number(r.added_l || 0), 0) * 10) / 10;
+});
 const travelDateRange = ref('Last 24 Hours');
 const travelInterval = ref(1);
 const travelRoute = ref('all');
