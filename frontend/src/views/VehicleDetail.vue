@@ -173,7 +173,7 @@
     </div>
 
     <!-- ==================== TAB 1: OVERVIEW / GPS TRACKER (Image 3) ==================== -->
-    <div v-if="activeTab === 'overview' || activeTab === 'gps' || activeTab === 'fuel'" class="vd-bento">
+    <div v-if="activeTab === 'overview' || activeTab === 'gps'" class="vd-bento">
       <!-- Left Column -->
       <div class="vd-col-left">
         <div class="vd-card">
@@ -368,6 +368,13 @@
     </div>
 
     <!-- ==================== TAB 2: TPMS (Image 1) ==================== -->
+    <VehicleFuelEnergy
+      v-else-if="activeTab === 'fuel'"
+      :overview="overview"
+      :range="fuelRange"
+      @range-change="(r) => { fuelRange = r; loadOverview(); }"
+    />
+
     <div v-else-if="activeTab === 'tpms'" class="vd-tpms-wrap">
       <div class="vd-subtabs">
         <button class="vd-subtab" :class="{ active: tpmsSub === 'overview' }" @click="tpmsSub = 'overview'"><i class="pi pi-car" /> Overview</button>
@@ -1017,6 +1024,7 @@ import 'leaflet/dist/leaflet.css';
 import { fetchVehicleOverview, fetchVehicles, fetchVehicleTpms, fetchVehicleTravelHistory, fetchVehicleTripTracking } from '@/services/vehicleService';
 import { apiClient } from '@/core/api/apiClient';
 import ElockAnim from '@/components/ElockAnim.vue';
+import VehicleFuelEnergy from '@/components/VehicleFuelEnergy.vue';
 
 const route = useRoute();
 const router = useRouter();
