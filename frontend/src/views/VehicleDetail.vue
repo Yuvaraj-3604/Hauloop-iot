@@ -368,12 +368,13 @@
     </div>
 
     <!-- ==================== TAB 2: TPMS (Image 1) ==================== -->
-    <VehicleFuelEnergy
-      v-else-if="activeTab === 'fuel'"
-      :overview="overview"
-      :range="fuelRange"
-      @range-change="(r) => { fuelRange = r; loadOverview(); }"
-    />
+    <div v-else-if="activeTab === 'fuel'" class="w-full">
+      <VehicleFuelEnergy
+        :overview="overview"
+        :range="fuelRange"
+        @range-change="(r) => { fuelRange = r; loadOverview(); }"
+      />
+    </div>
 
     <div v-else-if="activeTab === 'tpms'" class="vd-tpms-wrap">
       <div class="vd-subtabs">
