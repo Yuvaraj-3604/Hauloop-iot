@@ -172,11 +172,8 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 2: FUEL & ENERGY ==================== -->
-    <VehicleFuelEnergy v-if="activeTab === 'fuel'" :key="selectedVehicle" :overview="overview.vehicle?.vehicle_number === selectedVehicle ? overview : {}" :range="fuelRange" @range-change="changeFuelEnergyRange" />
-
     <!-- ==================== TAB 1: OVERVIEW / GPS TRACKER (Image 3) ==================== -->
-    <div v-else-if="activeTab === 'overview' || activeTab === 'gps'" class="vd-bento">
+    <div v-if="activeTab === 'overview' || activeTab === 'gps' || activeTab === 'fuel'" class="vd-bento">
       <!-- Left Column -->
       <div class="vd-col-left">
         <div class="vd-card">
@@ -1020,7 +1017,6 @@ import 'leaflet/dist/leaflet.css';
 import { fetchVehicleOverview, fetchVehicles, fetchVehicleTpms, fetchVehicleTravelHistory, fetchVehicleTripTracking } from '@/services/vehicleService';
 import { apiClient } from '@/core/api/apiClient';
 import ElockAnim from '@/components/ElockAnim.vue';
-import VehicleFuelEnergy from '@/components/VehicleFuelEnergy.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -1038,10 +1034,6 @@ const selectedTripId = ref(null);
 
 const tripRange = ref('Today');
 const fuelRange = ref('24 Hours');
-function changeFuelEnergyRange(range) {
-  fuelRange.value = range;
-  loadOverview();
-}
 const todayIso = new Date().toISOString().slice(0, 10);
 const tripCustomFrom = ref(todayIso);
 const tripCustomTo = ref(todayIso);
