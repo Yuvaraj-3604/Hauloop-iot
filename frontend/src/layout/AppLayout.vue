@@ -67,7 +67,6 @@
               placeholder="Search vehicle, driver, device, IMEI or page..."
               @keydown.enter="runSearch"
             />
-            <span class="hl-kbd">Ctrl + K</span>
           </div>
         </div>
 
