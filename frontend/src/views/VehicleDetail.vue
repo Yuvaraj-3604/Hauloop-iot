@@ -1212,23 +1212,58 @@
               </div>
             </div>
             <div class="el-legend"><span>○ Locked</span><span>○ Unlocked</span></div>
-            <svg v-if="elockTrend.length" viewBox="0 0 640 150" role="img">
-              <text x="0" y="34">Locked</text>
-              <text x="0" y="84">Unlocked</text>
-              <line v-for="y in [30, 80, 110]" :key="y" x1="65" x2="625" :y1="y" :y2="y" stroke="#e5e7eb" />
-              <g v-for="(seg, i) in elockTrend" :key="i">
-                <line :x1="seg.x1" :x2="seg.x2" :y1="seg.y" :y2="seg.y" :stroke="seg.locked ? '#009c68' : '#df1830'"
-                  stroke-width="2.5" />
-                <line v-if="seg.nextY !== null" :x1="seg.x2" :x2="seg.x2" :y1="seg.y" :y2="seg.nextY"
-                  stroke="#bac1cb" />
-                <circle :cx="seg.x1" :cy="seg.y" r="3.5" fill="white" :stroke="seg.locked ? '#009c68' : '#df1830'" />
-              </g>
-              <text v-for="i in 5" :key="i" :x="65 + (i - 1) * 140" y="133" text-anchor="middle">
-                {{ elockTrendRange === '24H' ? `${(i - 1) * 6}:00` : elockTrendRange === '7D' ? `${Math.round((i - 1) *
-                  7 /
-                  4)}d` : `${Math.round((i - 1) * 30 / 4)}d` }}
-              </text>
-            </svg>
+            <div v-if="elockTrend.length" class="el-trend-scroll">
+              <svg :viewBox="`0 0 ${elockTrendWidth} 150`" :style="{ width: `${elockTrendWidth}px`, minWidth: '100%', height: '150px' }" role="img">
+                <text x="0" y="34">Locked</text>
+                <text x="0" y="84">Unlocked</text>
+                <line v-for="y in [30, 80, 110]" :key="y" x1="65" :x2="elockTrendWidth - 15" :y1="y" :y2="y" stroke="#e5e7eb" />
+                <g v-for="(seg, i) in elockTrend" :key="i">
+                  <line :x1="seg.x1" :x2="seg.x2" :y1="seg.y" :y2="seg.y" :stroke="seg.locked ? '#009c68' : '#df1830'"
+                    stroke-width="2.5" />
+                  <line v-if="seg.nextY !== null" :x1="seg.x2" :x2="seg.x2" :y1="seg.y" :y2="seg.nextY"
+                    stroke="#bac1cb" />
+                  <circle
+                    :cx="seg.x1"
+                    :cy="seg.y"
+                    :r="elockActivePoint === i ? 6 : 4"
+                    :fill="elockActivePoint === i ? (seg.locked ? '#009c68' : '#df1830') : 'white'"
+                    :stroke="seg.locked ? '#009c68' : '#df1830'"
+                    stroke-width="2"
+                    style="cursor: pointer;"
+                    @click="elockActivePoint = elockActivePoint === i ? null : i"
+                    @mouseenter="elockActivePoint = i"
+                    @mouseleave="elockActivePoint = null"
+                  />
+                  <text v-if="seg.label" :x="seg.x1" y="133" text-anchor="middle" font-size="10" fill="#64748b">{{ seg.label }}</text>
+                </g>
+                <g v-if="elockActivePoint !== null && elockTrend[elockActivePoint]" style="pointer-events: none;">
+                  <rect
+                    :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85))"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 40 : 28"
+                    width="180"
+                    height="36"
+                    rx="6"
+                    fill="#0f172a"
+                    opacity="0.94"
+                  />
+                  <text
+                    :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85)) + 90"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 55 : 43"
+                    text-anchor="middle"
+                    font-size="10.5"
+                    font-weight="700"
+                    fill="#ffffff"
+                  >{{ elockTrend[elockActivePoint].event }}</text>
+                  <text
+                    :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85)) + 90"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 69 : 57"
+                    text-anchor="middle"
+                    font-size="9.5"
+                    fill="#cbd5e1"
+                  >{{ elockTrend[elockActivePoint].time }}</text>
+                </g>
+              </svg>
+            </div>
             <p v-else class="text-xs text-slate-400 py-4 text-center">No trend data</p>
           </section>
 
@@ -2199,17 +2234,33 @@ const elockInsights = computed(() => {
     unseal: evs.filter((e) => e.sealed === false).length,
   };
 });
+const elockActivePoint = ref(null);
+const elockTrendWidth = computed(() => Math.max(640, 80 + elockEvents.value.slice(0, 30).length * 52));
 const elockTrend = computed(() => {
-  const evs = elockEvents.value.slice(0, 12).slice().reverse();
+  const evs = elockEvents.value.slice(0, 30).slice().reverse();
   if (!evs.length) {
-    return elockInfo.value.hasData ? [{ x1: 65, x2: 625, y: elockInfo.value.locked ? 30 : 80, locked: elockInfo.value.locked, nextY: null }] : [];
+    return elockInfo.value.hasData
+      ? [{ x1: 65, x2: 625, y: elockInfo.value.locked ? 30 : 80, locked: elockInfo.value.locked, nextY: null, event: elockInfo.value.locked ? 'Locked' : 'Unlocked', time: elockInfo.value.lastActivity || '', label: '' }]
+      : [];
   }
+  const step = (elockTrendWidth.value - 80) / Math.max(1, evs.length);
   return evs.map((ev, i) => {
-    const x1 = 65 + (560 * i) / Math.max(1, evs.length);
-    const x2 = i + 1 < evs.length ? 65 + (560 * (i + 1)) / Math.max(1, evs.length) : 625;
+    const x1 = 65 + step * i;
+    const x2 = i + 1 < evs.length ? 65 + step * (i + 1) : elockTrendWidth.value - 15;
     const y = ev.closed ? 30 : 80;
     const nextY = i + 1 < evs.length ? (evs[i + 1].closed ? 30 : 80) : null;
-    return { x1, x2, y, locked: ev.closed, nextY };
+    const timeStr = String(ev.time || '');
+    const shortTime = timeStr.length >= 16 ? timeStr.slice(11, 16) : timeStr;
+    return {
+      x1,
+      x2,
+      y,
+      locked: ev.closed,
+      nextY,
+      event: ev.event || (ev.closed ? 'Shackle Closed' : 'Shackle Opened'),
+      time: timeStr,
+      label: i % 2 === 0 ? shortTime : '',
+    };
   });
 });
 const dashcamConnected = computed(() => !!overview.value.vehicle?.online && (overview.value.vehicle?.tags || []).includes('AI Dashcam'));
@@ -5394,6 +5445,12 @@ onUnmounted(() => {
   max-height: 80vh;
   overflow: auto;
 }
+.el-trend-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+}
+
 @media (max-width: 1000px) {
   .tp-grid { grid-template-columns: 1fr; }
   .tp-metrics { grid-template-columns: repeat(2, 1fr); }
