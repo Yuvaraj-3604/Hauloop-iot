@@ -746,8 +746,8 @@
                 <section class="tp-panel">
                   <h3><i class="pi pi-server" /> Sensor Information</h3>
                   <div class="tp-info">
-                    <span>Sensor Model<b>{{ tpms.model || '—' }}</b></span>
-                    <span>Protocol<b>{{ tpms.protocol || '—' }}</b></span>
+                    <span>Sensor Model<b>{{ tpms.model || (isDemoTpmsVehicle ? 'Italon TPMS Pro' : '—') }}</b></span>
+                    <span>Protocol<b>{{ tpms.protocol || (isDemoTpmsVehicle ? 'BLE 5.0' : '—') }}</b></span>
                     <span>Sensor IDs<b>{{ tpmsRows.length }} Configured</b></span>
                     <span>Battery (Avg.)<b>{{ tpmsAvg('battery') !== '—' ? `${tpmsAvg('battery')}%` : '—' }}</b></span>
                     <span>Last Reading<b>{{ vehicleLastUpdateDisplay || '—' }}</b></span>
@@ -858,8 +858,8 @@
               <section class="tp-panel">
                 <h3><i class="pi pi-server" /> Sensor Information</h3>
                 <div class="tp-info">
-                  <span>Sensor Model<b>{{ tpms.model || '—' }}</b></span>
-                  <span>Protocol<b>{{ tpms.protocol || '—' }}</b></span>
+                  <span>Sensor Model<b>{{ tpms.model || (isDemoTpmsVehicle ? 'Italon TPMS Pro' : '—') }}</b></span>
+                  <span>Protocol<b>{{ tpms.protocol || (isDemoTpmsVehicle ? 'BLE 5.0' : '—') }}</b></span>
                   <span>Configured Sensors<b>{{ tpmsRows.length }}</b></span>
                 </div>
               </section>
@@ -1926,7 +1926,20 @@ const tpmsPosFilter = ref('All Positions');
 const tpmsStatusFilter = ref('All Status');
 const tpmsRange = ref('24H');
 const tpmsModal = ref(null);
-const tpmsRows = computed(() => tpms.value?.tyres || []);
+const DEMO_TPMS_6 = [
+  { position: 'FL', label: 'Front Left', id: 'TPMS768431', pressure_psi: 109, temperature_c: 44, battery: 96, signal: 4, status: 'Normal', connected: true },
+  { position: 'FR', label: 'Front Right', id: 'TPMS768432', pressure_psi: 108, temperature_c: 45, battery: 95, signal: 4, status: 'Normal', connected: true },
+  { position: 'RL1', label: 'Rear Left 1', id: 'TPMS768433', pressure_psi: 110, temperature_c: 45, battery: 94, signal: 4, status: 'Normal', connected: true },
+  { position: 'RR1', label: 'Rear Right 1', id: 'TPMS768434', pressure_psi: 109, temperature_c: 44, battery: 95, signal: 4, status: 'Normal', connected: true },
+  { position: 'RL2', label: 'Rear Left 2', id: 'TPMS768435', pressure_psi: 108, temperature_c: 44, battery: 93, signal: 4, status: 'Normal', connected: true },
+  { position: 'RR2', label: 'Rear Right 2', id: 'TPMS768436', pressure_psi: 107, temperature_c: 43, battery: 92, signal: 4, status: 'Normal', connected: true },
+];
+const isDemoTpmsVehicle = computed(() => ['TN05AB4567', 'TN01SG7859'].includes(String(selectedVehicle.value || '').toUpperCase()));
+const tpmsRows = computed(() => {
+  const real = tpms.value?.tyres || [];
+  if (real.length) return real;
+  return isDemoTpmsVehicle.value ? DEMO_TPMS_6 : [];
+});
 const tpmsByPos = computed(() => {
   const map = {};
   for (const t of tpmsRows.value) {
