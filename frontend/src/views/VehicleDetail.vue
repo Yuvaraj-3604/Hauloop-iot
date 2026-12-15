@@ -1093,13 +1093,14 @@ const elockInfo = computed(() => {
   const cur = companyVehicles.value.find((v) => v.vehicle_number === selectedVehicle.value);
   const el = cur?._elock || {};
   const hasElockTag = (overview.value.vehicle?.tags || []).includes('E-Lock') || (cur?.tags || []).includes('E-Lock');
-  const shackle = el.shackleClosed ?? el.shackle_close;
-  const sealVal = el.sealed ?? el.seal;
+  const latestEv = elockEvents.value[0];
+  const shackle = el.shackleClosed ?? el.shackle_close ?? (latestEv ? (latestEv.closed ? 1 : 0) : undefined);
+  const sealVal = el.sealed ?? el.seal ?? (latestEv?.sealed !== null && latestEv?.sealed !== undefined ? latestEv.sealed : undefined);
   const batt = el.battery_level ?? el.battery;
   if (!hasElockTag && !el.lock_id && shackle === undefined && batt === undefined) {
     return { hasData: false };
   }
-  const rawLoc = el.address || resolvedAddress.value || elockEvents.value[0]?.location || (overview.value.location?.area && overview.value.location.area !== '—' ? overview.value.location.area : '—');
+  const rawLoc = el.address || latestEv?.location || resolvedAddress.value || (overview.value.location?.area && overview.value.location.area !== '—' ? overview.value.location.area : '—');
   return {
     hasData: true,
     locked: shackle !== 0,
