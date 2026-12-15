@@ -895,116 +895,164 @@
         </div>
 
         <!-- ==================== TAB 3: TRAVEL HISTORY (Image 2) ==================== -->
-        <div v-else-if="activeTab === 'travel'" class="vd-travel-wrap">
-          <div class="vd-filter-bar">
-            <div class="vd-fgroup">
-              <label>Date &amp; Time Range</label>
-              <input v-model="travelDateRange" class="vd-finput" @keyup.enter="travelPage = 1; loadTravel()" />
-            </div>
-            <div class="vd-fgroup">
-              <label>Interval</label>
-              <select v-model="travelInterval" class="vd-finput" @change="travelPage = 1; loadTravel()">
-                <option :value="1">1 Minute</option>
-                <option :value="5">5 Minutes</option>
-                <option :value="10">10 Minutes</option>
-                <option :value="15">15 Minutes</option>
-              </select>
-            </div>
-            <div class="vd-fgroup">
-              <label>Route</label>
-              <select v-model="travelRoute" class="vd-finput" @change="travelPage = 1; loadTravel()">
-                <option value="all">All Movements</option>
-                <option value="moving">Moving Only</option>
-                <option v-for="(t, idx) in (travel.trips || [])" :key="t.trip_id" :value="t.trip_id">Trip {{
-                  (travel.trips
-                    || []).length - idx }} - {{ t.status === 'In Progress' || t.status === 'Live' ? 'Current' :
-                    'Completed' }}
-                  ({{ t.from_area }} → {{ t.to_area }})</option>
-              </select>
-            </div>
-            <button class="vd-btn-red" @click="travelPage = 1; loadTravel()"><i class="pi pi-search" /> Search</button>
-            <div class="ml-auto flex items-center gap-2">
-              <button class="vd-btn-out" @click="playRouteFromTravel"><i class="pi pi-play" /> Play Route</button>
-              <button class="vd-btn-out" @click="openTravelMapView"><i class="pi pi-map" /> Map View</button>
-              <button class="vd-btn-out" @click="exportTravelCsv"><i class="pi pi-download" /> Export CSV</button>
-            </div>
-          </div>
-
-          <div class="vd-card">
-            <div class="vd-card-head-row mb-3">
-              <div class="vd-card-head">
-                <i class="pi pi-chart-bar text-red-600" /> GPS Track — {{ travelInterval }} Minute Interval
-                <span class="text-xs font-normal text-slate-500 ml-1">({{ travel.total }} Records)</span>
+        <section v-else-if="activeTab === 'travel'" class="th">
+          <form class="th-card th-filters" @submit.prevent="travelPage = 1; loadTravel()">
+            <label>
+              <span>Date &amp; Time Range</span>
+              <div class="th-dates">
+                <i class="pi pi-calendar text-slate-500" />
+                <input v-model="thFrom" type="date" aria-label="Start date" />
+                <input v-model="thTo" type="date" aria-label="End date" />
               </div>
-              <div class="flex items-center gap-2">
-                <div class="vd-tbl-search">
-                  <i class="pi pi-search" />
-                  <input v-model="travelSearch" placeholder="Search in records..." @input="loadTravel" />
+            </label>
+            <label>
+              Trip Type
+              <select v-model="thType">
+                <option value="All Trips">All Trips</option>
+                <option value="Completed">Completed</option>
+                <option value="Ongoing">Ongoing</option>
+              </select>
+            </label>
+            <label>
+              Route
+              <select v-model="travelRoute">
+                <option value="all">All Routes</option>
+                <option v-for="(t, idx) in (travel.trips || [])" :key="t.trip_id" :value="t.trip_id">
+                  Trip {{ (travel.trips || []).length - idx }} ({{ t.from_area }} → {{ t.to_area }})
+                </option>
+              </select>
+            </label>
+            <button type="submit" class="th-red"><i class="pi pi-search" /> Search</button>
+            <div class="th-spacer" />
+            <button type="button" :disabled="!thTrips.length" @click="toggleThPlayAll">
+              <i :class="['pi', thPlaying ? 'pi-pause' : 'pi-play']" /> {{ thPlaying ? 'Pause' : 'Play All Trips' }}
+            </button>
+            <button type="button" @click="exportTravelCsv"><i class="pi pi-download" /> Export CSV</button>
+          </form>
+
+          <div class="th-grid">
+            <article class="th-card th-list">
+              <h3><i class="pi pi-chart-bar" /> Travel History ({{ thTrips.length }} Trips)</h3>
+              <div class="th-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Trip Start<br />Trip End</th>
+                      <th>From → To</th>
+                      <th>Distance</th>
+                      <th>Duration</th>
+                      <th>Avg. Speed</th>
+                      <th>Max. Speed</th>
+                      <th>Fuel Used</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      v-for="(t, idx) in thPagedTrips"
+                      :key="t.trip_id || idx"
+                      :class="{ 'th-selected': thSelected && thSelected.trip_id === t.trip_id }"
+                      @click="chooseThTrip(t)"
+                    >
+                      <td><button type="button" class="th-rowbutton" @click.stop="chooseThTrip(t)">{{ idx + 1 + (thPage - 1) * 5 }}</button></td>
+                      <td>
+                        <b>{{ t.start_time || t.started_at || '—' }}</b>
+                        <small>{{ t.end_time || t.ended_at || 'Ongoing' }}</small>
+                      </td>
+                      <td>
+                        <b>{{ t.from_area || '—' }}</b>
+                        <small>→ {{ t.to_area || '—' }}</small>
+                      </td>
+                      <td>{{ t.distance_km != null ? `${Number(t.distance_km).toFixed(1)} km` : '—' }}</td>
+                      <td>{{ t.duration || '—' }}</td>
+                      <td>{{ t.avg_speed_kmh != null ? `${Number(t.avg_speed_kmh).toFixed(1)} km/h` : '—' }}</td>
+                      <td>{{ t.max_speed_kmh != null ? `${t.max_speed_kmh} km/h` : '—' }}</td>
+                      <td>{{ t.fuel_used_l != null ? `${Number(t.fuel_used_l).toFixed(1)} L` : '—' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p v-if="!thTrips.length" class="text-xs text-slate-400 text-center py-6">No trips found.</p>
+              </div>
+              <footer>
+                <small>Showing {{ thTrips.length ? (thPage - 1) * 5 + 1 : 0 }} – {{ Math.min(thPage * 5, thTrips.length) }} of {{ thTrips.length }} trips</small>
+                <nav>
+                  <button type="button" :disabled="thPage <= 1" @click="thPage--">«</button>
+                  <button
+                    v-for="p in thTotalPages"
+                    :key="p"
+                    type="button"
+                    :class="{ 'th-red': p === thPage }"
+                    @click="thPage = p"
+                  >{{ p }}</button>
+                  <button type="button" :disabled="thPage >= thTotalPages" @click="thPage++">»</button>
+                </nav>
+              </footer>
+            </article>
+
+            <article :class="['th-card', { 'th-expanded': thExpanded }]">
+              <h3><i class="pi pi-directions" /> Trip Route {{ thSelected ? `– Trip #${thSelectedIndex}` : '' }}</h3>
+              <template v-if="thSelected">
+                <div class="th-map">
+                  <svg viewBox="0 0 600 200" role="img" aria-label="Trip route">
+                    <rect width="600" height="200" fill="#ddf4e4" />
+                    <g stroke="#f9faf3" stroke-width="8">
+                      <path d="M0 40L600 160M80 200L400 0M0 150L600 30M210 0L500 200" />
+                    </g>
+                    <g :transform="`translate(300 100) scale(${thZoom}) translate(-300 -100)`">
+                      <polyline points="80,155 185,128 295,102 415,72 520,45" fill="none" stroke="#1764da" stroke-width="5" stroke-linejoin="round" />
+                      <circle cx="80" cy="155" r="8" fill="#159447" />
+                      <text x="92" y="167">{{ thSelected.from_area || 'Start' }}</text>
+                      <circle cx="520" cy="45" r="8" fill="#e50914" />
+                      <text x="430" y="34">{{ thSelected.to_area || 'End' }}</text>
+                      <circle :cx="80 + (440 * thProgress) / 100" :cy="155 - (110 * thProgress) / 100" r="6" fill="#10213b" stroke="white" stroke-width="2" />
+                    </g>
+                  </svg>
+                  <div class="th-mapcontrols">
+                    <button type="button" aria-label="Expand map" @click="thExpanded = !thExpanded"><i class="pi pi-window-maximize" /></button>
+                    <button type="button" aria-label="Zoom in" @click="thZoom = Math.min(2, thZoom + 0.2)"><i class="pi pi-plus" /></button>
+                    <button type="button" aria-label="Zoom out" @click="thZoom = Math.max(1, thZoom - 0.2)"><i class="pi pi-minus" /></button>
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="vd-gps-table">
-                <thead>
-                  <tr>
-                    <th rowspan="2">#</th>
-                    <th rowspan="2">Date &amp; Time</th>
-                    <th colspan="3" class="grp-loc"><i class="pi pi-map-marker" /> Location</th>
-                    <th colspan="3" class="grp-fuel"><i class="pi pi-filter" /> Fuel</th>
-                    <th colspan="4" class="grp-info"><i class="pi pi-info-circle" /> Info</th>
-                  </tr>
-                  <tr>
-                    <th class="sub-loc">Area / Address</th>
-                    <th class="sub-loc">Latitude</th>
-                    <th class="sub-loc">Longitude</th>
-                    <th class="sub-fuel">Total (L)</th>
-                    <th class="sub-fuel">Burn (L)</th>
-                    <th class="sub-fuel">Balance (L)</th>
-                    <th class="sub-info">Speed (km/h)</th>
-                    <th class="sub-info">Heading (°)</th>
-                    <th class="sub-info">Ignition</th>
-                    <th class="sub-info">Battery (V)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="r in (travel.records || [])" :key="r.index">
-                    <td>{{ r.index }}</td>
-                    <td class="font-mono text-xs">{{ r.ts }}</td>
-                    <td>{{ r.area }}</td>
-                    <td class="font-mono text-xs">{{ r.latitude }}</td>
-                    <td class="font-mono text-xs">{{ r.longitude }}</td>
-                    <td>{{ r.fuel_total_l }}</td>
-                    <td>{{ r.fuel_burn_l }}</td>
-                    <td>{{ r.fuel_balance_l }}</td>
-                    <td class="font-semibold">{{ r.speed_kmh }}</td>
-                    <td>{{ r.heading }}</td>
-                    <td>
-                      <span class="vd-ign-pill" :class="r.ignition ? 'on' : 'off'">
-                        <i class="pi pi-power-off text-[10px]" /> {{ r.ignition ? 'ON' : 'OFF' }}
-                      </span>
-                    </td>
-                    <td>{{ r.battery_v }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="vd-pager">
-              <span class="text-xs text-slate-500">
-                Showing {{ (travelPage - 1) * 10 + 1 }} – {{ Math.min(travelPage * 10, travel.total || 0) }} of {{
-                  travel.total || 0 }} records
-              </span>
-              <div class="flex items-center gap-1">
-                <button class="vd-pg-btn" :disabled="travelPage <= 1" @click="travelPage--; loadTravel()">‹</button>
-                <button v-for="p in totalPages" :key="p" class="vd-pg-btn" :class="{ active: p === travelPage }"
-                  @click="travelPage = p; loadTravel()">{{ p }}</button>
-                <button class="vd-pg-btn" :disabled="travelPage >= totalPages"
-                  @click="travelPage++; loadTravel()">›</button>
-              </div>
-            </div>
+                <div class="th-play">
+                  <button type="button" @click="startThPlaySelected"><i class="pi pi-play" /> Play selected trip</button>
+                  <progress max="100" :value="thProgress" />
+                  <span>{{ thProgress }}%</span>
+                </div>
+                <div class="th-bottom">
+                  <section>
+                    <h3>Trip Details</h3>
+                    <div class="th-detail"><span>Trip</span><b>Trip #{{ thSelectedIndex }}</b></div>
+                    <div class="th-detail"><span>From</span><b>{{ thSelected.from_area || '—' }}</b></div>
+                    <div class="th-detail"><span>To</span><b>{{ thSelected.to_area || '—' }}</b></div>
+                    <div class="th-detail"><span>Start Time</span><b>{{ thSelected.start_time || thSelected.started_at || '—' }}</b></div>
+                    <div class="th-detail"><span>End Time</span><b>{{ thSelected.end_time || thSelected.ended_at || 'Ongoing' }}</b></div>
+                    <div class="th-detail"><span>Distance</span><b>{{ thSelected.distance_km != null ? `${Number(thSelected.distance_km).toFixed(1)} km` : '—' }}</b></div>
+                    <div class="th-detail"><span>Duration</span><b>{{ thSelected.duration || '—' }}</b></div>
+                    <div class="th-detail"><span>Avg. Speed</span><b>{{ thSelected.avg_speed_kmh != null ? `${Number(thSelected.avg_speed_kmh).toFixed(1)} km/h` : '—' }}</b></div>
+                    <div class="th-detail"><span>Max. Speed</span><b>{{ thSelected.max_speed_kmh != null ? `${thSelected.max_speed_kmh} km/h` : '—' }}</b></div>
+                    <div class="th-detail"><span>Fuel Used</span><b>{{ thSelected.fuel_used_l != null ? `${Number(thSelected.fuel_used_l).toFixed(1)} L` : '—' }}</b></div>
+                  </section>
+                  <section>
+                    <h3>Trip Timeline</h3>
+                    <ol class="th-timeline">
+                      <li style="--dot: #16a34a">
+                        <small>{{ thSelected.start_time || thSelected.started_at || '—' }}</small>
+                        <b>Trip Started</b>
+                        <small>{{ thSelected.from_area || '—' }}</small>
+                      </li>
+                      <li style="--dot: #e50914">
+                        <small>{{ thSelected.end_time || thSelected.ended_at || 'Ongoing' }}</small>
+                        <b>{{ thSelected.status === 'In Progress' || thSelected.status === 'Live' ? 'In Progress' : 'Trip Ended' }}</b>
+                        <small>{{ thSelected.to_area || '—' }}</small>
+                      </li>
+                    </ol>
+                  </section>
+                </div>
+              </template>
+              <p v-else class="text-xs text-slate-400 text-center py-6">Select a trip to view the route.</p>
+            </article>
           </div>
-        </div>
+        </section>
 
         <!-- ==================== TAB 4: TRIP & TRACKING (Image 4) ==================== -->
         <div v-else-if="activeTab === 'trip'" class="vd-trip-grid">
@@ -2133,6 +2181,62 @@ const travelInterval = ref(1);
 const travelRoute = ref('all');
 const travelSearch = ref('');
 const travelPage = ref(1);
+const thFrom = ref('');
+const thTo = ref('');
+const thType = ref('All Trips');
+const thPage = ref(1);
+const thSelectedId = ref(null);
+const thPlaying = ref(false);
+const thProgress = ref(0);
+const thZoom = ref(1);
+const thExpanded = ref(false);
+let thTimer = null;
+const thTrips = computed(() => {
+  const list = travel.value?.trips || [];
+  return list.filter((t) => {
+    if (thType.value === 'Completed' && (t.status === 'In Progress' || t.status === 'Live')) return false;
+    if (thType.value === 'Ongoing' && t.status !== 'In Progress' && t.status !== 'Live') return false;
+    if (travelRoute.value !== 'all' && travelRoute.value !== 'moving' && t.trip_id !== travelRoute.value) return false;
+    return true;
+  });
+});
+const thTotalPages = computed(() => Math.max(1, Math.ceil(thTrips.value.length / 5)));
+const thPagedTrips = computed(() => thTrips.value.slice((thPage.value - 1) * 5, thPage.value * 5));
+const thSelected = computed(() => thTrips.value.find((t) => t.trip_id === thSelectedId.value) || thTrips.value[0] || null);
+const thSelectedIndex = computed(() => {
+  if (!thSelected.value) return 1;
+  const idx = thTrips.value.findIndex((t) => t.trip_id === thSelected.value.trip_id);
+  return idx >= 0 ? idx + 1 : 1;
+});
+function chooseThTrip(t) {
+  thSelectedId.value = t.trip_id;
+  thPlaying.value = false;
+  thProgress.value = 0;
+  thZoom.value = 1;
+  if (thTimer) clearInterval(thTimer);
+}
+function startThPlaySelected() {
+  if (!thSelected.value) return;
+  thPlaying.value = true;
+  thProgress.value = 0;
+  if (thTimer) clearInterval(thTimer);
+  thTimer = setInterval(() => {
+    thProgress.value = Math.min(100, thProgress.value + 4);
+    if (thProgress.value >= 100) {
+      thPlaying.value = false;
+      clearInterval(thTimer);
+    }
+  }, 120);
+}
+function toggleThPlayAll() {
+  if (thPlaying.value) {
+    thPlaying.value = false;
+    if (thTimer) clearInterval(thTimer);
+  } else {
+    if (thTrips.value.length) thSelectedId.value = thTrips.value[0].trip_id;
+    startThPlaySelected();
+  }
+}
 
 const tpmsColors = ['#2563eb', '#16a34a', '#9333ea', '#f59e0b'];
 const resolvedAddress = ref('');
@@ -5680,4 +5784,46 @@ onUnmounted(() => {
 @media (max-width: 650px) {
   .hal-layout, .hal-detailgrid { grid-template-columns: 1fr; }
 }
+
+.th { font-size: 13px; color: #111827; display: grid; gap: 12px; }
+.th-card { background: #fff; border: 1px solid #e9edf4; border-radius: 14px; padding: 14px; box-shadow: 0 2px 8px #14233f08; min-width: 0; }
+.th h3 { font-size: 14px; margin: 0 0 10px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.th h3 i { color: #e50914; }
+.th small { display: block; color: #657187; font-size: 11px; }
+.th-filters, .th footer, .th nav, .th-play { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.th button, .th select, .th input { font: inherit; border: 1px solid #e1e5ed; border-radius: 7px; background: #fff; color: inherit; padding: 8px; min-width: 0; }
+.th button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; }
+.th button:disabled { opacity: 0.45; cursor: not-allowed; }
+.th .th-red { background: #e50914; color: #fff; border-color: #e50914; }
+.th-filters { align-items: flex-end; }
+.th-filters label { display: grid; gap: 5px; font-size: 11px; font-weight: 600; }
+.th-dates { display: flex; align-items: center; gap: 4px; }
+.th-dates input { width: 123px; }
+.th-spacer { flex: 1; }
+.th-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+.th-list { display: flex; flex-direction: column; }
+.th-scroll { overflow: auto; flex: 1; }
+.th table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 650px; font-size: 11px; text-align: left; }
+.th th { background: #f4f7fc; padding: 10px 8px; }
+.th td { padding: 12px 8px; border-bottom: 1px solid #edf0f5; white-space: nowrap; }
+.th tbody tr { cursor: pointer; }
+.th tbody tr:hover, .th .th-selected { background: #fff3f3; }
+.th .th-rowbutton { border: 0; background: none; padding: 3px; }
+.th footer { justify-content: space-between; margin-top: 16px; }
+.th nav { gap: 4px; }
+.th-map { position: relative; overflow: hidden; border-radius: 9px; background: #ddf4e4; }
+.th-map svg { display: block; width: 100%; height: auto; }
+.th-map text { font-size: 13px; font-weight: bold; fill: #152039; }
+.th-mapcontrols { position: absolute; right: 8px; top: 8px; display: grid; gap: 5px; }
+.th-play { margin: 10px 0; }
+.th progress { flex: 1; accent-color: #1764da; }
+.th-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.th-detail { display: grid; grid-template-columns: 85px 1fr; gap: 6px; padding: 5px 0; font-size: 11px; }
+.th-detail span { color: #556176; }
+.th-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; }
+.th-timeline li { position: relative; border-left: 1px solid #c5cedb; padding: 0 0 22px 15px; display: grid; gap: 4px; }
+.th-timeline li:before { content: ''; position: absolute; left: -6px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--dot); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--dot); }
+.th-timeline li:last-child { border-color: transparent; }
+.th-expanded { position: fixed; inset: 6vh 8vw; z-index: 1000; overflow: auto; box-shadow: 0 0 0 100vmax #14233f66; }
+@media (max-width: 1150px) { .th-grid { grid-template-columns: 1fr; } }
 </style>
