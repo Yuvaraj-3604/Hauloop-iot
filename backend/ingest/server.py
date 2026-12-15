@@ -300,8 +300,7 @@ async def handle_jt808(reader, writer):
                             break
                         idx += 2 + elen
                     prev = (state.latest.get(vehicle, {}).get("elock") or {})
-                    status_flags = int.from_bytes(body[4:8], "big") if len(body) >= 8 else 0
-                    shackle_close = 0 if (status_flags & 0x20) else 1
+                    shackle_close = prev.get("shackle_close", 1)
                     addr = state.reverse_geocode_live(loc["latitude"], loc["longitude"])
                     el_status = {
                         "battery_level": batt_pct if batt_pct is not None else prev.get("battery_level", 66),
