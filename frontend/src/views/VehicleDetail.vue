@@ -1315,7 +1315,7 @@
               </div>
               <div class="can-adapter">
                 <div class="can-device">
-                  <div class="can-device-box">ZETX</div>
+                  <img src="/ui-assets/can-adapter.jpg" alt="ZETX CAN Adapter" class="can-device-img" />
                   <div>
                     <span :class="['can-pill', canOnline ? 'can-pill-on' : 'can-pill-off']">
                       <span class="can-dot" />
@@ -4619,6 +4619,14 @@ onUnmounted(() => {
   font-size: 12px;
   letter-spacing: 1px;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
+}
+
+.can-device-img {
+  width: 78px;
+  height: 58px;
+  object-fit: contain;
+  border-radius: 10px;
   flex-shrink: 0;
 }
 
