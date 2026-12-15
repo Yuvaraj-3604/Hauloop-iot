@@ -1373,7 +1373,8 @@
               <div :class="['dc-feeds', { dual: dcChannelMode === 'Both' }]">
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH1 (Road)'" class="dc-feed">
                   <div class="dc-screen">
-                    <iframe v-if="camStream1 && dashcamConnected" :src="camStream1" class="dc-iframe-ch1" allow="autoplay; fullscreen" />
+                    <iframe v-if="camStream1 && dashcamConnected" :src="camStream1" class="dc-iframe-ch1"
+                      allow="autoplay; fullscreen" />
                     <template v-else>
                       <img src="/ui-assets/dashcam/road.webp" alt="CH1 Road Front" />
                       <span class="dc-channel">CH1 – Road (Front)</span>
@@ -1394,7 +1395,8 @@
 
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH2 (Driver)'" class="dc-feed">
                   <div class="dc-screen">
-                    <iframe v-if="camStream2 && dashcamConnected" :src="camStream2" class="dc-iframe-ch2" allow="autoplay; fullscreen" />
+                    <iframe v-if="camStream2 && dashcamConnected" :src="camStream2" class="dc-iframe-ch2"
+                      allow="autoplay; fullscreen" />
                     <template v-else>
                       <img src="/ui-assets/dashcam/driver.webp" alt="CH2 Driver Inward" />
                       <span class="dc-channel">CH2 – Driver (Inward)</span>
@@ -1514,7 +1516,7 @@
                   </div>
                   <div>
                     <dt>Last Heartbeat</dt>
-                    <dd>{{ vehicleLastUpdateDisplay || '—' }}</dd>
+                    <dd>{{ formatAlertTime(overview.dashcam?.last_heartbeat || overview.vehicle?.last_updated) || '—' }}</dd>
                   </div>
                 </dl>
                 <img src="/ui-assets/dashcam/device.webp" alt="JC261 Dashcam" />
@@ -1529,8 +1531,16 @@
               </header>
               <div class="dc-toolbar">
                 <button v-for="c in ['All', 'Event', 'Manual', 'Scheduled']" :key="c" type="button"
-                  :class="{ active: dcRecCategory === c }" @click="dcRecCategory = c">{{ c }} ({{ c === 'All' ?
-                    dashcamRecordings.length : 0 }})</button>
+                  :class="{ active: dcRecCategory === c }" @click="dcRecCategory = c; dcShowAllRec = false">{{ c }} ({{ dcRecCounts[c] }})</button>
+              </div>
+              <div v-if="activeRecordingUrl" class="mt-2 rounded-lg overflow-hidden bg-black relative">
+                <button
+                  type="button"
+                  class="absolute top-2 right-2 z-10 bg-slate-900/80 hover:bg-red-600 text-white border-0 rounded-md px-2 py-1 text-[11px] font-semibold cursor-pointer flex items-center gap-1"
+                  @click="activeRecordingUrl = ''">
+                  <i class="pi pi-times text-[10px]" /> Close
+                </button>
+                <video :src="activeRecordingUrl" controls autoplay class="w-full max-h-[200px]" />
               </div>
               <div class="dc-tablewrap">
                 <table>
@@ -1544,11 +1554,11 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(rec, i) in (dcShowAllRec ? dashcamRecordings : dashcamRecordings.slice(0, 3))" :key="i">
-                      <td>{{ rec.startedAt || rec.created_at || '—' }}</td>
+                    <tr v-for="(rec, i) in (dcShowAllRec ? dcFilteredRecordings : dcFilteredRecordings.slice(0, 3))" :key="i">
+                      <td>{{ formatAlertTime(rec.startedAt || rec.created_at || rec.ts) || '—' }}</td>
                       <td>{{ rec.channel || rec.ch || 'CH1' }}</td>
                       <td>{{ rec.duration != null ? `${rec.duration}s` : '—' }}</td>
-                      <td>{{ rec.event || 'Recording' }}</td>
+                      <td>{{ rec.event || rec.type || 'Recording' }}</td>
                       <td>
                         <div class="dc-actions">
                           <button v-if="recordingUrl(rec)" type="button" aria-label="Play"
@@ -2623,6 +2633,24 @@ const dcInsightCounts = computed(() => {
     seatbelt: count('seatbelt'),
     overspeeding: count('speed'),
   };
+});
+function dcRecCat(rec) {
+  const t = `${rec.type || ''} ${rec.event || ''} ${rec.trigger || ''}`.toLowerCase();
+  if (t.includes('manual')) return 'Manual';
+  if (t.includes('sched')) return 'Scheduled';
+  if (t.includes('event') || t.includes('fatigue') || t.includes('distract') || t.includes('seatbelt') || t.includes('speed')) return 'Event';
+  return 'Manual';
+}
+const dcRecCounts = computed(() => {
+  const list = dashcamRecordings.value || [];
+  const counts = { All: list.length, Event: 0, Manual: 0, Scheduled: 0 };
+  for (const r of list) counts[dcRecCat(r)]++;
+  return counts;
+});
+const dcFilteredRecordings = computed(() => {
+  const list = dashcamRecordings.value || [];
+  if (dcRecCategory.value === 'All') return list;
+  return list.filter((r) => dcRecCat(r) === dcRecCategory.value);
 });
 function dcSnapshot(ch) {
   const a = document.createElement('a');
@@ -6324,59 +6352,360 @@ onUnmounted(() => {
   gap: 12px;
 }
 
-.dc-root { font-size: 13px; color: #111827; display: grid; gap: 12px; }
-.dc-top, .dc-bottom { display: grid; gap: 12px; grid-template-columns: 1.46fr 1fr; align-items: stretch; }
-.dc-bottom { grid-template-columns: 0.72fr 1fr; }
-.dc-stack { display: grid; gap: 12px; }
-.dc-card { background: #fff; border: 1px solid #e6e9f1; border-radius: 14px; padding: 14px; min-width: 0; box-shadow: 0 2px 5px #19274508; }
-.dc-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-.dc-card h3 { font-size: 14px; font-weight: 800; margin: 0; }
-.dc-root button { cursor: pointer; background: #fff; color: #101827; border: 1px solid #e2e5ed; border-radius: 8px; padding: 7px 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.dc-root .active { background: #e50914; color: #fff; border-color: #e50914; }
-.dc-root .link { border: 0; color: #1559c5; font-weight: 700; }
-.dc-green, .dc-gray { display: inline-block; font-size: 11px; border-radius: 20px; padding: 4px 9px; margin-left: 6px; background: #d9f9e5; color: #07843a; }
-.dc-gray { background: #edf0f5; color: #64748b; }
-.dc-red { color: #e50914; }
-.dc-feeds { display: grid; grid-template-columns: 1fr; gap: 8px; }
-.dc-feeds.dual { grid-template-columns: 1fr 1fr; }
-.dc-feed { border-radius: 10px; overflow: hidden; background: #15181d; min-width: 0; }
-.dc-screen { position: relative; aspect-ratio: 16 / 9; background: #20252e; overflow: hidden; }
-.dc-iframe-ch1, .dc-iframe-ch2 { position: absolute; left: 0; width: 100%; height: 200%; border: 0; background: #000; }
-.dc-iframe-ch1 { top: 0; }
-.dc-iframe-ch2 { top: -100%; }
-.dc-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.dc-channel { position: absolute; left: 9px; top: 9px; background: #101820c9; color: #fff; padding: 5px 8px; border-radius: 6px; font-weight: 700; font-size: 11px; }
-.dc-controls { display: flex; align-items: center; gap: 7px; padding: 6px 8px; color: #fff; }
-.dc-controls span { flex: 1; font-size: 11px; }
-.dc-controls button { border: 0; color: #fff; background: transparent; padding: 4px; }
-.dc-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-.dc-toolbar button { font-size: 11px; }
-.dc-insights { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.dc-root .dc-insight { justify-content: flex-start; text-align: left; border: 0; padding: 12px; gap: 13px; }
-.dc-insight i { font-size: 22px; }
-.dc-insight strong { display: block; font-size: 20px; margin-top: 2px; }
-.dc-insight small { color: #111827; font-size: 11px; }
-.dc-root .color0 { background: #fcebef; color: #e50914; }
-.dc-root .color1 { background: #fff8e6; color: #cf8900; }
-.dc-root .color2 { background: #f3eafa; color: #8420ce; }
-.dc-root .color3 { background: #e6f9ef; color: #009d55; }
-.dc-segments { display: flex; background: #eef0f7; border-radius: 9px; }
-.dc-segments button { background: transparent; border: 0; font-size: 11px; }
-.dc-segments .selected { background: #0c1930; color: #fff; }
-.dc-timeline { height: 84px; position: relative; margin: 14px 4px 0; }
-.dc-track { position: absolute; top: 37px; width: 100%; height: 9px; border-radius: 8px; background: #d5dce8; }
-.dc-root .dc-event { position: absolute; top: 7px; transform: translateX(-50%); padding: 2px 6px; border: 0; }
-.dc-ticks { position: absolute; top: 56px; display: flex; justify-content: space-between; width: 100%; font-size: 10px; color: #64748b; }
-.dc-device { display: flex; align-items: center; gap: 10px; }
-.dc-device dl { flex: 1; margin: 0; }
-.dc-device dl div { display: grid; grid-template-columns: 1fr 1fr; padding: 6px 0; border-bottom: 1px solid #f1f2f6; gap: 8px; }
-.dc-device dd { margin: 0; font-weight: 700; }
-.dc-device img { width: 30%; border-radius: 10px; }
-.dc-root progress { accent-color: #159447; width: 100%; height: 10px; margin-top: 8px; }
-.dc-tablewrap { overflow: auto; margin-top: 10px; }
-.dc-root table { border-collapse: collapse; width: 100%; min-width: 470px; font-size: 11px; text-align: left; }
-.dc-root th { background: #e9edf7; padding: 10px; }
-.dc-root td { border-bottom: 1px solid #edf0f5; padding: 8px; white-space: nowrap; }
-.dc-actions { display: flex; gap: 4px; }
-@media (max-width: 1000px) { .dc-top, .dc-bottom { grid-template-columns: 1fr; } }
+.dc-root {
+  font-size: 13px;
+  color: #111827;
+  display: grid;
+  gap: 12px;
+}
+
+.dc-top,
+.dc-bottom {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1.46fr 1fr;
+  align-items: stretch;
+}
+
+.dc-bottom {
+  grid-template-columns: 0.72fr 1fr;
+}
+
+.dc-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.dc-card {
+  background: #fff;
+  border: 1px solid #e6e9f1;
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+  box-shadow: 0 2px 5px #19274508;
+}
+
+.dc-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dc-card h3 {
+  font-size: 14px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.dc-root button {
+  cursor: pointer;
+  background: #fff;
+  color: #101827;
+  border: 1px solid #e2e5ed;
+  border-radius: 8px;
+  padding: 7px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.dc-root .active {
+  background: #e50914;
+  color: #fff;
+  border-color: #e50914;
+}
+
+.dc-root .link {
+  border: 0;
+  color: #1559c5;
+  font-weight: 700;
+}
+
+.dc-green,
+.dc-gray {
+  display: inline-block;
+  font-size: 11px;
+  border-radius: 20px;
+  padding: 4px 9px;
+  margin-left: 6px;
+  background: #d9f9e5;
+  color: #07843a;
+}
+
+.dc-gray {
+  background: #edf0f5;
+  color: #64748b;
+}
+
+.dc-red {
+  color: #e50914;
+}
+
+.dc-feeds {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.dc-feeds.dual {
+  grid-template-columns: 1fr 1fr;
+}
+
+.dc-feed {
+  border-radius: 10px;
+  overflow: hidden;
+  background: #15181d;
+  min-width: 0;
+}
+
+.dc-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #20252e;
+  overflow: hidden;
+}
+
+.dc-iframe-ch1,
+.dc-iframe-ch2 {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  border: 0;
+  background: #000;
+}
+
+.dc-iframe-ch1 {
+  top: 0;
+}
+
+.dc-iframe-ch2 {
+  top: -100%;
+}
+
+.dc-screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dc-channel {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  background: #101820c9;
+  color: #fff;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.dc-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  color: #fff;
+}
+
+.dc-controls span {
+  flex: 1;
+  font-size: 11px;
+}
+
+.dc-controls button {
+  border: 0;
+  color: #fff;
+  background: transparent;
+  padding: 4px;
+}
+
+.dc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.dc-toolbar button {
+  font-size: 11px;
+}
+
+.dc-insights {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dc-root .dc-insight {
+  justify-content: flex-start;
+  text-align: left;
+  border: 0;
+  padding: 12px;
+  gap: 13px;
+}
+
+.dc-insight i {
+  font-size: 22px;
+}
+
+.dc-insight strong {
+  display: block;
+  font-size: 20px;
+  margin-top: 2px;
+}
+
+.dc-insight small {
+  color: #111827;
+  font-size: 11px;
+}
+
+.dc-root .color0 {
+  background: #fcebef;
+  color: #e50914;
+}
+
+.dc-root .color1 {
+  background: #fff8e6;
+  color: #cf8900;
+}
+
+.dc-root .color2 {
+  background: #f3eafa;
+  color: #8420ce;
+}
+
+.dc-root .color3 {
+  background: #e6f9ef;
+  color: #009d55;
+}
+
+.dc-segments {
+  display: flex;
+  background: #eef0f7;
+  border-radius: 9px;
+}
+
+.dc-segments button {
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+}
+
+.dc-segments .selected {
+  background: #0c1930;
+  color: #fff;
+}
+
+.dc-timeline {
+  height: 84px;
+  position: relative;
+  margin: 14px 4px 0;
+}
+
+.dc-track {
+  position: absolute;
+  top: 37px;
+  width: 100%;
+  height: 9px;
+  border-radius: 8px;
+  background: #d5dce8;
+}
+
+.dc-root .dc-event {
+  position: absolute;
+  top: 7px;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border: 0;
+}
+
+.dc-ticks {
+  position: absolute;
+  top: 56px;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 10px;
+  color: #64748b;
+}
+
+.dc-device {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dc-device dl {
+  flex: 1;
+  margin: 0;
+}
+
+.dc-device dl div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 6px 0;
+  border-bottom: 1px solid #f1f2f6;
+  gap: 8px;
+}
+
+.dc-device dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.dc-device img {
+  width: 30%;
+  border-radius: 10px;
+}
+
+.dc-root progress {
+  accent-color: #159447;
+  width: 100%;
+  height: 10px;
+  margin-top: 8px;
+}
+
+.dc-tablewrap {
+  overflow: auto;
+  margin-top: 10px;
+}
+
+.dc-root table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 470px;
+  font-size: 11px;
+  text-align: left;
+}
+
+.dc-root th {
+  background: #e9edf7;
+  padding: 10px;
+}
+
+.dc-root td {
+  border-bottom: 1px solid #edf0f5;
+  padding: 8px;
+  white-space: nowrap;
+}
+
+.dc-actions {
+  display: flex;
+  gap: 4px;
+}
+
+@media (max-width: 1000px) {
+
+  .dc-top,
+  .dc-bottom {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
