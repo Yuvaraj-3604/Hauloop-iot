@@ -2217,10 +2217,10 @@ function renderHalMap() {
   setTimeout(() => halMap?.invalidateSize(), 50);
 }
 
-watch([activeTab, thSelected], () => {
+watch([activeTab, () => thSelected.value], () => {
   if (activeTab.value === 'travel') nextTick(renderThMap);
 });
-watch([activeTab, alertLatLng], () => {
+watch([activeTab, () => alertLatLng.value], () => {
   if (activeTab.value === 'alerts') nextTick(renderHalMap);
 });
 const thTrips = computed(() => {
