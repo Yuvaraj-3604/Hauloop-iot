@@ -1391,7 +1391,8 @@
               <div :class="['dc-feeds', { dual: dcChannelMode === 'Both' }]">
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH1 (Road)'" class="dc-feed">
                   <div class="dc-screen">
-                    <img src="/ui-assets/dashcam/road.webp" alt="CH1 Road Front" />
+                    <iframe v-if="camStream1 && dashcamConnected" :src="camStream1" class="dc-iframe-ch1" allow="autoplay; fullscreen" />
+                    <img v-else src="/ui-assets/dashcam/road.webp" alt="CH1 Road Front" />
                     <span class="dc-channel">CH1 – Road (Front)</span>
                   </div>
                   <div class="dc-controls">
@@ -1408,7 +1409,8 @@
 
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH2 (Driver)'" class="dc-feed">
                   <div class="dc-screen">
-                    <img src="/ui-assets/dashcam/driver.webp" alt="CH2 Driver Inward" />
+                    <iframe v-if="camStream2 && dashcamConnected" :src="camStream2" class="dc-iframe-ch2" allow="autoplay; fullscreen" />
+                    <img v-else src="/ui-assets/dashcam/driver.webp" alt="CH2 Driver Inward" />
                     <span class="dc-channel">CH2 – Driver (Inward)</span>
                   </div>
                   <div class="dc-controls">
@@ -5923,7 +5925,10 @@ onUnmounted(() => {
 .dc-feeds { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .dc-feeds.dual { grid-template-columns: 1fr 1fr; }
 .dc-feed { border-radius: 10px; overflow: hidden; background: #15181d; min-width: 0; }
-.dc-screen { position: relative; aspect-ratio: 16 / 9; background: #20252e; }
+.dc-screen { position: relative; aspect-ratio: 16 / 9; background: #20252e; overflow: hidden; }
+.dc-iframe-ch1, .dc-iframe-ch2 { position: absolute; left: 0; width: 100%; height: 200%; border: 0; background: #000; }
+.dc-iframe-ch1 { top: 0; }
+.dc-iframe-ch2 { top: -100%; }
 .dc-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dc-channel { position: absolute; left: 9px; top: 9px; background: #101820c9; color: #fff; padding: 5px 8px; border-radius: 6px; font-weight: 700; font-size: 11px; }
 .dc-controls { display: flex; align-items: center; gap: 7px; padding: 6px 8px; color: #fff; }
