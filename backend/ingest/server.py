@@ -300,12 +300,14 @@ async def handle_jt808(reader, writer):
                             break
                         idx += 2 + elen
                     prev = (state.latest.get(vehicle, {}).get("elock") or {})
+                    status_flags = int.from_bytes(body[4:8], "big") if len(body) >= 8 else 0
+                    shackle_close = 1 if (status_flags & 0x20) else 0
                     addr = state.reverse_geocode_live(loc["latitude"], loc["longitude"])
                     el_status = {
                         "battery_level": batt_pct if batt_pct is not None else prev.get("battery_level", 66),
                         "seal": prev.get("seal", 1),
-                        "shackle_close": prev.get("shackle_close", 1),
-                        "locked": prev.get("locked", 1),
+                        "shackle_close": shackle_close,
+                        "locked": shackle_close,
                         "alarm_type": None,
                         "latitude": loc["latitude"],
                         "longitude": loc["longitude"],
@@ -314,12 +316,22 @@ async def handle_jt808(reader, writer):
                     }
                     elock_live.REAL_LOC.update({"latitude": loc["latitude"], "longitude": loc["longitude"], "address": addr, "source": "4G SIM (JT/T 808)"})
                     state.ingest(vehicle, "elock", {"elock": el_status}, loc["ts"], "device")
+                    if prev.get("shackle_close") is not None and int(prev.get("shackle_close")) != shackle_close:
+                        elock_live._real_alarm(
+                            vehicle,
+                            "open" if not shackle_close else "close",
+                            "Shackle opened (unlocked)" if not shackle_close else "Shackle closed (locked)",
+                            "critical" if not shackle_close else "info",
+                            loc["latitude"],
+                            loc["longitude"],
+                        )
                     _db.insert("elock_live_events", {
                         "name": f"EL-SIM-{uuid.uuid4().hex[:8]}", "vehicle": vehicle, "imei": phone_norm,
                         "history_date": loc["ts"].strftime("%Y-%m-%d"), "history_time": loc["ts"].strftime("%H:%M:%S"),
                         "seal": bool(el_status["seal"]), "unseal": not bool(el_status["seal"]),
-                        "shackle_close": bool(el_status["shackle_close"]), "shackle_open": not bool(el_status["shackle_close"]),
-                        "event_name": "4G SIM Location Report", "latitude": loc["latitude"], "longitude": loc["longitude"], "address": addr,
+                        "shackle_close": bool(shackle_close), "shackle_open": not bool(shackle_close),
+                        "event_name": "Shackle closed (locked)" if shackle_close else "Shackle opened (unlocked)",
+                        "latitude": loc["latitude"], "longitude": loc["longitude"], "address": addr,
                     }, vehicle=vehicle, device_id=phone_norm, source="device")
                 continue
             if msg["msg_id"] == 0x0200:
