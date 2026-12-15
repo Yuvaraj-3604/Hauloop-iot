@@ -993,24 +993,11 @@
               <h3><i class="pi pi-directions" /> Trip Route {{ thSelected ? `– Trip #${thSelectedIndex}` : '' }}</h3>
               <template v-if="thSelected">
                 <div class="th-map">
-                  <svg viewBox="0 0 600 200" role="img" aria-label="Trip route">
-                    <rect width="600" height="200" fill="#ddf4e4" />
-                    <g stroke="#f9faf3" stroke-width="8">
-                      <path d="M0 40L600 160M80 200L400 0M0 150L600 30M210 0L500 200" />
-                    </g>
-                    <g :transform="`translate(300 100) scale(${thZoom}) translate(-300 -100)`">
-                      <polyline points="80,155 185,128 295,102 415,72 520,45" fill="none" stroke="#1764da" stroke-width="5" stroke-linejoin="round" />
-                      <circle cx="80" cy="155" r="8" fill="#159447" />
-                      <text x="92" y="167">{{ thSelected.from_area || 'Start' }}</text>
-                      <circle cx="520" cy="45" r="8" fill="#e50914" />
-                      <text x="430" y="34">{{ thSelected.to_area || 'End' }}</text>
-                      <circle :cx="80 + (440 * thProgress) / 100" :cy="155 - (110 * thProgress) / 100" r="6" fill="#10213b" stroke="white" stroke-width="2" />
-                    </g>
-                  </svg>
+                  <div ref="thMapEl" style="width: 100%; height: 220px;" />
                   <div class="th-mapcontrols">
-                    <button type="button" aria-label="Expand map" @click="thExpanded = !thExpanded"><i class="pi pi-window-maximize" /></button>
-                    <button type="button" aria-label="Zoom in" @click="thZoom = Math.min(2, thZoom + 0.2)"><i class="pi pi-plus" /></button>
-                    <button type="button" aria-label="Zoom out" @click="thZoom = Math.max(1, thZoom - 0.2)"><i class="pi pi-minus" /></button>
+                    <button type="button" aria-label="Expand map" @click="thExpanded = !thExpanded; nextTick(() => thMap?.invalidateSize())"><i class="pi pi-window-maximize" /></button>
+                    <button type="button" aria-label="Zoom in" @click="thMap?.zoomIn()"><i class="pi pi-plus" /></button>
+                    <button type="button" aria-label="Zoom out" @click="thMap?.zoomOut()"><i class="pi pi-minus" /></button>
                   </div>
                 </div>
                 <div class="th-play">
@@ -2024,13 +2011,7 @@
                     :target="alertLatLng ? '_blank' : undefined"
                     rel="noreferrer"
                   >
-                    <svg viewBox="0 0 160 100" aria-label="Location preview">
-                      <rect width="160" height="100" fill="#e9ede8" />
-                      <path d="M-10 20L160 85M15 100L130 0M0 60L160 20" stroke="#fff" stroke-width="14" />
-                      <path d="M30 100L140 0" stroke="#b8c7d3" stroke-width="5" />
-                      <path d="M80 32a13 13 0 0 0-13 13c0 10 13 22 13 22s13-12 13-22a13 13 0 0 0-13-13" fill="#e50914" />
-                      <circle cx="80" cy="45" r="5" fill="white" />
-                    </svg>
+                    <div ref="halMapEl" style="width: 100%; height: 105px;" />
                     <span><i class="pi pi-map-marker" /> {{ alertLatLng ? `${alertLatLng.lat.toFixed(5)}, ${alertLatLng.lng.toFixed(5)}` : 'No GPS fix' }}</span>
                     <small>{{ alertLatLng ? 'Open map' : 'Location' }}</small>
                   </a>
@@ -2191,6 +2172,57 @@ const thProgress = ref(0);
 const thZoom = ref(1);
 const thExpanded = ref(false);
 let thTimer = null;
+const thMapEl = ref(null);
+let thMap = null;
+let thLayer = null;
+const halMapEl = ref(null);
+let halMap = null;
+let halMarker = null;
+
+function renderThMap() {
+  if (!thMapEl.value) return;
+  if (!thMap) {
+    thMap = L.map(thMapEl.value, { zoomControl: false, attributionControl: false }).setView([10.8232, 78.6859], 10);
+    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(thMap);
+    thLayer = L.layerGroup().addTo(thMap);
+  }
+  thLayer.clearLayers();
+  const pts = (thSelected.value?.route_coordinates || tripData.value?.route_coordinates || [])
+    .map((p) => [Number(p.lat ?? p[0]), Number(p.lng ?? p[1])])
+    .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && (a !== 0 || b !== 0));
+  if (pts.length >= 2) {
+    L.polyline(pts, { color: '#1764da', weight: 4 }).addTo(thLayer);
+    L.circleMarker(pts[0], { radius: 6, color: '#159447', fillColor: '#159447', fillOpacity: 1 }).addTo(thLayer);
+    L.circleMarker(pts[pts.length - 1], { radius: 6, color: '#e50914', fillColor: '#e50914', fillOpacity: 1 }).addTo(thLayer);
+    thMap.fitBounds(pts, { padding: [24, 24] });
+  } else if (alertLatLng.value) {
+    const ll = [alertLatLng.value.lat, alertLatLng.value.lng];
+    L.circleMarker(ll, { radius: 6, color: '#1764da', fillColor: '#1764da', fillOpacity: 1 }).addTo(thLayer);
+    thMap.setView(ll, 13);
+  }
+  setTimeout(() => thMap?.invalidateSize(), 50);
+}
+
+function renderHalMap() {
+  if (!halMapEl.value) return;
+  const ll = alertLatLng.value ? [alertLatLng.value.lat, alertLatLng.value.lng] : [10.8232, 78.6859];
+  if (!halMap) {
+    halMap = L.map(halMapEl.value, { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false }).setView(ll, 14);
+    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(halMap);
+    halMarker = L.circleMarker(ll, { radius: 6, color: '#e50914', fillColor: '#e50914', fillOpacity: 1 }).addTo(halMap);
+  } else {
+    halMap.setView(ll, 14);
+    halMarker?.setLatLng(ll);
+  }
+  setTimeout(() => halMap?.invalidateSize(), 50);
+}
+
+watch([activeTab, thSelected], () => {
+  if (activeTab.value === 'travel') nextTick(renderThMap);
+});
+watch([activeTab, alertLatLng], () => {
+  if (activeTab.value === 'alerts') nextTick(renderHalMap);
+});
 const thTrips = computed(() => {
   const list = travel.value?.trips || [];
   return list.filter((t) => {
