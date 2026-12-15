@@ -1057,9 +1057,8 @@
                 <div><dt>SIM</dt><dd>SIM1 (Airtel)</dd></div>
                 <div><dt>Last Heartbeat</dt><dd>{{ elockEvents[0]?.ts || overview.vehicle?.last_updated || 'N/A' }}</dd></div>
               </dl>
-              <div class="el-product">
-                <i class="pi pi-lock text-[54px] text-slate-700 mb-2" />
-                <b>T98E</b>
+              <div class="el-product !p-2">
+                <img src="/t98e-lock.png" alt="T98E E-Lock" class="w-full max-w-[160px] h-auto object-contain rounded-lg" />
               </div>
             </div>
           </section>
@@ -1285,100 +1284,142 @@
           </div>
         </div>
 
-    <!-- ==================== TAB 7: CAN ADAPTER ==================== -->
-    <div v-else-if="activeTab === 'can'" class="vd-card">
-      <div class="vd-card-head-row mb-3">
-        <div class="vd-card-head"><i class="pi pi-sliders-h text-red-600" /> CAN Adapter (J1939) — {{ selectedVehicle }}</div>
-        <span class="vd-badge-green" v-if="Object.keys(overview.can || {}).length">Active</span>
-      </div>
-      <div v-if="Object.keys(overview.can || {}).length" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="vd-mini"><i class="pi pi-gauge text-blue-600" /><div><div class="vd-mini-v">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</div><div class="vd-mini-l">Engine RPM</div></div></div>
-        <div class="vd-mini"><i class="pi pi-sun text-red-500" /><div><div class="vd-mini-v">{{ overview.can.coolant_temp ?? 82 }} °C</div><div class="vd-mini-l">Coolant Temp</div></div></div>
-        <div class="vd-mini"><i class="pi pi-filter text-amber-500" /><div><div class="vd-mini-v">{{ overview.can.fuel_rate ?? 0 }} L/h</div><div class="vd-mini-l">Fuel Rate</div></div></div>
-        <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-mini-v">{{ overview.can.throttle ?? 0 }}%</div><div class="vd-mini-l">Throttle</div></div></div>
-      </div>
-      <div v-else class="vd-empty-box">
-        <i class="pi pi-sliders-h text-2xl text-slate-300" />
-        <span>NO CAN ADAPTER DATA AVAILABLE</span>
-      </div>
-    </div>
-
-    <!-- ==================== TAB 8: CONNECTIVITY ==================== -->
-    <section v-else-if="activeTab === 'connectivity'" class="hc-panel" aria-label="Vehicle connectivity">
-      <header class="hc-header">
-        <h2><i class="pi pi-wifi" /> Connected Devices &amp; SIM / ICCID Details</h2>
-        <button class="hc-refresh" @click="loadOverview"><i class="pi pi-refresh" /> Refresh</button>
-      </header>
-      <div class="hc-cards">
-        <div class="hc-card hc-purple"><span class="hc-card-icon"><i class="pi pi-clone" /></span><div><strong>{{ connectivitySummary.total }}</strong><span>Total Devices</span></div></div>
-        <div class="hc-card hc-green"><span class="hc-card-icon"><i class="pi pi-check-circle" /></span><div><strong>{{ connectivitySummary.connected }}</strong><span>Connected</span></div></div>
-        <div class="hc-card hc-blue"><span class="hc-card-icon"><i class="pi pi-wifi" /></span><div><strong>{{ connectivitySummary.sim }}</strong><span>With SIM</span></div></div>
-        <div class="hc-card hc-amber"><span class="hc-card-icon"><i class="pi pi-id-card" /></span><div><strong>{{ connectivitySummary.iccid }}</strong><span>With ICCID</span></div></div>
-        <div class="hc-card hc-red"><span class="hc-card-icon"><i class="pi pi-times-circle" /></span><div><strong>{{ connectivitySummary.disconnected }}</strong><span>Disconnected</span></div></div>
-      </div>
-      <div class="hc-message">{{ connectivityDevices.length ? `${connectivityDevices.length} devices` : 'No devices assigned to this vehicle.' }}</div>
-      <div class="hc-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Device Type</th>
-              <th>Model</th>
-              <th>IMEI / Device ID</th>
-              <th>SIM No.</th>
-              <th>ICCID No.</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(d, i) in connectivityDevices" :key="d.imei + d.type">
-              <td>{{ i + 1 }}</td>
-              <td>
-                <span class="hc-device">
-                  <i class="pi" :class="[connIconMeta(d.type).icon, 'hc-icon-' + connIconMeta(d.type).tone]" />
-                  <b>{{ d.type }}</b>
-                </span>
-              </td>
-              <td>{{ d.model || 'N/A' }}</td>
-              <td class="font-mono text-xs">{{ d.imei || 'N/A' }}</td>
-              <td class="font-mono text-xs">{{ d.sim_no || 'N/A' }}</td>
-              <td class="font-mono text-xs">{{ d.iccid_no || 'N/A' }}</td>
-              <td>
-                <span class="hc-status" :class="d.online ? 'hc-status-connected' : 'hc-status-disconnected'">
-                  <i />{{ d.online ? 'Connected' : 'Disconnected' }}
-                </span>
-              </td>
-              <td>
-                <div class="hc-actions">
-                  <button :aria-label="'View ' + d.type" @click="selectedConnDevice = d"><i class="pi pi-eye" /></button>
-                  <button :aria-label="'Settings ' + d.type" @click="selectedConnDevice = d"><i class="pi pi-cog" /></button>
-                </div>
-              </td>
-            </tr>
-            <tr v-if="!connectivityDevices.length">
-              <td colspan="8" class="text-center text-slate-400 py-6">No connected devices found</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div v-if="selectedConnDevice" class="fixed inset-0 z-[1200] bg-slate-900/40 flex items-center justify-center p-4" @click.self="selectedConnDevice = null">
-        <div class="hc-dialog bg-white shadow-xl">
-          <div class="hc-header">
-            <h2>Device details</h2>
-            <button aria-label="Close details" @click="selectedConnDevice = null"><i class="pi pi-times" /></button>
+        <!-- ==================== TAB 7: CAN ADAPTER ==================== -->
+        <div v-else-if="activeTab === 'can'" class="vd-card">
+          <div class="vd-card-head-row mb-3">
+            <div class="vd-card-head"><i class="pi pi-sliders-h text-red-600" /> CAN Adapter (J1939) — {{
+              selectedVehicle }}
+            </div>
+            <span class="vd-badge-green" v-if="Object.keys(overview.can || {}).length">Active</span>
           </div>
-          <dl>
-            <dt>Device type</dt><dd>{{ selectedConnDevice.type }}</dd>
-            <dt>Model</dt><dd>{{ selectedConnDevice.model || 'N/A' }}</dd>
-            <dt>IMEI / Device ID</dt><dd class="font-mono">{{ selectedConnDevice.imei || 'N/A' }}</dd>
-            <dt>SIM No.</dt><dd class="font-mono">{{ selectedConnDevice.sim_no || 'N/A' }}</dd>
-            <dt>ICCID No.</dt><dd class="font-mono">{{ selectedConnDevice.iccid_no || 'N/A' }}</dd>
-            <dt>Status</dt><dd>{{ selectedConnDevice.online ? 'Connected' : 'Disconnected' }}</dd>
-          </dl>
+          <div v-if="Object.keys(overview.can || {}).length" class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="vd-mini"><i class="pi pi-gauge text-blue-600" />
+              <div>
+                <div class="vd-mini-v">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</div>
+                <div class="vd-mini-l">Engine RPM</div>
+              </div>
+            </div>
+            <div class="vd-mini"><i class="pi pi-sun text-red-500" />
+              <div>
+                <div class="vd-mini-v">{{ overview.can.coolant_temp ?? 82 }} °C</div>
+                <div class="vd-mini-l">Coolant Temp</div>
+              </div>
+            </div>
+            <div class="vd-mini"><i class="pi pi-filter text-amber-500" />
+              <div>
+                <div class="vd-mini-v">{{ overview.can.fuel_rate ?? 0 }} L/h</div>
+                <div class="vd-mini-l">Fuel Rate</div>
+              </div>
+            </div>
+            <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" />
+              <div>
+                <div class="vd-mini-v">{{ overview.can.throttle ?? 0 }}%</div>
+                <div class="vd-mini-l">Throttle</div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="vd-empty-box">
+            <i class="pi pi-sliders-h text-2xl text-slate-300" />
+            <span>NO CAN ADAPTER DATA AVAILABLE</span>
+          </div>
         </div>
-      </div>
-    </section>
+
+        <!-- ==================== TAB 8: CONNECTIVITY ==================== -->
+        <section v-else-if="activeTab === 'connectivity'" class="hc-panel" aria-label="Vehicle connectivity">
+          <header class="hc-header">
+            <h2><i class="pi pi-wifi" /> Connected Devices &amp; SIM / ICCID Details</h2>
+            <button class="hc-refresh" @click="loadOverview"><i class="pi pi-refresh" /> Refresh</button>
+          </header>
+          <div class="hc-cards">
+            <div class="hc-card hc-purple"><span class="hc-card-icon"><i class="pi pi-clone" /></span>
+              <div><strong>{{ connectivitySummary.total }}</strong><span>Total Devices</span></div>
+            </div>
+            <div class="hc-card hc-green"><span class="hc-card-icon"><i class="pi pi-check-circle" /></span>
+              <div><strong>{{ connectivitySummary.connected }}</strong><span>Connected</span></div>
+            </div>
+            <div class="hc-card hc-blue"><span class="hc-card-icon"><i class="pi pi-wifi" /></span>
+              <div><strong>{{ connectivitySummary.sim }}</strong><span>With SIM</span></div>
+            </div>
+            <div class="hc-card hc-amber"><span class="hc-card-icon"><i class="pi pi-id-card" /></span>
+              <div><strong>{{ connectivitySummary.iccid }}</strong><span>With ICCID</span></div>
+            </div>
+            <div class="hc-card hc-red"><span class="hc-card-icon"><i class="pi pi-times-circle" /></span>
+              <div><strong>{{ connectivitySummary.disconnected }}</strong><span>Disconnected</span></div>
+            </div>
+          </div>
+          <div class="hc-message">{{ connectivityDevices.length ? `${connectivityDevices.length} devices` : 'No devices assigned to this vehicle.' }}</div>
+          <div class="hc-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Device Type</th>
+                  <th>Model</th>
+                  <th>IMEI / Device ID</th>
+                  <th>SIM No.</th>
+                  <th>ICCID No.</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(d, i) in connectivityDevices" :key="d.imei + d.type">
+                  <td>{{ i + 1 }}</td>
+                  <td>
+                    <span class="hc-device">
+                      <i class="pi" :class="[connIconMeta(d.type).icon, 'hc-icon-' + connIconMeta(d.type).tone]" />
+                      <b>{{ d.type }}</b>
+                    </span>
+                  </td>
+                  <td>{{ d.model || 'N/A' }}</td>
+                  <td class="font-mono text-xs">{{ d.imei || 'N/A' }}</td>
+                  <td class="font-mono text-xs">{{ d.sim_no || 'N/A' }}</td>
+                  <td class="font-mono text-xs">{{ d.iccid_no || 'N/A' }}</td>
+                  <td>
+                    <span class="hc-status" :class="d.online ? 'hc-status-connected' : 'hc-status-disconnected'">
+                      <i />{{ d.online ? 'Connected' : 'Disconnected' }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="hc-actions">
+                      <button :aria-label="'View ' + d.type" @click="selectedConnDevice = d"><i
+                          class="pi pi-eye" /></button>
+                      <button :aria-label="'Settings ' + d.type" @click="selectedConnDevice = d"><i
+                          class="pi pi-cog" /></button>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="!connectivityDevices.length">
+                  <td colspan="8" class="text-center text-slate-400 py-6">No connected devices found</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-if="selectedConnDevice"
+            class="fixed inset-0 z-[1200] bg-slate-900/40 flex items-center justify-center p-4"
+            @click.self="selectedConnDevice = null">
+            <div class="hc-dialog bg-white shadow-xl">
+              <div class="hc-header">
+                <h2>Device details</h2>
+                <button aria-label="Close details" @click="selectedConnDevice = null"><i class="pi pi-times" /></button>
+              </div>
+              <dl>
+                <dt>Device type</dt>
+                <dd>{{ selectedConnDevice.type }}</dd>
+                <dt>Model</dt>
+                <dd>{{ selectedConnDevice.model || 'N/A' }}</dd>
+                <dt>IMEI / Device ID</dt>
+                <dd class="font-mono">{{ selectedConnDevice.imei || 'N/A' }}</dd>
+                <dt>SIM No.</dt>
+                <dd class="font-mono">{{ selectedConnDevice.sim_no || 'N/A' }}</dd>
+                <dt>ICCID No.</dt>
+                <dd class="font-mono">{{ selectedConnDevice.iccid_no || 'N/A' }}</dd>
+                <dt>Status</dt>
+                <dd>{{ selectedConnDevice.online ? 'Connected' : 'Disconnected' }}</dd>
+              </dl>
+            </div>
+          </div>
+        </section>
 
         <!-- ==================== TAB 9: ALERTS ==================== -->
         <div v-else-if="activeTab === 'alerts'" class="vd-card">
@@ -3561,49 +3602,280 @@ onUnmounted(() => {
 }
 
 /* Connectivity Tab */
-.hc-panel { --ink:#101426; background:#fff; border:1px solid #edf0f5; border-radius:16px; padding:16px; color:var(--ink); box-shadow:0 3px 10px #17234408; min-width:0; }
-.hc-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
-.hc-header h2 { display:flex; align-items:center; gap:9px; margin:0; font-size:17px; font-weight:800; letter-spacing:-.3px; }
-.hc-header h2 i { color:#e50914; }
-.hc-panel button { font:inherit; color:inherit; background:#fff; border:1px solid #e6e9ef; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:7px; }
-.hc-refresh { padding:7px 10px; border-radius:8px; font-size:12.5px; font-weight:600; }
-.hc-cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; }
-.hc-card { display:flex; align-items:center; gap:14px; padding:13px 16px; border-radius:13px; min-height:70px; }
-.hc-card-icon { display:grid; place-items:center; background:#ffffff9c; border-radius:50%; width:43px; height:43px; flex-shrink:0; font-size:18px; }
-.hc-card strong { display:block; color:var(--ink); font-size:21px; line-height:1.2; font-weight:800; }
-.hc-card div > span { color:#485165; font-size:13px; }
-.hc-purple { background:#f1edfc; color:#6236e8; }
-.hc-green { background:#e9faf0; color:#13943c; }
-.hc-blue { background:#eaf5fc; color:#0674e9; }
-.hc-amber { background:#fcf7eb; color:#ed980a; }
-.hc-red { background:#fcecef; color:#e50914; }
-.hc-message { min-height:24px; padding:5px 2px; font-size:11px; color:#687385; }
-.hc-table-wrap { overflow-x:auto; border:1px solid #e9ebf1; border-radius:12px; margin-bottom:13px; }
-.hc-panel table { width:100%; border-collapse:collapse; white-space:nowrap; text-align:left; min-width:900px; font-size:13px; }
-.hc-panel th { background:#eceefa; font-weight:800; padding:12px 14px; font-size:13px; }
-.hc-panel td { padding:10px 14px; border-top:1px solid #e9ebf1; }
-.hc-panel tbody tr:nth-child(even) { background:#fafbfc; }
-.hc-panel tbody tr:hover { background:#f4f6fc; }
-.hc-device, .hc-actions { display:flex; align-items:center; gap:10px; }
-.hc-actions { gap:8px; }
-.hc-actions button { width:33px; height:33px; border-radius:50%; }
-.hc-panel button:hover { background:#f0f3fa; }
-.hc-icon-red { color:#e50914; font-size:16px; }
-.hc-icon-purple { color:#6236e8; font-size:16px; }
-.hc-icon-violet { color:#a21caf; font-size:16px; }
-.hc-icon-amber { color:#ed980a; font-size:16px; }
-.hc-icon-pink { color:#c026a8; font-size:16px; }
-.hc-icon-blue { color:#0674e9; font-size:16px; }
-.hc-status { display:inline-flex; align-items:center; gap:7px; border-radius:20px; padding:5px 10px; font-size:12px; font-weight:600; }
-.hc-status i { width:8px; height:8px; border-radius:50%; background:currentColor; display:inline-block; }
-.hc-status-connected { background:#e4f9eb; color:#087b30; }
-.hc-status-disconnected { background:#fcecef; color:#b91c1c; }
-.hc-dialog { border:1px solid #e6e9ef; border-radius:16px; padding:22px; width:min(520px,90vw); color:var(--ink); }
-.hc-dialog dl { display:grid; grid-template-columns:1fr 1.4fr; gap:12px; margin-top:10px; font-size:13px; }
-.hc-dialog dt { color:#64748b; }
-.hc-dialog dd { margin:0; overflow-wrap:anywhere; }
-@media (max-width: 1250px) { .hc-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media (max-width: 650px) { .hc-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.hc-panel {
+  --ink: #101426;
+  background: #fff;
+  border: 1px solid #edf0f5;
+  border-radius: 16px;
+  padding: 16px;
+  color: var(--ink);
+  box-shadow: 0 3px 10px #17234408;
+  min-width: 0;
+}
+
+.hc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.hc-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+}
+
+.hc-header h2 i {
+  color: #e50914;
+}
+
+.hc-panel button {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #e6e9ef;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.hc-refresh {
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.hc-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hc-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 13px;
+  min-height: 70px;
+}
+
+.hc-card-icon {
+  display: grid;
+  place-items: center;
+  background: #ffffff9c;
+  border-radius: 50%;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.hc-card strong {
+  display: block;
+  color: var(--ink);
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.hc-card div>span {
+  color: #485165;
+  font-size: 13px;
+}
+
+.hc-purple {
+  background: #f1edfc;
+  color: #6236e8;
+}
+
+.hc-green {
+  background: #e9faf0;
+  color: #13943c;
+}
+
+.hc-blue {
+  background: #eaf5fc;
+  color: #0674e9;
+}
+
+.hc-amber {
+  background: #fcf7eb;
+  color: #ed980a;
+}
+
+.hc-red {
+  background: #fcecef;
+  color: #e50914;
+}
+
+.hc-message {
+  min-height: 24px;
+  padding: 5px 2px;
+  font-size: 11px;
+  color: #687385;
+}
+
+.hc-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e9ebf1;
+  border-radius: 12px;
+  margin-bottom: 13px;
+}
+
+.hc-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  text-align: left;
+  min-width: 900px;
+  font-size: 13px;
+}
+
+.hc-panel th {
+  background: #eceefa;
+  font-weight: 800;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+.hc-panel td {
+  padding: 10px 14px;
+  border-top: 1px solid #e9ebf1;
+}
+
+.hc-panel tbody tr:nth-child(even) {
+  background: #fafbfc;
+}
+
+.hc-panel tbody tr:hover {
+  background: #f4f6fc;
+}
+
+.hc-device,
+.hc-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hc-actions {
+  gap: 8px;
+}
+
+.hc-actions button {
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+}
+
+.hc-panel button:hover {
+  background: #f0f3fa;
+}
+
+.hc-icon-red {
+  color: #e50914;
+  font-size: 16px;
+}
+
+.hc-icon-purple {
+  color: #6236e8;
+  font-size: 16px;
+}
+
+.hc-icon-violet {
+  color: #a21caf;
+  font-size: 16px;
+}
+
+.hc-icon-amber {
+  color: #ed980a;
+  font-size: 16px;
+}
+
+.hc-icon-pink {
+  color: #c026a8;
+  font-size: 16px;
+}
+
+.hc-icon-blue {
+  color: #0674e9;
+  font-size: 16px;
+}
+
+.hc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hc-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+
+.hc-status-connected {
+  background: #e4f9eb;
+  color: #087b30;
+}
+
+.hc-status-disconnected {
+  background: #fcecef;
+  color: #b91c1c;
+}
+
+.hc-dialog {
+  border: 1px solid #e6e9ef;
+  border-radius: 16px;
+  padding: 22px;
+  width: min(520px, 90vw);
+  color: var(--ink);
+}
+
+.hc-dialog dl {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.hc-dialog dt {
+  color: #64748b;
+}
+
+.hc-dialog dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1250px) {
+  .hc-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .hc-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 /* E-Lock Tab */
 .el-root { --ink:#101525; display:grid; grid-template-columns:46% minmax(0,1fr); grid-template-areas:'status insights' 'status trend' 'info history'; gap:12px; color:var(--ink); font-size:13px; align-items:stretch; }
