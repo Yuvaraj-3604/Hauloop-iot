@@ -269,16 +269,59 @@ async def handle_jt808(reader, writer):
                 msg = jt808.parse(frame)
             except ValueError as e:
                 print(f"[jt808] {e}"); continue
-            vehicle = _auth(msg["phone"].lstrip("0").rjust(12, "0"), "dashcam") or _auth(msg["phone"], "dashcam")
+            phone_norm = msg["phone"].lstrip("0").rjust(12, "0")
+            vehicle_elock = _auth(phone_norm, "elock") or _auth(msg["phone"], "elock")
+            vehicle = vehicle_elock or _auth(phone_norm, "dashcam") or _auth(msg["phone"], "dashcam")
             if not vehicle:
                 print(f"[jt808] unknown terminal {msg['phone']}"); return
-            state.log_raw(vehicle, "dashcam", config.PORT_JT808, frame.hex().upper(), peer)
+            state.log_raw(vehicle, "elock" if vehicle_elock else "dashcam", config.PORT_JT808, frame.hex().upper(), peer, real=bool(vehicle_elock))
             srv_serial += 1
             if msg["msg_id"] == 0x0100:
                 writer.write(jt808.build(0x8100, msg["phone"], srv_serial, struct.pack(">HB", msg["serial"], 0) + b"AUTH-" + msg["phone"][-4:].encode()))
             else:
                 writer.write(jt808.general_reply(msg["phone"], srv_serial, msg["serial"], msg["msg_id"]))
             await writer.drain()
+            if vehicle_elock:
+                if msg["msg_id"] == 0x0200:
+                    loc = jt808.decode_location(msg["body"])
+                    from devices.elock_t98e import live as elock_live
+                    from store import db as _db
+                    # Parse battery from 0x69 extra item if present (2 bytes / 100.0 -> V -> %)
+                    batt_pct = None
+                    body = msg["body"]
+                    idx = 28
+                    while idx + 2 <= len(body):
+                        eid, elen = body[idx], body[idx + 1]
+                        if idx + 2 + elen > len(body):
+                            break
+                        if eid == 0x69 and elen >= 2:
+                            batt_v = int.from_bytes(body[idx + 2 : idx + 4], "big") / 100.0
+                            batt_pct = elock_live._lipo_pct(batt_v)
+                            break
+                        idx += 2 + elen
+                    prev = (state.latest.get(vehicle, {}).get("elock") or {})
+                    addr = state.reverse_geocode_live(loc["latitude"], loc["longitude"])
+                    el_status = {
+                        "battery_level": batt_pct if batt_pct is not None else prev.get("battery_level", 66),
+                        "seal": prev.get("seal", 1),
+                        "shackle_close": prev.get("shackle_close", 1),
+                        "locked": prev.get("locked", 1),
+                        "alarm_type": None,
+                        "latitude": loc["latitude"],
+                        "longitude": loc["longitude"],
+                        "address": addr,
+                        "imei": phone_norm,
+                    }
+                    elock_live.REAL_LOC.update({"latitude": loc["latitude"], "longitude": loc["longitude"], "address": addr, "source": "4G SIM (JT/T 808)"})
+                    state.ingest(vehicle, "elock", {"elock": el_status}, loc["ts"], "device")
+                    _db.insert("elock_live_events", {
+                        "name": f"EL-SIM-{uuid.uuid4().hex[:8]}", "vehicle": vehicle, "imei": phone_norm,
+                        "history_date": loc["ts"].strftime("%Y-%m-%d"), "history_time": loc["ts"].strftime("%H:%M:%S"),
+                        "seal": bool(el_status["seal"]), "unseal": not bool(el_status["seal"]),
+                        "shackle_close": bool(el_status["shackle_close"]), "shackle_open": not bool(el_status["shackle_close"]),
+                        "event_name": "4G SIM Location Report", "latitude": loc["latitude"], "longitude": loc["longitude"], "address": addr,
+                    }, vehicle=vehicle, device_id=phone_norm, source="device")
+                continue
             if msg["msg_id"] == 0x0200:
                 loc = jt808.decode_location(msg["body"])
                 cam = {"cam_gps": {"latitude": loc["latitude"], "longitude": loc["longitude"], "speed": loc["speed"],
