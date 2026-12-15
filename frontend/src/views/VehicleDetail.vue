@@ -1391,7 +1391,7 @@
               <div :class="['dc-feeds', { dual: dcChannelMode === 'Both' }]">
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH1 (Road)'" class="dc-feed">
                   <div class="dc-screen">
-                    <iframe v-if="camStream1 && dashcamConnected" :src="camStream1" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen" />
+                    <iframe v-if="camStream1 && dashcamConnected" :src="`${camStream1}${camStream1.includes('?') ? '&' : '?'}ch=1`" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen" />
                     <img v-else src="/ui-assets/dashcam/road.webp" alt="CH1 Road Front" />
                     <span class="dc-channel">CH1 – Road (Front)</span>
                   </div>
@@ -1409,9 +1409,9 @@
 
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH2 (Driver)'" class="dc-feed">
                   <div class="dc-screen">
-                    <iframe v-if="camStream2 && dashcamConnected" :src="camStream2" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen" />
-                    <img v-else src="/ui-assets/dashcam/driver.webp" alt="CH2 Driver DMS" />
-                    <span class="dc-channel">CH2 – Driver (DMS)</span>
+                    <iframe v-if="camStream2 && dashcamConnected" :src="`${camStream2}${camStream2.includes('?') ? '&' : '?'}ch=2`" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen" />
+                    <img v-else src="/ui-assets/dashcam/driver.webp" alt="CH2 Driver Inward" />
+                    <span class="dc-channel">CH2 – Driver (Inward)</span>
                   </div>
                   <div class="dc-controls">
                     <button type="button" aria-label="Play or pause CH2" @click="dcPaused.CH2 = !dcPaused.CH2">
