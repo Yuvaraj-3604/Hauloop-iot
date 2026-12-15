@@ -2219,10 +2219,10 @@ function renderHalMap() {
 
 watch([activeTab, () => thSelected.value], () => {
   if (activeTab.value === 'travel') nextTick(renderThMap);
-});
+}, { immediate: true });
 watch([activeTab, () => alertLatLng.value], () => {
   if (activeTab.value === 'alerts') nextTick(renderHalMap);
-});
+}, { immediate: true });
 const thTrips = computed(() => {
   const list = travel.value?.trips || [];
   return list.filter((t) => {
