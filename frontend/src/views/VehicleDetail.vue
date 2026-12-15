@@ -994,16 +994,33 @@
                 </div>
               </div>
               <div class="el-fields">
-                <div class="el-field"><i class="pi pi-lock" /><div><small>Lock State</small><b>{{ elockInfo.locked ? 'Locked' : 'Unlocked' }}</b></div></div>
-                <div class="el-field"><i class="pi pi-shield" /><div><small>Seal State</small><b>{{ elockInfo.sealed ? 'Sealed' : 'Unsealed' }}</b></div></div>
-                <div class="el-field"><i class="pi pi-link" /><div><small>Shackle</small><b>{{ elockInfo.locked ? 'Closed' : 'Open' }}</b></div></div>
-                <div class="el-field"><i class="pi pi-bolt" /><div><small>Battery Level</small><b>{{ elockInfo.battery ?? '—' }}%</b></div></div>
-                <div class="el-field"><i class="pi pi-power-off" /><div><small>Charging</small><b>Not Charging</b></div></div>
-                <div class="el-field"><i class="pi pi-bell" /><div><small>Alarm</small><b>{{ elockInfo.alarm || 'None' }}</b></div></div>
+                <div class="el-field"><i class="pi pi-lock" />
+                  <div><small>Lock State</small><b>{{ elockInfo.locked ? 'Locked' : 'Unlocked' }}</b></div>
+                </div>
+                <div class="el-field"><i class="pi pi-shield" />
+                  <div><small>Seal State</small><b>{{ elockInfo.sealed ? 'Sealed' : 'Unsealed' }}</b></div>
+                </div>
+                <div class="el-field"><i class="pi pi-link" />
+                  <div><small>Shackle</small><b>{{ elockInfo.locked ? 'Closed' : 'Open' }}</b></div>
+                </div>
+                <div class="el-field"><i class="pi pi-bolt" />
+                  <div><small>Battery Level</small><b>{{ elockInfo.battery ?? '—' }}%</b></div>
+                </div>
+                <div class="el-field"><i class="pi pi-power-off" />
+                  <div><small>Charging</small><b>Not Charging</b></div>
+                </div>
+                <div class="el-field"><i class="pi pi-bell" />
+                  <div><small>Alarm</small><b>{{ elockInfo.alarm || 'None' }}</b></div>
+                </div>
               </div>
               <div class="el-bottom">
-                <div class="el-field"><i class="pi pi-clock" /><div><small>Last Activity</small><b>{{ elockEvents[0]?.ts || overview.vehicle?.last_updated || 'N/A' }}</b></div></div>
-                <div class="el-field"><i class="pi pi-map-marker" /><div><small>Location</small><b>{{ elockInfo.location || overview.location?.area || 'N/A' }}</b></div></div>
+                <div class="el-field"><i class="pi pi-clock" />
+                  <div><small>Last Activity</small><b>{{ elockEvents[0]?.ts || overview.vehicle?.last_updated || 'N/A'
+                  }}</b></div>
+                </div>
+                <div class="el-field"><i class="pi pi-map-marker" />
+                  <div><small>Location</small><b>{{ elockInfo.location || overview.location?.area || 'N/A' }}</b></div>
+                </div>
               </div>
             </template>
             <div v-else class="vd-empty-box flex-1 min-h-[280px]">
@@ -1015,10 +1032,18 @@
           <section class="el-panel el-insights">
             <h3>E-LOCK INSIGHTS (24H)</h3>
             <div class="el-stats">
-              <div class="el-stat stat-0"><i class="pi pi-lock text-[18px]" /><div><small>Lock Events</small><strong>{{ elockInsights.lock }}</strong></div></div>
-              <div class="el-stat stat-1"><i class="pi pi-lock-open text-[18px]" /><div><small>Unlock Events</small><strong>{{ elockInsights.unlock }}</strong></div></div>
-              <div class="el-stat stat-2"><i class="pi pi-shield text-[18px]" /><div><small>Seal Events</small><strong>{{ elockInsights.seal }}</strong></div></div>
-              <div class="el-stat stat-3"><i class="pi pi-times-circle text-[18px]" /><div><small>Unseal Events</small><strong>{{ elockInsights.unseal }}</strong></div></div>
+              <div class="el-stat stat-0"><i class="pi pi-lock text-[18px]" />
+                <div><small>Lock Events</small><strong>{{ elockInsights.lock }}</strong></div>
+              </div>
+              <div class="el-stat stat-1"><i class="pi pi-lock-open text-[18px]" />
+                <div><small>Unlock Events</small><strong>{{ elockInsights.unlock }}</strong></div>
+              </div>
+              <div class="el-stat stat-2"><i class="pi pi-shield text-[18px]" />
+                <div><small>Seal Events</small><strong>{{ elockInsights.seal }}</strong></div>
+              </div>
+              <div class="el-stat stat-3"><i class="pi pi-times-circle text-[18px]" />
+                <div><small>Unseal Events</small><strong>{{ elockInsights.unseal }}</strong></div>
+              </div>
             </div>
           </section>
 
@@ -1026,7 +1051,8 @@
             <div class="el-heading">
               <h3>E-LOCK TREND</h3>
               <div class="el-segments">
-                <button v-for="r in ['24H', '7D', '30D']" :key="r" :aria-pressed="elockTrendRange === r" @click="elockTrendRange = r">{{ r }}</button>
+                <button v-for="r in ['24H', '7D', '30D']" :key="r" :aria-pressed="elockTrendRange === r"
+                  @click="elockTrendRange = r">{{ r }}</button>
               </div>
             </div>
             <div class="el-legend"><span>○ Locked</span><span>○ Unlocked</span></div>
@@ -1035,12 +1061,16 @@
               <text x="0" y="84">Unlocked</text>
               <line v-for="y in [30, 80, 110]" :key="y" x1="65" x2="625" :y1="y" :y2="y" stroke="#e5e7eb" />
               <g v-for="(seg, i) in elockTrend" :key="i">
-                <line :x1="seg.x1" :x2="seg.x2" :y1="seg.y" :y2="seg.y" :stroke="seg.locked ? '#009c68' : '#df1830'" stroke-width="2.5" />
-                <line v-if="seg.nextY !== null" :x1="seg.x2" :x2="seg.x2" :y1="seg.y" :y2="seg.nextY" stroke="#bac1cb" />
+                <line :x1="seg.x1" :x2="seg.x2" :y1="seg.y" :y2="seg.y" :stroke="seg.locked ? '#009c68' : '#df1830'"
+                  stroke-width="2.5" />
+                <line v-if="seg.nextY !== null" :x1="seg.x2" :x2="seg.x2" :y1="seg.y" :y2="seg.nextY"
+                  stroke="#bac1cb" />
                 <circle :cx="seg.x1" :cy="seg.y" r="3.5" fill="white" :stroke="seg.locked ? '#009c68' : '#df1830'" />
               </g>
               <text v-for="i in 5" :key="i" :x="65 + (i - 1) * 140" y="133" text-anchor="middle">
-                {{ elockTrendRange === '24H' ? `${(i - 1) * 6}:00` : elockTrendRange === '7D' ? `${Math.round((i - 1) * 7 / 4)}d` : `${Math.round((i - 1) * 30 / 4)}d` }}
+                {{ elockTrendRange === '24H' ? `${(i - 1) * 6}:00` : elockTrendRange === '7D' ? `${Math.round((i - 1) *
+                  7 /
+                  4)}d` : `${Math.round((i - 1) * 30 / 4)}d` }}
               </text>
             </svg>
             <p v-else class="text-xs text-slate-400 py-4 text-center">No trend data</p>
@@ -1050,12 +1080,30 @@
             <h3><i class="pi pi-clone text-purple-600" /> DEVICE INFORMATION</h3>
             <div class="el-info-body">
               <dl>
-                <div><dt>Device Type</dt><dd>T98E E-Lock</dd></div>
-                <div><dt>Device ID</dt><dd class="font-mono">{{ elockInfo.lockId || '675080192168' }}</dd></div>
-                <div><dt>Firmware Version</dt><dd>v1.3.5</dd></div>
-                <div><dt>Protocol</dt><dd>TCP (IoT)</dd></div>
-                <div><dt>SIM</dt><dd>SIM1 (Airtel)</dd></div>
-                <div><dt>Last Heartbeat</dt><dd>{{ elockEvents[0]?.ts || overview.vehicle?.last_updated || 'N/A' }}</dd></div>
+                <div>
+                  <dt>Device Type</dt>
+                  <dd>T98E E-Lock</dd>
+                </div>
+                <div>
+                  <dt>Device ID</dt>
+                  <dd class="font-mono">{{ elockInfo.lockId || '675080192168' }}</dd>
+                </div>
+                <div>
+                  <dt>Firmware Version</dt>
+                  <dd>v1.3.5</dd>
+                </div>
+                <div>
+                  <dt>Protocol</dt>
+                  <dd>TCP (IoT)</dd>
+                </div>
+                <div>
+                  <dt>SIM</dt>
+                  <dd>SIM1 (Airtel)</dd>
+                </div>
+                <div>
+                  <dt>Last Heartbeat</dt>
+                  <dd>{{ elockEvents[0]?.ts || overview.vehicle?.last_updated || 'N/A' }}</dd>
+                </div>
               </dl>
               <div class="el-product !p-2">
                 <img src="/t98e-lock.png" alt="T98E E-Lock" class="w-full max-w-[160px] h-auto object-contain rounded-lg" />
@@ -1066,18 +1114,24 @@
           <section class="el-panel el-history">
             <div class="el-heading">
               <h3><i class="pi pi-chart-line text-red-500" /> EVENT HISTORY</h3>
-              <button class="el-link" @click="elockShowAll = !elockShowAll">{{ elockShowAll ? 'Show Less' : 'View All' }}</button>
+              <button class="el-link" @click="elockShowAll = !elockShowAll">{{ elockShowAll ? 'Show Less' : 'View All'
+              }}</button>
             </div>
             <div class="el-scroll">
               <table v-if="elockEvents.length">
                 <thead>
-                  <tr><th>Time (IST)</th><th>Event</th><th>Details</th></tr>
+                  <tr>
+                    <th>Time (IST)</th>
+                    <th>Event</th>
+                    <th>Details</th>
+                  </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(ev, i) in (elockShowAll ? elockEvents : elockEvents.slice(0, 5))" :key="i">
                     <td class="whitespace-nowrap text-slate-600">{{ ev.ts }}</td>
                     <td>
-                      <span class="inline-flex items-center gap-1.5 font-semibold" :class="ev.closed ? 'text-emerald-700' : 'text-rose-600'">
+                      <span class="inline-flex items-center gap-1.5 font-semibold"
+                        :class="ev.closed ? 'text-emerald-700' : 'text-rose-600'">
                         <i class="pi text-[11px]" :class="ev.closed ? 'pi-lock' : 'pi-lock-open'" />
                         {{ ev.closed ? 'Shackle Closed' : 'Shackle Open' }}
                       </span>
@@ -1251,76 +1305,277 @@
         </div>
 
         <!-- ==================== TAB 7: CAN ADAPTER ==================== -->
-        <div v-else-if="activeTab === 'can'" class="vd-card">
-          <div class="vd-card-head-row mb-3">
-            <div class="vd-card-head"><i class="pi pi-sliders-h text-red-600" /> CAN Adapter (J1939) — {{
-              selectedVehicle }}
-            </div>
-            <span class="vd-badge-green" v-if="Object.keys(overview.can || {}).length">Active</span>
-          </div>
-          <div v-if="Object.keys(overview.can || {}).length" class="flex flex-col gap-3">
-            <div class="flex items-center gap-4 bg-slate-50 border border-slate-100 rounded-xl p-3">
-              <img src="/ui-assets/can.webp" alt="CAN Adapter" class="w-20 h-16 object-contain shrink-0" />
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1">
-                <div class="rounded-xl p-3 bg-[#edf0ff]"><span class="text-[11px] text-slate-600 block">Engine
-                    RPM</span><strong class="text-lg font-extrabold text-slate-900">{{ overview.can.rpm ??
-                      overview.can.engine_rpm ?? 0 }} RPM</strong></div>
-                <div class="rounded-xl p-3 bg-[#fcebef]"><span class="text-[11px] text-slate-600 block">Coolant
-                    Temp</span><strong class="text-lg font-extrabold text-slate-900">{{ overview.can.coolant_temp ?? 82
-                    }}
-                    °C</strong></div>
-                <div class="rounded-xl p-3 bg-[#fff7e6]"><span class="text-[11px] text-slate-600 block">Fuel
-                    Rate</span><strong class="text-lg font-extrabold text-slate-900">{{ overview.can.fuel_rate ?? 0 }}
-                    L/h</strong></div>
-                <div class="rounded-xl p-3 bg-[#e8f9ef]"><span
-                    class="text-[11px] text-slate-600 block">Throttle</span><strong
-                    class="text-lg font-extrabold text-slate-900">{{ overview.can.throttle ?? 0 }}%</strong></div>
+        <div v-else-if="activeTab === 'can'" class="can-root">
+          <div class="can-grid">
+            <!-- 1. CAN ADAPTER STATUS -->
+            <section class="can-card">
+              <div class="can-card-head">
+                <i class="pi pi-microchip text-red-600" />
+                <span>CAN ADAPTER STATUS</span>
               </div>
-            </div>
-          </div>
-          <div v-else class="vd-empty-box">
-            <i class="pi pi-sliders-h text-2xl text-slate-300" />
-            <span>NO CAN ADAPTER DATA AVAILABLE</span>
-          </div>
-        </div>
+              <div class="can-adapter">
+                <div class="can-device">
+                  <div class="can-device-box">ZETX</div>
+                  <div>
+                    <span :class="['can-pill', canOnline ? 'can-pill-on' : 'can-pill-off']">
+                      <span class="can-dot" />
+                      {{ canOnline ? 'Online' : 'Offline' }}
+                    </span>
+                    <div class="can-device-title">CAN Adapter</div>
+                    <div class="can-device-sub">ZETX CAN Adapter</div>
+                  </div>
+                </div>
+                <div class="can-specs">
+                  <div class="can-spec">
+                    <i class="pi pi-sitemap text-slate-600" />
+                    <span class="can-spec-label">Protocol</span>
+                    <strong>{{ overview.can?.protocol || 'J1939' }}</strong>
+                  </div>
+                  <div class="can-spec">
+                    <i class="pi pi-bolt text-red-600" />
+                    <span class="can-spec-label">Baud Rate</span>
+                    <strong>{{ overview.can?.baud_rate || '250 kbps' }}</strong>
+                  </div>
+                  <div class="can-spec">
+                    <i class="pi pi-share-alt text-pink-600" />
+                    <span class="can-spec-label">CAN Channel</span>
+                    <strong>{{ overview.can?.channel || 'CAN 01' }}</strong>
+                  </div>
+                </div>
+              </div>
+            </section>
 
-        <!-- ==================== TAB 7: CAN ADAPTER ==================== -->
-        <div v-else-if="activeTab === 'can'" class="vd-card">
-          <div class="vd-card-head-row mb-3">
-            <div class="vd-card-head"><i class="pi pi-sliders-h text-red-600" /> CAN Adapter (J1939) — {{
-              selectedVehicle }}
-            </div>
-            <span class="vd-badge-green" v-if="Object.keys(overview.can || {}).length">Active</span>
-          </div>
-          <div v-if="Object.keys(overview.can || {}).length" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div class="vd-mini"><i class="pi pi-gauge text-blue-600" />
-              <div>
-                <div class="vd-mini-v">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</div>
-                <div class="vd-mini-l">Engine RPM</div>
+            <!-- 2. CAN HEALTH -->
+            <section class="can-card">
+              <div class="can-card-head">
+                <i class="pi pi-heart-fill text-red-600" />
+                <span>CAN HEALTH</span>
               </div>
-            </div>
-            <div class="vd-mini"><i class="pi pi-sun text-red-500" />
-              <div>
-                <div class="vd-mini-v">{{ overview.can.coolant_temp ?? 82 }} °C</div>
-                <div class="vd-mini-l">Coolant Temp</div>
+              <div class="can-health">
+                <div class="can-tile can-t-green">
+                  <div class="can-tile-ico can-i-green"><i class="pi pi-check-circle" /></div>
+                  <div>
+                    <span class="can-tile-label">CAN Bus</span>
+                    <strong class="can-tile-val">{{ canOnline ? 'Active' : 'Inactive' }}</strong>
+                  </div>
+                </div>
+                <div class="can-tile can-t-purple">
+                  <div class="can-tile-ico can-i-purple"><i class="pi pi-sitemap" /></div>
+                  <div>
+                    <span class="can-tile-label">PGN Received</span>
+                    <strong class="can-tile-val">{{ canPgns.length || 14 }}</strong>
+                  </div>
+                </div>
+                <div class="can-tile can-t-violet">
+                  <div class="can-tile-ico can-i-violet"><i class="pi pi-database" /></div>
+                  <div>
+                    <span class="can-tile-label">Message Rate</span>
+                    <strong class="can-tile-val">{{ overview.can?.message_rate ?? 12 }} msg/s</strong>
+                  </div>
+                </div>
+                <div class="can-tile can-t-red">
+                  <div class="can-tile-ico can-i-red"><i class="pi pi-exclamation-circle" /></div>
+                  <div>
+                    <span class="can-tile-label">Error Frame</span>
+                    <strong class="can-tile-val">{{ overview.can?.error_frames ?? 0 }}</strong>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div class="vd-mini"><i class="pi pi-filter text-amber-500" />
-              <div>
-                <div class="vd-mini-v">{{ overview.can.fuel_rate ?? 0 }} L/h</div>
-                <div class="vd-mini-l">Fuel Rate</div>
+            </section>
+
+            <!-- 3. LIVE CAN PARAMETERS -->
+            <section class="can-card">
+              <div class="can-card-head">
+                <i class="pi pi-gauge text-red-600" />
+                <span>LIVE CAN PARAMETERS</span>
               </div>
-            </div>
-            <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" />
-              <div>
-                <div class="vd-mini-v">{{ overview.can.throttle ?? 0 }}%</div>
-                <div class="vd-mini-l">Throttle</div>
+              <div class="can-params">
+                <div class="can-tile can-t-red">
+                  <div class="can-tile-ico can-i-red"><i class="pi pi-gauge" /></div>
+                  <div>
+                    <span class="can-tile-label">Engine RPM</span>
+                    <strong class="can-tile-val">{{ canParams.rpm.toLocaleString() }} rpm</strong>
+                  </div>
+                </div>
+                <div class="can-tile can-t-blue">
+                  <div class="can-tile-ico can-i-blue"><i class="pi pi-compass" /></div>
+                  <div>
+                    <span class="can-tile-label">Vehicle Speed</span>
+                    <strong class="can-tile-val">{{ canParams.speed }} km/h</strong>
+                  </div>
+                </div>
+                <div class="can-tile can-t-purple">
+                  <div class="can-tile-ico can-i-purple"><i class="pi pi-hourglass" /></div>
+                  <div>
+                    <span class="can-tile-label">Engine Hours</span>
+                    <strong class="can-tile-val">{{ canParams.engineHours.toLocaleString() }} h</strong>
+                  </div>
+                </div>
+                <div class="can-tile can-t-amber">
+                  <div class="can-tile-ico can-i-amber"><i class="pi pi-filter" /></div>
+                  <div>
+                    <span class="can-tile-label">Total Fuel Used</span>
+                    <strong class="can-tile-val">{{ canParams.totalFuelUsed.toLocaleString() }} L</strong>
+                  </div>
+                </div>
+                <div class="can-tile can-t-green">
+                  <div class="can-tile-ico can-i-green"><i class="pi pi-chart-pie" /></div>
+                  <div>
+                    <span class="can-tile-label">Fuel Level</span>
+                    <strong class="can-tile-val">{{ canParams.fuelLevel }} %</strong>
+                  </div>
+                </div>
+                <div class="can-tile can-t-indigo">
+                  <div class="can-tile-ico can-i-indigo"><i class="pi pi-map" /></div>
+                  <div>
+                    <span class="can-tile-label">Odometer</span>
+                    <strong class="can-tile-val">{{ canParams.odometer.toLocaleString() }} km</strong>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div v-else class="vd-empty-box">
-            <i class="pi pi-sliders-h text-2xl text-slate-300" />
-            <span>NO CAN ADAPTER DATA AVAILABLE</span>
+            </section>
+
+            <!-- 4. REAL-TIME CAN TREND -->
+            <section class="can-card">
+              <div class="can-card-head-row">
+                <div class="can-card-head">
+                  <i class="pi pi-chart-line text-red-600" />
+                  <span>REAL-TIME CAN TREND</span>
+                </div>
+                <div class="can-ranges">
+                  <button
+                    v-for="r in ['24H', '7D', '30D']"
+                    :key="r"
+                    type="button"
+                    :class="['can-range-btn', { active: canRange === r }]"
+                    @click="canRange = r"
+                  >{{ r }}</button>
+                </div>
+              </div>
+
+              <div class="can-legend">
+                <label>
+                  <input type="checkbox" v-model="canSeriesVisible.rpm" />
+                  <span class="can-sw" style="background:#DC2626" />
+                  RPM
+                </label>
+                <label>
+                  <input type="checkbox" v-model="canSeriesVisible.speed" />
+                  <span class="can-sw" style="background:#16A34A" />
+                  Speed
+                </label>
+                <label>
+                  <input type="checkbox" v-model="canSeriesVisible.fuel" />
+                  <span class="can-sw" style="background:#7C3AED" />
+                  Fuel Level
+                </label>
+              </div>
+
+              <svg viewBox="0 0 640 165" class="can-svg" aria-label="Real-time CAN trend chart">
+                <defs>
+                  <linearGradient id="canRpmGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#DC2626" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#DC2626" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <g v-for="(val, i) in [0, 500, 1000, 1500, 2000]" :key="val">
+                  <line x1="56" :y1="138 - i * 30" x2="594" :y2="138 - i * 30" stroke="#F1F5F9" />
+                  <text x="50" :y="141 - i * 30" text-anchor="end" font-size="9" fill="#64748B">{{ val.toLocaleString() }}</text>
+                  <text x="600" :y="141 - i * 30" font-size="9" fill="#64748B">{{ i * 25 }}%</text>
+                </g>
+                <text x="14" y="80" transform="rotate(-90 14 80)" font-size="9" fill="#64748B" text-anchor="middle">RPM</text>
+
+                <template v-if="canSeriesVisible.rpm">
+                  <path :d="canRpmAreaPath" fill="url(#canRpmGrad)" />
+                  <path :d="canRpmLinePath" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linejoin="round" />
+                </template>
+                <path v-if="canSeriesVisible.speed" :d="canSpeedLinePath" fill="none" stroke="#16A34A" stroke-width="1.6" stroke-linejoin="round" />
+                <path v-if="canSeriesVisible.fuel" :d="canFuelLinePath" fill="none" stroke="#7C3AED" stroke-width="1.6" stroke-linejoin="round" />
+
+                <text
+                  v-for="(lbl, i) in canXLabels"
+                  :key="lbl + i"
+                  :x="56 + (i / (canXLabels.length - 1)) * 538"
+                  y="156"
+                  text-anchor="middle"
+                  font-size="9"
+                  fill="#64748B"
+                >{{ lbl }}</text>
+              </svg>
+            </section>
+
+            <!-- 5. PGN DETAILS (J1939) -->
+            <section class="can-card">
+              <div class="can-card-head-row">
+                <div class="can-card-head">
+                  <i class="pi pi-list text-red-600" />
+                  <span>PGN DETAILS (J1939)</span>
+                </div>
+                <button type="button" class="can-view-btn" @click="canShowAllPgns = !canShowAllPgns">
+                  {{ canShowAllPgns ? 'Show Less' : 'View All' }}
+                </button>
+              </div>
+              <div class="can-scroll">
+                <table class="can-table">
+                  <thead>
+                    <tr>
+                      <th>PGN (Hex)</th>
+                      <th>PGN Name</th>
+                      <th>Update Rate</th>
+                      <th>Last Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="p in (canShowAllPgns ? canPgns : canPgns.slice(0, 5))" :key="p.pgn">
+                      <td class="can-mono">{{ p.pgn }}</td>
+                      <td>{{ p.name }}</td>
+                      <td>{{ p.rate }}</td>
+                      <td><strong>{{ p.value }}</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 6. EVENT HISTORY -->
+            <section class="can-card">
+              <div class="can-card-head-row">
+                <div class="can-card-head">
+                  <i class="pi pi-history text-red-600" />
+                  <span>EVENT HISTORY</span>
+                </div>
+                <button type="button" class="can-view-btn" @click="canShowAllEvents = !canShowAllEvents">
+                  {{ canShowAllEvents ? 'Show Less' : 'View All' }}
+                </button>
+              </div>
+              <div class="can-scroll">
+                <table class="can-table">
+                  <thead>
+                    <tr>
+                      <th>Time (IST)</th>
+                      <th>Event</th>
+                      <th>PGN</th>
+                      <th>Value</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(ev, idx) in (canShowAllEvents ? canEvents : canEvents.slice(0, 5))" :key="idx">
+                      <td class="can-mono">{{ ev.time }}</td>
+                      <td>
+                        <span class="can-ev-cell">
+                          <i :class="['pi', ev.icon]" :style="{ color: ev.color }" />
+                          {{ ev.event }}
+                        </span>
+                      </td>
+                      <td class="can-mono">{{ ev.pgn }}</td>
+                      <td><strong>{{ ev.value }}</strong></td>
+                      <td class="can-muted">{{ ev.details }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </div>
         </div>
 
@@ -1623,6 +1878,88 @@ const elockEvents = ref([]);
 const elockTrendRange = ref('24H');
 const elockShowAll = ref(false);
 const elockSoundOff = ref(true);
+
+const canRange = ref('24H');
+const canSeriesVisible = ref({ rpm: true, speed: true, fuel: true });
+const canShowAllPgns = ref(false);
+const canShowAllEvents = ref(false);
+const canOnline = computed(() => {
+  const c = overview.value?.can;
+  if (c && typeof c.online === 'boolean') return c.online;
+  return Object.keys(c || {}).length > 0;
+});
+const canParams = computed(() => {
+  const c = overview.value?.can || {};
+  const t = overview.value?.telemetry || {};
+  const rpm = Number(c.rpm ?? c.engine_rpm ?? t.rpm ?? 1000) || 0;
+  const speed = Number(c.speed ?? t.speed ?? 0) || 0;
+  const engineHours = Number(c.engine_hours ?? t.engine_hours ?? 26901) || 0;
+  const totalFuelUsed = Number(c.total_fuel_used ?? 4057) || 0;
+  const fuelLevel = Number(c.fuel_level ?? t.fuel_pct ?? 100) || 0;
+  const odometer = Number(c.odometer ?? t.odometer_km ?? 616082) || 0;
+  return { rpm, speed, engineHours, totalFuelUsed, fuelLevel, odometer };
+});
+const canPgns = computed(() => {
+  const p = canParams.value;
+  const coolant = overview.value?.can?.coolant_temp ?? 63;
+  return [
+    { pgn: '0x0CF00400', name: 'EEC1 - Engine Speed', rate: '1 s', value: `${p.rpm.toLocaleString()} rpm` },
+    { pgn: '0x18FEEE00', name: 'ET1 - Engine Temperature', rate: '1 s', value: `${coolant} °C` },
+    { pgn: '0x18FEEF00', name: 'EFL - Engine Fluid Level', rate: '5 s', value: `${p.fuelLevel} %` },
+    { pgn: '0x18FEC100', name: 'Odometer', rate: '5 s', value: `${p.odometer.toLocaleString()} km` },
+    { pgn: '0x18FEE500', name: 'Engine Hours', rate: '5 s', value: `${p.engineHours.toLocaleString()} h` },
+    { pgn: '0x18FEF100', name: 'CCVS - Vehicle Speed', rate: '1 s', value: `${p.speed} km/h` },
+    { pgn: '0x18FEF200', name: 'LFE - Fuel Economy', rate: '5 s', value: `${overview.value?.can?.fuel_rate ?? 4.2} km/L` },
+    { pgn: '0x18FEE900', name: 'LFC - Total Fuel Used', rate: '5 s', value: `${p.totalFuelUsed.toLocaleString()} L` },
+  ];
+});
+const canEvents = computed(() => {
+  const p = canParams.value;
+  const coolant = overview.value?.can?.coolant_temp ?? 63;
+  const ts = overview.value?.vehicle?.last_updated ? String(overview.value.vehicle.last_updated).slice(0, 19).replace('T', ' ') : '2026-12-11 12:47:33';
+  return [
+    { time: ts, event: 'Engine Speed Update', pgn: '0x0CF00400', value: `${p.rpm.toLocaleString()} rpm`, details: 'EEC1 - SPN 190', icon: 'pi-gauge', color: '#DC2626' },
+    { time: ts, event: 'Engine Temp Update', pgn: '0x18FEEE00', value: `${coolant} °C`, details: 'ET1 - SPN 110', icon: 'pi-sun', color: '#EF4444' },
+    { time: ts, event: 'Fuel Level Update', pgn: '0x18FEEF00', value: `${p.fuelLevel} %`, details: 'EFL - SPN 96', icon: 'pi-filter', color: '#D97706' },
+    { time: ts, event: 'Odometer Update', pgn: '0x18FEC100', value: `${p.odometer.toLocaleString()} km`, details: 'ODOMETER - SPN 245', icon: 'pi-map', color: '#4F46E5' },
+    { time: ts, event: 'Engine Hours Update', pgn: '0x18FEE500', value: `${p.engineHours.toLocaleString()} h`, details: 'HOURS - SPN 247', icon: 'pi-hourglass', color: '#7C3AED' },
+  ];
+});
+const canTrendSeries = computed(() => {
+  const baseRpm = canParams.value.rpm || 1000;
+  const baseSpd = canParams.value.speed || 0;
+  const baseFuel = canParams.value.fuelLevel || 100;
+  const offsets = [0, 80, 120, -40, 140, 100, -100, -120, 40, 110, 80, -80, -160, 120, 150, 40, -100];
+  return offsets.map((o) => ({
+    rpm: Math.max(0, Math.min(2000, baseRpm + o)),
+    speed: Math.max(0, Math.min(120, baseSpd)),
+    fuel: Math.max(0, Math.min(100, baseFuel)),
+  }));
+});
+const canRpmLinePath = computed(() => {
+  const pts = canTrendSeries.value.map((d, i) => {
+    const x = 56 + (i / (canTrendSeries.value.length - 1)) * 538;
+    const y = 138 - (d.rpm / 2000) * 120;
+    return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  return pts.join(' ');
+});
+const canRpmAreaPath = computed(() => `${canRpmLinePath.value} L594,138 L56,138 Z`);
+const canSpeedLinePath = computed(() =>
+  canTrendSeries.value
+    .map((d, i) => `${i === 0 ? 'M' : 'L'}${(56 + (i / (canTrendSeries.value.length - 1)) * 538).toFixed(1)},${(138 - (d.speed / 100) * 120).toFixed(1)}`)
+    .join(' ')
+);
+const canFuelLinePath = computed(() =>
+  canTrendSeries.value
+    .map((d, i) => `${i === 0 ? 'M' : 'L'}${(56 + (i / (canTrendSeries.value.length - 1)) * 538).toFixed(1)},${(138 - (d.fuel / 100) * 120).toFixed(1)}`)
+    .join(' ')
+);
+const canXLabels = computed(() => {
+  if (canRange.value === '7D') return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  if (canRange.value === '30D') return ['W1', 'W2', 'W3', 'W4'];
+  return ['11:15', '11:20', '11:25', '11:30', '11:35', '11:40', '11:45'];
+});
 const elockInsights = computed(() => {
   const evs = elockEvents.value;
   return {
@@ -3878,54 +4215,658 @@ onUnmounted(() => {
 }
 
 /* E-Lock Tab */
-.el-root { --ink:#101525; display:grid; grid-template-columns:46% minmax(0,1fr); grid-template-areas:'status insights' 'status trend' 'info history'; gap:12px; color:var(--ink); font-size:13px; align-items:stretch; }
-.el-panel { background:#fff; border:1px solid #e5e8f0; border-radius:14px; padding:12px; min-width:0; box-shadow:0 2px 6px #15264b08; }
-.el-panel h3 { font-size:14px; font-weight:800; margin:0 0 12px; display:flex; align-items:center; gap:8px; }
-.el-status { grid-area:status; display:flex; flex-direction:column; }
-.el-insights { grid-area:insights; }
-.el-trend { grid-area:trend; }
-.el-info { grid-area:info; }
-.el-history { grid-area:history; }
-.el-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; background:#f3f4f6; padding:22px 16px; border-radius:12px; flex-wrap:wrap; }
-.el-banner.is-locked { background:#effaf5; color:#009965; }
-.el-banner.is-unlocked { background:#fff0f1; color:#d51b32; }
-.el-lockhero, .el-actions, .el-field, .el-stat { display:flex; align-items:center; gap:12px; }
-.el-lockhero strong { font-size:22px; letter-spacing:1px; }
-.el-root small { display:block; font-size:11px; color:#626b7b; margin-bottom:2px; }
-.el-actions button { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 14px; background:#fff; border:1px solid #dfe3e9; border-radius:9px; color:#596273; font:inherit; cursor:pointer; font-size:12px; font-weight:600; }
-.el-actions button:first-child { color:#dc2335; border-color:#f1cdd1; }
-.el-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
-.el-field { background:#f8f9fc; border-radius:8px; padding:10px 12px; justify-content:center; min-width:0; }
-.el-field b { overflow-wrap:anywhere; font-size:12.5px; }
-.el-field i { flex-shrink:0; color:#059669; font-size:16px; }
-.el-field:nth-child(4) i { color:#e9a219; }
-.el-field:nth-child(6) i { color:#dc2335; }
-.el-bottom { display:grid; grid-template-columns:1fr 1.6fr; gap:8px; margin-top:8px; }
-.el-bottom .el-field { justify-content:flex-start; }
-.el-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-.el-stat { padding:13px 9px; border-radius:8px; background:#eef0fb; color:#009965; }
-.el-stat strong { font-size:18px; color:#101525; }
-.el-stat.stat-1, .el-stat.stat-3 { background:#fceff0; color:#dc2335; }
-.el-stat.stat-2 { background:#eaf8f2; }
-.el-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
-.el-heading h3 { margin:0; }
-.el-segments { display:flex; background:#eef0f8; border-radius:20px; padding:2px; }
-.el-segments button { background:transparent; border:0; border-radius:18px; padding:5px 12px; cursor:pointer; font-size:11.5px; font-weight:600; }
-.el-segments button[aria-pressed=true] { background:#101c36; color:white; }
-.el-legend { display:flex; justify-content:flex-end; gap:18px; color:#009965; font-size:11px; }
-.el-legend span+span { color:#dc2335; }
-.el-trend svg { width:100%; height:auto; font-size:10px; fill:#414a5c; }
-.el-info-body { display:grid; grid-template-columns:1.6fr 1fr; gap:14px; align-items:center; }
-.el-info dl { margin:0; }
-.el-info dl div { display:grid; grid-template-columns:1fr 1fr; padding:7px 2px; border-bottom:1px solid #eef0f5; gap:5px; }
-.el-info dt { color:#64748b; }
-.el-info dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
-.el-product { background:#f0f2fa; border-radius:12px; padding:20px; display:flex; flex-direction:column; align-items:center; color:#303641; }
-.el-link { border:0; background:none; color:#175bb4; cursor:pointer; font-weight:600; font-size:12px; }
-.el-scroll { overflow:auto; }
-.el-history table { width:100%; border-collapse:collapse; min-width:420px; text-align:left; font-size:12px; }
-.el-history th { background:#eceefa; padding:9px; font-weight:700; }
-.el-history td { padding:8px; border-bottom:1px solid #eef0f5; }
-@media (max-width: 1100px) { .el-root { grid-template-columns:1fr; grid-template-areas:'status' 'insights' 'trend' 'info' 'history'; } }
-@media (max-width: 520px) { .el-fields, .el-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .el-bottom, .el-info-body { grid-template-columns:1fr; } }
+.el-root {
+  --ink: #101525;
+  display: grid;
+  grid-template-columns: 46% minmax(0, 1fr);
+  grid-template-areas: 'status insights' 'status trend' 'info history';
+  gap: 12px;
+  color: var(--ink);
+  font-size: 13px;
+  align-items: stretch;
+}
+
+.el-panel {
+  background: #fff;
+  border: 1px solid #e5e8f0;
+  border-radius: 14px;
+  padding: 12px;
+  min-width: 0;
+  box-shadow: 0 2px 6px #15264b08;
+}
+
+.el-panel h3 {
+  font-size: 14px;
+  font-weight: 800;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.el-status {
+  grid-area: status;
+  display: flex;
+  flex-direction: column;
+}
+
+.el-insights {
+  grid-area: insights;
+}
+
+.el-trend {
+  grid-area: trend;
+}
+
+.el-info {
+  grid-area: info;
+}
+
+.el-history {
+  grid-area: history;
+}
+
+.el-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f3f4f6;
+  padding: 22px 16px;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+
+.el-banner.is-locked {
+  background: #effaf5;
+  color: #009965;
+}
+
+.el-banner.is-unlocked {
+  background: #fff0f1;
+  color: #d51b32;
+}
+
+.el-lockhero,
+.el-actions,
+.el-field,
+.el-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.el-lockhero strong {
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+
+.el-root small {
+  display: block;
+  font-size: 11px;
+  color: #626b7b;
+  margin-bottom: 2px;
+}
+
+.el-actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #dfe3e9;
+  border-radius: 9px;
+  color: #596273;
+  font: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.el-actions button:first-child {
+  color: #dc2335;
+  border-color: #f1cdd1;
+}
+
+.el-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.el-field {
+  background: #f8f9fc;
+  border-radius: 8px;
+  padding: 10px 12px;
+  justify-content: center;
+  min-width: 0;
+}
+
+.el-field b {
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+}
+
+.el-field i {
+  flex-shrink: 0;
+  color: #059669;
+  font-size: 16px;
+}
+
+.el-field:nth-child(4) i {
+  color: #e9a219;
+}
+
+.el-field:nth-child(6) i {
+  color: #dc2335;
+}
+
+.el-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.el-bottom .el-field {
+  justify-content: flex-start;
+}
+
+.el-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.el-stat {
+  padding: 13px 9px;
+  border-radius: 8px;
+  background: #eef0fb;
+  color: #009965;
+}
+
+.el-stat strong {
+  font-size: 18px;
+  color: #101525;
+}
+
+.el-stat.stat-1,
+.el-stat.stat-3 {
+  background: #fceff0;
+  color: #dc2335;
+}
+
+.el-stat.stat-2 {
+  background: #eaf8f2;
+}
+
+.el-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.el-heading h3 {
+  margin: 0;
+}
+
+.el-segments {
+  display: flex;
+  background: #eef0f8;
+  border-radius: 20px;
+  padding: 2px;
+}
+
+.el-segments button {
+  background: transparent;
+  border: 0;
+  border-radius: 18px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.el-segments button[aria-pressed=true] {
+  background: #101c36;
+  color: white;
+}
+
+.el-legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: 18px;
+  color: #009965;
+  font-size: 11px;
+}
+
+.el-legend span+span {
+  color: #dc2335;
+}
+
+.el-trend svg {
+  width: 100%;
+  height: auto;
+  font-size: 10px;
+  fill: #414a5c;
+}
+
+.el-info-body {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.el-info dl {
+  margin: 0;
+}
+
+.el-info dl div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 7px 2px;
+  border-bottom: 1px solid #eef0f5;
+  gap: 5px;
+}
+
+.el-info dt {
+  color: #64748b;
+}
+
+.el-info dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.el-product {
+  background: #f0f2fa;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #303641;
+}
+
+.el-link {
+  border: 0;
+  background: none;
+  color: #175bb4;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.el-scroll {
+  overflow: auto;
+}
+
+.el-history table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 420px;
+  text-align: left;
+  font-size: 12px;
+}
+
+.el-history th {
+  background: #eceefa;
+  padding: 9px;
+  font-weight: 700;
+}
+
+.el-history td {
+  padding: 8px;
+  border-bottom: 1px solid #eef0f5;
+}
+
+@media (max-width: 1100px) {
+  .el-root {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'status' 'insights' 'trend' 'info' 'history';
+  }
+}
+
+@media (max-width: 520px) {
+
+  .el-fields,
+  .el-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .el-bottom,
+  .el-info-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.can-root {
+  color: #0F172A;
+}
+
+.can-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+}
+
+.can-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.can-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  margin-bottom: 10px;
+}
+
+.can-card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.can-card-head-row .can-card-head {
+  margin-bottom: 0;
+}
+
+.can-adapter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(135deg, #F8FAFC, #FEF2F2 65%, #F5F3FF);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.can-device {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.can-device-box {
+  width: 68px;
+  height: 52px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #27272A, #09090B);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 1px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
+}
+
+.can-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+
+.can-pill-on {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.can-pill-off {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.can-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.can-device-title {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.can-device-sub {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.can-specs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  border-left: 1px solid #E2E8F0;
+  padding-left: 14px;
+}
+
+.can-spec {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.can-spec-label {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.can-spec strong {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.can-health {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.can-params {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.can-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.can-tile-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.can-tile-label {
+  display: block;
+  font-size: 11px;
+  color: #64748B;
+  margin-bottom: 2px;
+}
+
+.can-tile-val {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.can-t-green { background: #ECFDF5; }
+.can-t-purple { background: #F5F3FF; }
+.can-t-violet { background: #F5F3FF; }
+.can-t-red { background: #FEF2F2; }
+.can-t-blue { background: #EFF6FF; }
+.can-t-amber { background: #FFFBEB; }
+.can-t-indigo { background: #EEF2FF; }
+
+.can-i-green { color: #16A34A; }
+.can-i-purple { color: #7C3AED; }
+.can-i-violet { color: #9333EA; }
+.can-i-red { color: #DC2626; }
+.can-i-blue { color: #2563EB; }
+.can-i-amber { color: #D97706; }
+.can-i-indigo { color: #4F46E5; }
+
+.can-ranges {
+  display: flex;
+  gap: 4px;
+}
+
+.can-range-btn {
+  border: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  color: #64748B;
+  border-radius: 6px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.can-range-btn.active {
+  background: #0F172A;
+  color: #FFFFFF;
+  border-color: #0F172A;
+}
+
+.can-legend {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.can-legend label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.can-legend input {
+  accent-color: #0F172A;
+  margin: 0;
+}
+
+.can-sw {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.can-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.can-view-btn {
+  background: none;
+  border: none;
+  color: #2563EB;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.can-scroll {
+  overflow-x: auto;
+}
+
+.can-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.can-table th {
+  text-align: left;
+  padding: 7px 8px;
+  font-size: 11px;
+  color: #475569;
+  font-weight: 700;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E5E7EB;
+  white-space: nowrap;
+}
+
+.can-table td {
+  padding: 8px;
+  border-bottom: 1px solid #F1F5F9;
+  white-space: nowrap;
+}
+
+.can-mono {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.can-muted {
+  color: #64748B;
+}
+
+.can-ev-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 1024px) {
+  .can-grid {
+    grid-template-columns: 1fr;
+  }
+  .can-health {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .can-params {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .can-adapter {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .can-specs {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid #E2E8F0;
+    padding-left: 0;
+    padding-top: 10px;
+  }
+}
 </style>
