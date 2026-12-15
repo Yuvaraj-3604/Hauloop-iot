@@ -1377,161 +1377,189 @@
         </div>
 
         <!-- ==================== TAB 6: AI DASHCAM (2x2 Grid: CH1/CH2 Left, Events/Recordings Right) ==================== -->
-        <div v-else-if="activeTab === 'dashcam'" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
-          <!-- Left Column: Live Dashcam Feed (CH1 top + CH2 bottom) -->
-          <div v-if="camStream1 || camStream2" class="vd-cam-player h-[416px] overflow-hidden self-start">
-            <iframe :src="camStream1 || camStream2" class="w-full h-[456px] flex-none border-0 bg-black"
-              allow="autoplay; fullscreen" />
-          </div>
-          <div v-else class="flex flex-col gap-3">
-            <div class="vd-cam-player">
-              <div class="vd-cam-bar flex items-center justify-between">
-                <span>{{ selectedVehicle }} &nbsp; CH1 &nbsp; FRONT CAMERA</span>
-                <div class="flex items-center gap-2">
-                  <button
-                    class="px-2 py-0.5 rounded text-[10px] font-bold border-0 cursor-pointer flex items-center gap-1"
-                    :class="recording.CH1 ? 'bg-red-600 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'"
-                    @click="toggleRecord('CH1')">
-                    <span class="w-1.5 h-1.5 rounded-full"
-                      :class="recording.CH1 ? 'bg-white animate-pulse' : 'bg-red-500'" />
-                    {{ recording.CH1 ? 'STOP' : 'RECORD' }}
-                  </button>
-                  <span class="text-[10px]" :class="dashcamConnected ? 'text-emerald-400' : 'text-red-400'">● {{
-                    dashcamConnected ? 'CONNECTED' : 'DISCONNECTED' }}</span>
-                </div>
-              </div>
-              <div class="vd-cam-road">
-                <iframe v-if="camStream1" :src="camStream1" class="w-full h-full border-0 bg-black"
-                  allow="autoplay; fullscreen" />
-                <svg v-else viewBox="0 0 400 220" class="w-full h-full" preserveAspectRatio="none">
-                  <rect width="400" height="220" fill="#1e293b" />
-                  <polygon points="175,85 225,85 370,220 30,220" fill="#334155" />
-                  <line x1="200" y1="90" x2="200" y2="112" stroke="#e2e8f0" stroke-width="3" />
-                  <line x1="200" y1="124" x2="200" y2="150" stroke="#e2e8f0" stroke-width="3" />
-                  <line x1="200" y1="164" x2="200" y2="194" stroke="#e2e8f0" stroke-width="3" />
-                </svg>
-              </div>
-              <div class="vd-cam-bar">{{ dashcamConnected ? 'CONNECTED' : 'DISCONNECTED' }} &nbsp; {{ camTime }}</div>
-            </div>
+        <div v-else-if="activeTab === 'dashcam'" class="dc-root">
+          <div class="dc-top">
+            <section class="dc-card">
+              <header>
+                <h3>
+                  AI DASHCAM – LIVE VIEW
+                  <span :class="dashcamConnected ? 'dc-green' : 'dc-gray'">{{ dashcamConnected ? '● Live' : '● Offline' }}</span>
+                </h3>
+                <span v-if="recording.CH1 || recording.CH2" class="dc-red">● REC</span>
+              </header>
 
-            <div class="vd-cam-player">
-              <div class="vd-cam-bar flex items-center justify-between">
-                <span>{{ selectedVehicle }} &nbsp; CH2 &nbsp; CABIN CAMERA</span>
-                <div class="flex items-center gap-2">
-                  <button
-                    class="px-2 py-0.5 rounded text-[10px] font-bold border-0 cursor-pointer flex items-center gap-1"
-                    :class="recording.CH2 ? 'bg-red-600 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'"
-                    @click="toggleRecord('CH2')">
-                    <span class="w-1.5 h-1.5 rounded-full"
-                      :class="recording.CH2 ? 'bg-white animate-pulse' : 'bg-red-500'" />
-                    {{ recording.CH2 ? 'STOP' : 'RECORD' }}
-                  </button>
-                  <span class="text-[10px]" :class="dashcamConnected ? 'text-emerald-400' : 'text-red-400'">● {{
-                    dashcamConnected ? 'CONNECTED' : 'DISCONNECTED' }}</span>
-                </div>
-              </div>
-              <div class="vd-cam-road">
-                <iframe v-if="camStream2" :src="camStream2" class="w-full h-full border-0 bg-black"
-                  allow="autoplay; fullscreen" />
-                <svg v-else viewBox="0 0 400 220" class="w-full h-full" preserveAspectRatio="none">
-                  <rect width="400" height="220" fill="#1e293b" />
-                  <circle cx="200" cy="92" r="24" fill="#334155" />
-                  <path d="M150 185 C150 140 250 140 250 185" fill="#334155" />
-                </svg>
-              </div>
-              <div class="vd-cam-bar">{{ dashcamConnected ? 'CONNECTED' : 'DISCONNECTED' }} &nbsp; {{ camTime }}</div>
-            </div>
-          </div>
-
-          <!-- Right Column: Dashcam Event History + Dashcam Recording -->
-          <div class="flex flex-col gap-3">
-            <div class="vd-card flex-1 flex flex-col">
-              <div class="flex items-center justify-between">
-                <div class="vd-sec-title">DASHCAM EVENT HISTORY</div>
-                <button
-                  class="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer bg-transparent border-0"
-                  @click="loadActive">
-                  <i class="pi pi-refresh text-[11px]" /> Refresh
-                </button>
-              </div>
-              <div v-if="dashcamEvents.length" class="flex flex-col gap-2.5 mt-3 max-h-[260px] overflow-y-auto pr-1">
-                <div v-for="(ev, i) in dashcamEvents" :key="i"
-                  class="border border-slate-200 rounded-xl p-3 bg-white text-xs">
-                  <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span
-                        class="px-2 py-0.5 rounded-md border text-[10.5px] font-bold bg-red-50 text-red-700 border-red-200">
-                        <i class="pi pi-video text-[10px] mr-1" /> AI DASHCAM
-                      </span>
-                    </div>
-                    <span class="text-[11px] text-slate-400">{{ (ev.ts || '').slice(0, 16) }}</span>
+              <div :class="['dc-feeds', { dual: dcChannelMode === 'Both' }]">
+                <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH1 (Road)'" class="dc-feed">
+                  <div class="dc-screen">
+                    <iframe v-if="camStream1 && dashcamConnected" :src="camStream1" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen" />
+                    <img v-else src="/ui-assets/dashcam/road.webp" alt="CH1 Road Front" />
+                    <span class="dc-channel">CH1 – Road (Front)</span>
                   </div>
-                  <div class="font-semibold text-slate-800">{{ ev.title || 'Dashcam Event' }}</div>
-                  <div v-if="ev.text" class="text-[11px] text-slate-600 mt-0.5">{{ ev.text }}</div>
-                  <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
-                    <i class="pi pi-clock text-[10px]" /> {{ ev.ts || '—' }}
-                  </div>
-                  <div v-if="resolvedAddress || overview.location?.area"
-                    class="text-[11px] text-blue-600 mt-0.5 flex items-center gap-1 truncate">
-                    <i class="pi pi-map-marker text-[10px]" /> {{ resolvedAddress || overview.location.area }}
-                  </div>
-                </div>
-              </div>
-              <div v-else class="vd-empty-box flex-1">
-                <i class="pi pi-video text-2xl text-slate-300" />
-                <span>NO DASHCAM EVENTS RECORDED</span>
-              </div>
-            </div>
-
-            <div class="vd-card flex-1 flex flex-col">
-              <div class="flex items-center justify-between">
-                <div class="vd-sec-title">DASHCAM RECORDING</div>
-                <button
-                  class="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer bg-transparent border-0"
-                  @click="loadActive">
-                  <i class="pi pi-refresh text-[11px]" /> Refresh
-                </button>
-              </div>
-              <div v-if="activeRecordingUrl" class="mt-2 rounded-lg overflow-hidden bg-black relative">
-                <button
-                  class="absolute top-2 right-2 z-10 bg-slate-900/80 hover:bg-red-600 text-white border-0 rounded-md px-2 py-1 text-[11px] font-semibold cursor-pointer flex items-center gap-1"
-                  @click="activeRecordingUrl = ''">
-                  <i class="pi pi-times text-[10px]" /> Close
-                </button>
-                <video :src="activeRecordingUrl" controls autoplay class="w-full max-h-[200px]" />
-              </div>
-              <div v-if="dashcamRecordings.length" class="mt-2 flex-1 overflow-y-auto max-h-[220px]">
-                <div v-for="(rec, i) in dashcamRecordings" :key="i"
-                  class="flex items-center justify-between text-xs py-2 border-b border-slate-100 gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <i class="pi pi-video text-red-600 shrink-0" />
-                    <div class="min-w-0">
-                      <strong class="text-slate-800 block truncate">{{ rec.vehicle || selectedVehicle }} · {{
-                        rec.channel ||
-                        rec.ch || 'CH1' }}</strong>
-                      <div class="text-[11px] text-slate-500 truncate">{{ rec.startedAt || rec.created_at || '' }} {{
-                        rec.endedAt ? '– ' + rec.endedAt : '' }}</div>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <span v-if="rec.duration != null"
-                      class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-semibold text-[11px]">{{ rec.duration
-                      }}s</span>
-                    <button v-if="recordingUrl(rec)" class="vd-btn-out !py-1 !px-2 !text-[11px]"
-                      @click="activeRecordingUrl = recordingUrl(rec)">
-                      <i class="pi pi-play text-[10px]" /> View
+                  <div class="dc-controls">
+                    <button type="button" aria-label="Play or pause CH1" @click="dcPaused.CH1 = !dcPaused.CH1">
+                      <i :class="['pi', dcPaused.CH1 ? 'pi-play' : 'pi-pause']" />
                     </button>
-                    <a v-if="recordingUrl(rec)" :href="recordingUrl(rec)" download
-                      class="vd-btn-red !py-1 !px-2 !text-[11px] no-underline">
-                      <i class="pi pi-download text-[10px]" />
-                    </a>
+                    <span>{{ dashcamConnected ? '● Live' : '● Offline' }}</span>
+                    <button type="button" aria-label="Mute CH1" @click="dcMuted.CH1 = !dcMuted.CH1">
+                      <i :class="['pi', dcMuted.CH1 ? 'pi-volume-off' : 'pi-volume-up']" />
+                    </button>
+                    <button type="button" aria-label="Snapshot CH1" @click="dcSnapshot('CH1')"><i class="pi pi-camera" /></button>
+                  </div>
+                </div>
+
+                <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH2 (Driver)'" class="dc-feed">
+                  <div class="dc-screen">
+                    <iframe v-if="camStream2 && dashcamConnected" :src="camStream2" class="w-full h-full border-0 bg-black" allow="autoplay; fullscreen" />
+                    <img v-else src="/ui-assets/dashcam/driver.webp" alt="CH2 Driver DMS" />
+                    <span class="dc-channel">CH2 – Driver (DMS)</span>
+                  </div>
+                  <div class="dc-controls">
+                    <button type="button" aria-label="Play or pause CH2" @click="dcPaused.CH2 = !dcPaused.CH2">
+                      <i :class="['pi', dcPaused.CH2 ? 'pi-play' : 'pi-pause']" />
+                    </button>
+                    <span>{{ dashcamConnected ? '● Live' : '● Offline' }}</span>
+                    <button type="button" aria-label="Mute CH2" @click="dcMuted.CH2 = !dcMuted.CH2">
+                      <i :class="['pi', dcMuted.CH2 ? 'pi-volume-off' : 'pi-volume-up']" />
+                    </button>
+                    <button type="button" aria-label="Snapshot CH2" @click="dcSnapshot('CH2')"><i class="pi pi-camera" /></button>
                   </div>
                 </div>
               </div>
-              <div v-else class="vd-empty-box flex-1">
-                <span>NO RECORDINGS SAVED YET</span>
+
+              <div class="dc-toolbar">
+                <b>Channel View:</b>
+                <button
+                  v-for="m in ['Both', 'CH1 (Road)', 'CH2 (Driver)']"
+                  :key="m"
+                  type="button"
+                  :class="{ active: dcChannelMode === m }"
+                  @click="dcChannelMode = m"
+                >{{ m }}</button>
+                <button type="button" @click="dcSnapshot('CH1')"><i class="pi pi-camera" /> Snapshot</button>
+                <button type="button" @click="toggleRecord('CH1')"><span class="dc-red">●</span> {{ recording.CH1 ? 'Stop' : 'Record' }}</button>
+                <button type="button" @click="loadActive"><i class="pi pi-refresh" /></button>
               </div>
+            </section>
+
+            <div class="dc-stack">
+              <section class="dc-card">
+                <header>
+                  <h3>AI SAFETY INSIGHTS (24H)</h3>
+                  <button type="button" class="link" @click="dcShowAllRec = true">View All</button>
+                </header>
+                <div class="dc-insights">
+                  <button type="button" class="dc-insight color0">
+                    <i class="pi pi-user" />
+                    <div>Fatigue<strong>{{ dcInsightCounts.fatigue }} <small>Events</small></strong></div>
+                  </button>
+                  <button type="button" class="dc-insight color1">
+                    <i class="pi pi-exclamation-triangle" />
+                    <div>Distraction<strong>{{ dcInsightCounts.distraction }} <small>Events</small></strong></div>
+                  </button>
+                  <button type="button" class="dc-insight color2">
+                    <i class="pi pi-shield" />
+                    <div>No Seatbelt<strong>{{ dcInsightCounts.seatbelt }} <small>Events</small></strong></div>
+                  </button>
+                  <button type="button" class="dc-insight color3">
+                    <i class="pi pi-gauge" />
+                    <div>Overspeeding<strong>{{ dcInsightCounts.overspeeding }} <small>Events</small></strong></div>
+                  </button>
+                </div>
+              </section>
+
+              <section class="dc-card">
+                <header>
+                  <h3>AI EVENT TIMELINE ({{ dcRange }})</h3>
+                  <div class="dc-segments">
+                    <button
+                      v-for="r in ['24H', '7D', '30D']"
+                      :key="r"
+                      type="button"
+                      :class="{ selected: dcRange === r }"
+                      @click="dcRange = r"
+                    >{{ r }}</button>
+                  </div>
+                </header>
+                <div class="dc-timeline">
+                  <div class="dc-track" />
+                  <button
+                    v-for="(ev, i) in dashcamEvents.slice(0, 8)"
+                    :key="i"
+                    type="button"
+                    :class="['dc-event', `color${i % 4}`]"
+                    :style="{ left: `${Math.min(96, Math.max(4, 10 + i * 12))}%` }"
+                    :title="ev.title || 'Dashcam Event'"
+                  >●</button>
+                  <div class="dc-ticks">
+                    <span v-for="t in (dcRange === '24H' ? ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00', '24:00'] : dcRange === '7D' ? ['Day 1', 'Day 3', 'Day 5', 'Day 7'] : ['Day 1', 'Day 10', 'Day 20', 'Day 30'])" :key="t">{{ t }}</span>
+                  </div>
+                </div>
+              </section>
             </div>
+          </div>
+
+          <div class="dc-bottom">
+            <section class="dc-card">
+              <header><h3>DEVICE INFORMATION</h3></header>
+              <div class="dc-device">
+                <dl>
+                  <div><dt>Manufacturer</dt><dd>Jimi IoT</dd></div>
+                  <div><dt>Model</dt><dd>JC261</dd></div>
+                  <div><dt>Device Type</dt><dd>AI Dashcam (DMS + ADAS)</dd></div>
+                  <div><dt>Device ID</dt><dd>{{ overview.dashcam?.device_id || overview.vehicle?.dashcam_imei || '—' }}</dd></div>
+                  <div><dt>Firmware Version</dt><dd>{{ overview.dashcam?.firmware || 'V2.3.9' }}</dd></div>
+                  <div><dt>SIM</dt><dd>{{ overview.dashcam?.sim || 'SIM1 (Airtel)' }}</dd></div>
+                  <div><dt>Storage</dt><dd>{{ overview.dashcam?.storage_gb ?? 128 }} GB ({{ overview.dashcam?.storage_used_pct ?? 36 }}% Used)</dd></div>
+                  <div><dt>Last Heartbeat</dt><dd>{{ vehicleLastUpdateDisplay || '—' }}</dd></div>
+                </dl>
+                <img src="/ui-assets/dashcam/device.webp" alt="JC261 Dashcam" />
+              </div>
+              <progress max="100" :value="overview.dashcam?.storage_used_pct ?? 36" />
+            </section>
+
+            <section class="dc-card">
+              <header>
+                <h3>RECORDINGS</h3>
+                <button type="button" class="link" @click="dcShowAllRec = !dcShowAllRec">{{ dcShowAllRec ? 'Show Less' : 'View All' }}</button>
+              </header>
+              <div class="dc-toolbar">
+                <button
+                  v-for="c in ['All', 'Event', 'Manual', 'Scheduled']"
+                  :key="c"
+                  type="button"
+                  :class="{ active: dcRecCategory === c }"
+                  @click="dcRecCategory = c"
+                >{{ c }} ({{ c === 'All' ? dashcamRecordings.length : 0 }})</button>
+              </div>
+              <div class="dc-tablewrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Time (IST)</th>
+                      <th>Channel</th>
+                      <th>Duration</th>
+                      <th>Event Type</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(rec, i) in (dcShowAllRec ? dashcamRecordings : dashcamRecordings.slice(0, 3))" :key="i">
+                      <td>{{ rec.startedAt || rec.created_at || '—' }}</td>
+                      <td>{{ rec.channel || rec.ch || 'CH1' }}</td>
+                      <td>{{ rec.duration != null ? `${rec.duration}s` : '—' }}</td>
+                      <td>{{ rec.event || 'Recording' }}</td>
+                      <td>
+                        <div class="dc-actions">
+                          <button v-if="recordingUrl(rec)" type="button" aria-label="Play" @click="activeRecordingUrl = recordingUrl(rec)"><i class="pi pi-play" /></button>
+                          <a v-if="recordingUrl(rec)" :href="recordingUrl(rec)" download aria-label="Download"><i class="pi pi-download" /></a>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p v-if="!dashcamRecordings.length" class="text-xs text-slate-400 text-center py-4">No recordings available.</p>
+              </div>
+            </section>
           </div>
         </div>
 
@@ -2570,6 +2598,28 @@ const dashcamRecordings = ref([]);
 const dashcamEvents = ref([]);
 const camStream1 = ref('');
 const camStream2 = ref('');
+const dcChannelMode = ref('Both');
+const dcRange = ref('24H');
+const dcRecCategory = ref('All');
+const dcShowAllRec = ref(false);
+const dcPaused = ref({ CH1: false, CH2: false });
+const dcMuted = ref({ CH1: true, CH2: true });
+const dcInsightCounts = computed(() => {
+  const evs = dashcamEvents.value || [];
+  const count = (kw) => evs.filter((e) => `${e.title || ''} ${e.text || ''}`.toLowerCase().includes(kw)).length;
+  return {
+    fatigue: count('fatigue'),
+    distraction: count('distract'),
+    seatbelt: count('seatbelt'),
+    overspeeding: count('speed'),
+  };
+});
+function dcSnapshot(ch) {
+  const a = document.createElement('a');
+  a.href = ch === 'CH2' ? '/ui-assets/dashcam/driver.webp' : '/ui-assets/dashcam/road.webp';
+  a.download = `${selectedVehicle.value}-${ch}.webp`;
+  a.click();
+}
 const activeRecordingUrl = ref('');
 
 function recordingUrl(rec) {
@@ -5858,4 +5908,57 @@ onUnmounted(() => {
 .th-timeline li:last-child { border-color: transparent; }
 .th-expanded { position: fixed; inset: 6vh 8vw; z-index: 1000; overflow: auto; box-shadow: 0 0 0 100vmax #14233f66; }
 @media (max-width: 1150px) { .th-grid { grid-template-columns: 1fr; } }
+
+.dc-root { font-size: 13px; color: #111827; display: grid; gap: 12px; }
+.dc-top, .dc-bottom { display: grid; gap: 12px; grid-template-columns: 1.46fr 1fr; align-items: stretch; }
+.dc-bottom { grid-template-columns: 0.72fr 1fr; }
+.dc-stack { display: grid; gap: 12px; }
+.dc-card { background: #fff; border: 1px solid #e6e9f1; border-radius: 14px; padding: 14px; min-width: 0; box-shadow: 0 2px 5px #19274508; }
+.dc-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.dc-card h3 { font-size: 14px; font-weight: 800; margin: 0; }
+.dc-root button { cursor: pointer; background: #fff; color: #101827; border: 1px solid #e2e5ed; border-radius: 8px; padding: 7px 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.dc-root .active { background: #e50914; color: #fff; border-color: #e50914; }
+.dc-root .link { border: 0; color: #1559c5; font-weight: 700; }
+.dc-green, .dc-gray { display: inline-block; font-size: 11px; border-radius: 20px; padding: 4px 9px; margin-left: 6px; background: #d9f9e5; color: #07843a; }
+.dc-gray { background: #edf0f5; color: #64748b; }
+.dc-red { color: #e50914; }
+.dc-feeds { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.dc-feeds.dual { grid-template-columns: 1fr 1fr; }
+.dc-feed { border-radius: 10px; overflow: hidden; background: #15181d; min-width: 0; }
+.dc-screen { position: relative; aspect-ratio: 16 / 9; background: #20252e; }
+.dc-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dc-channel { position: absolute; left: 9px; top: 9px; background: #101820c9; color: #fff; padding: 5px 8px; border-radius: 6px; font-weight: 700; font-size: 11px; }
+.dc-controls { display: flex; align-items: center; gap: 7px; padding: 6px 8px; color: #fff; }
+.dc-controls span { flex: 1; font-size: 11px; }
+.dc-controls button { border: 0; color: #fff; background: transparent; padding: 4px; }
+.dc-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.dc-toolbar button { font-size: 11px; }
+.dc-insights { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dc-root .dc-insight { justify-content: flex-start; text-align: left; border: 0; padding: 12px; gap: 13px; }
+.dc-insight i { font-size: 22px; }
+.dc-insight strong { display: block; font-size: 20px; margin-top: 2px; }
+.dc-insight small { color: #111827; font-size: 11px; }
+.dc-root .color0 { background: #fcebef; color: #e50914; }
+.dc-root .color1 { background: #fff8e6; color: #cf8900; }
+.dc-root .color2 { background: #f3eafa; color: #8420ce; }
+.dc-root .color3 { background: #e6f9ef; color: #009d55; }
+.dc-segments { display: flex; background: #eef0f7; border-radius: 9px; }
+.dc-segments button { background: transparent; border: 0; font-size: 11px; }
+.dc-segments .selected { background: #0c1930; color: #fff; }
+.dc-timeline { height: 84px; position: relative; margin: 14px 4px 0; }
+.dc-track { position: absolute; top: 37px; width: 100%; height: 9px; border-radius: 8px; background: #d5dce8; }
+.dc-root .dc-event { position: absolute; top: 7px; transform: translateX(-50%); padding: 2px 6px; border: 0; }
+.dc-ticks { position: absolute; top: 56px; display: flex; justify-content: space-between; width: 100%; font-size: 10px; color: #64748b; }
+.dc-device { display: flex; align-items: center; gap: 10px; }
+.dc-device dl { flex: 1; margin: 0; }
+.dc-device dl div { display: grid; grid-template-columns: 1fr 1fr; padding: 6px 0; border-bottom: 1px solid #f1f2f6; gap: 8px; }
+.dc-device dd { margin: 0; font-weight: 700; }
+.dc-device img { width: 30%; border-radius: 10px; }
+.dc-root progress { accent-color: #159447; width: 100%; height: 10px; margin-top: 8px; }
+.dc-tablewrap { overflow: auto; margin-top: 10px; }
+.dc-root table { border-collapse: collapse; width: 100%; min-width: 470px; font-size: 11px; text-align: left; }
+.dc-root th { background: #e9edf7; padding: 10px; }
+.dc-root td { border-bottom: 1px solid #edf0f5; padding: 8px; white-space: nowrap; }
+.dc-actions { display: flex; gap: 4px; }
+@media (max-width: 1000px) { .dc-top, .dc-bottom { grid-template-columns: 1fr; } }
 </style>
