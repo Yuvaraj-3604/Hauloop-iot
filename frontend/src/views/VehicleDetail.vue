@@ -1873,37 +1873,138 @@
         </section>
 
         <!-- ==================== TAB 9: ALERTS ==================== -->
-        <div v-else-if="activeTab === 'alerts'" class="vd-card">
-          <div class="vd-card-head-row mb-3">
-            <div class="vd-card-head"><i class="pi pi-bell text-red-600" /> Vehicle Alerts &amp; Notifications — {{
-              selectedVehicle }}</div>
-            <button class="vd-btn-out" @click="loadVehicleAlerts"><i class="pi pi-refresh" /> Refresh</button>
-          </div>
-          <div v-if="vehicleAlerts.length" class="flex flex-col gap-2">
-            <div v-for="(al, i) in vehicleAlerts" :key="al.id || i"
-              class="border border-slate-200 rounded-xl p-3 flex items-start justify-between gap-3"
-              :class="{ 'bg-red-50/40 border-red-200': !al.read }">
-              <div class="flex items-start gap-2.5">
-                <i class="pi pi-bell text-red-500 mt-0.5" />
-                <div>
-                  <div class="text-xs font-bold text-slate-900">{{ al.title }}</div>
-                  <div class="text-xs text-slate-600 mt-0.5">{{ al.text || al.message }}</div>
-                  <div class="text-[11px] text-slate-400 mt-1">{{ al.read ? 'Read' : 'Unread' }} · {{ al.time || al.ts
-                    || ''
-                  }}</div>
-                </div>
+        <section v-else-if="activeTab === 'alerts'" class="hal-alerts">
+          <div class="hal-card">
+            <header>
+              <h2><i class="pi pi-bell" /> Vehicle Alerts &amp; Notifications — {{ selectedVehicle }}</h2>
+              <button type="button" @click="loadVehicleAlerts"><i class="pi pi-refresh" /> Refresh</button>
+            </header>
+            <div class="hal-summary">
+              <div class="hal-stat total-alerts">
+                <i class="pi pi-bell" />
+                <div><strong>{{ vehicleAlerts.length }}</strong><span>Total Alerts</span></div>
               </div>
-              <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full"
-                :class="!al.read ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'">
-                {{ !al.read ? 'Unread' : 'Read' }}
-              </span>
+              <div class="hal-stat critical">
+                <i class="pi pi-exclamation-triangle" />
+                <div><strong>{{ alertCounts.Critical }}</strong><span>Critical</span></div>
+              </div>
+              <div class="hal-stat warning">
+                <i class="pi pi-exclamation-circle" />
+                <div><strong>{{ alertCounts.Warning }}</strong><span>Warning</span></div>
+              </div>
+              <div class="hal-stat info">
+                <i class="pi pi-info-circle" />
+                <div><strong>{{ alertCounts.Info }}</strong><span>Info</span></div>
+              </div>
+              <div class="hal-stat resolved">
+                <i class="pi pi-check-circle" />
+                <div><strong>{{ alertCounts.Resolved }}</strong><span>Resolved</span></div>
+              </div>
             </div>
           </div>
-          <div v-else class="vd-empty-box">
-            <i class="pi pi-bell text-2xl text-slate-300" />
-            <span>NO ALERTS FOR {{ selectedVehicle }}</span>
+
+          <div class="hal-layout">
+            <aside class="hal-card hal-filters">
+              <h3><i class="pi pi-filter" /> Alert Filters</h3>
+              <label>
+                Alert Type
+                <select v-model="alertDraft.type">
+                  <option v-for="t in ['All Alerts', 'Connectivity', 'Fuel', 'E-Lock', 'GPS', 'Dashcam', 'CAN', 'TPMS']" :key="t">{{ t }}</option>
+                </select>
+              </label>
+              <fieldset>
+                <legend>Severity</legend>
+                <label v-for="c in ['Critical', 'Warning', 'Info', 'Resolved']" :key="c" class="hal-check">
+                  <input type="checkbox" :value="c" v-model="alertDraft.severity" />
+                  <span :class="`hal-text-${c.toLowerCase()}`">{{ c }} ({{ alertCounts[c] }})</span>
+                </label>
+              </fieldset>
+              <label>From<input type="date" v-model="alertDraft.from" /></label>
+              <label>To<input type="date" v-model="alertDraft.to" /></label>
+              <button type="button" class="hal-primary" @click="alertApplied = { ...alertDraft, severity: [...alertDraft.severity] }">Apply Filters</button>
+              <button type="button" @click="resetAlertFilters"><i class="pi pi-refresh" /> Clear</button>
+            </aside>
+
+            <section class="hal-card">
+              <h3><i class="pi pi-list" /> Alert List ({{ filteredAlerts.length }})</h3>
+              <div class="hal-list">
+                <button
+                  v-for="(a, i) in filteredAlerts"
+                  :key="a.id || i"
+                  type="button"
+                  :class="['hal-item', { selected: currentAlert && (currentAlert.id || currentAlert.title) === (a.id || a.title) }]"
+                  @click="selectedAlertId = a.id || i"
+                >
+                  <span :class="['hal-itemicon', alertSeverity(a).toLowerCase()]">
+                    <i :class="['pi', alertTypeIcon(a)]" />
+                  </span>
+                  <span class="hal-itembody">
+                    <b>{{ a.title || 'Alert' }}</b>
+                    <small>{{ a.text || a.message || a.description || '' }}</small>
+                  </span>
+                  <span class="hal-itemright">
+                    <small>{{ a.time || a.ts || '' }}</small>
+                    <span :class="['hal-pill', alertSeverity(a).toLowerCase()]">{{ alertSeverity(a) }}</span>
+                  </span>
+                </button>
+                <p v-if="!filteredAlerts.length" class="text-xs text-slate-400 text-center py-6">No alerts match your filters.</p>
+              </div>
+            </section>
+
+            <section class="hal-card">
+              <h3><i class="pi pi-exclamation-triangle" /> Alert Details</h3>
+              <template v-if="currentAlert">
+                <div class="hal-detailtitle">
+                  <i :class="['pi pi-exclamation-triangle text-2xl', `hal-text-${alertSeverity(currentAlert).toLowerCase()}`]" />
+                  <div>
+                    <h2>{{ currentAlert.title || 'Alert' }}</h2>
+                    <p>{{ currentAlert.text || currentAlert.message || currentAlert.description || 'Vehicle alert notification.' }}</p>
+                  </div>
+                  <span :class="['hal-pill', alertSeverity(currentAlert).toLowerCase()]">{{ alertSeverity(currentAlert) }}</span>
+                </div>
+                <div class="hal-detailgrid">
+                  <dl>
+                    <dt>Vehicle Number</dt><dd>{{ selectedVehicle }}</dd>
+                    <dt>Device (IMEI)</dt><dd>{{ overview.vehicle?.imei || 'N/A' }}</dd>
+                    <dt>Alert Time</dt><dd>{{ currentAlert.time || currentAlert.ts || 'N/A' }}</dd>
+                    <dt>Last Seen</dt><dd>{{ vehicleLastUpdateDisplay || 'N/A' }}</dd>
+                    <dt>Location</dt><dd>{{ resolvedAddress || overview.telemetry?.address || 'N/A' }}</dd>
+                  </dl>
+                  <a
+                    v-if="Number.isFinite(Number(overview.telemetry?.lat)) && Number.isFinite(Number(overview.telemetry?.lng))"
+                    class="hal-map"
+                    :href="`https://www.openstreetmap.org/?mlat=${overview.telemetry.lat}&mlon=${overview.telemetry.lng}#map=16/${overview.telemetry.lat}/${overview.telemetry.lng}`"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <svg viewBox="0 0 160 100" aria-label="Location preview">
+                      <rect width="160" height="100" fill="#e9ede8" />
+                      <path d="M-10 20L160 85M15 100L130 0M0 60L160 20" stroke="#fff" stroke-width="14" />
+                      <path d="M30 100L140 0" stroke="#b8c7d3" stroke-width="5" />
+                      <path d="M80 32a13 13 0 0 0-13 13c0 10 13 22 13 22s13-12 13-22a13 13 0 0 0-13-13" fill="#e50914" />
+                      <circle cx="80" cy="45" r="5" fill="white" />
+                    </svg>
+                    <span><i class="pi pi-map-marker" /> {{ Number(overview.telemetry.lat).toFixed(5) }}, {{ Number(overview.telemetry.lng).toFixed(5) }}</span>
+                    <small>Open map</small>
+                  </a>
+                </div>
+                <div class="hal-action">
+                  <h3><i class="pi pi-wrench" /> Recommended Action</h3>
+                  <ul>
+                    <li>Check device power supply and wiring.</li>
+                    <li>Verify SIM network and data balance.</li>
+                    <li>Ensure the device is switched ON.</li>
+                  </ul>
+                  <button v-if="alertSeverity(currentAlert) !== 'Resolved'" type="button" @click="resolveCurrentAlert">
+                    <i class="pi pi-check-circle" /> Mark as Resolved
+                  </button>
+                  <b v-else class="text-emerald-700">Resolved</b>
+                </div>
+              </template>
+              <p v-else class="text-xs text-slate-400 text-center py-6">Select an alert to view details.</p>
+            </section>
           </div>
-        </div>
+        </section>
 
         <!-- ==================== OTHER MODULE TABS (Maintenance, Expenses, Documents) ==================== -->
         <div v-else class="vd-card">
@@ -2092,6 +2193,52 @@ const elockInfo = computed(() => {
 });
 
 const vehicleAlerts = ref([]);
+const alertDraft = ref({ type: 'All Alerts', severity: ['Critical', 'Warning', 'Info', 'Resolved'], from: '', to: '' });
+const alertApplied = ref({ type: 'All Alerts', severity: ['Critical', 'Warning', 'Info', 'Resolved'], from: '', to: '' });
+const selectedAlertId = ref(null);
+function alertSeverity(a) {
+  if (a?.resolved || a?.read || String(a?.status || '').toLowerCase() === 'resolved') return 'Resolved';
+  const s = String(a?.severity || a?.level || '').toLowerCase();
+  if (s === 'critical' || s === 'high') return 'Critical';
+  if (s === 'warning' || s === 'medium') return 'Warning';
+  if (s === 'info' || s === 'low') return 'Info';
+  return 'Critical';
+}
+function alertTypeIcon(a) {
+  const t = String(a?.type || a?.title || '').toLowerCase();
+  if (t.includes('fuel')) return 'pi-filter';
+  if (t.includes('lock') || t.includes('seal')) return 'pi-lock';
+  if (t.includes('speed') || t.includes('gps')) return 'pi-gauge';
+  if (t.includes('cam')) return 'pi-video';
+  if (t.includes('temp') || t.includes('can')) return 'pi-sun';
+  return 'pi-exclamation-triangle';
+}
+const alertCounts = computed(() => {
+  const c = { Critical: 0, Warning: 0, Info: 0, Resolved: 0 };
+  for (const a of vehicleAlerts.value) c[alertSeverity(a)]++;
+  return c;
+});
+const filteredAlerts = computed(() => {
+  return vehicleAlerts.value.filter((a) => {
+    const sev = alertSeverity(a);
+    if (!alertApplied.value.severity.includes(sev)) return false;
+    if (alertApplied.value.type !== 'All Alerts') {
+      const hay = `${a.type || ''} ${a.title || ''} ${a.text || ''} ${a.message || ''}`.toLowerCase();
+      if (!hay.includes(alertApplied.value.type.toLowerCase())) return false;
+    }
+    return true;
+  });
+});
+const currentAlert = computed(() => filteredAlerts.value.find((a, i) => (a.id ?? i) === selectedAlertId.value) || filteredAlerts.value[0] || null);
+function resetAlertFilters() {
+  alertDraft.value = { type: 'All Alerts', severity: ['Critical', 'Warning', 'Info', 'Resolved'], from: '', to: '' };
+  alertApplied.value = { type: 'All Alerts', severity: ['Critical', 'Warning', 'Info', 'Resolved'], from: '', to: '' };
+}
+function resolveCurrentAlert() {
+  if (!currentAlert.value) return;
+  currentAlert.value.resolved = true;
+  currentAlert.value.read = true;
+}
 const connectivityDevices = computed(() => {
   const devs = overview.value.devices || [];
   const onlineVeh = !!overview.value.vehicle?.online;
@@ -5459,5 +5606,67 @@ onUnmounted(() => {
 @media (max-width: 1000px) {
   .tp-grid { grid-template-columns: 1fr; }
   .tp-metrics { grid-template-columns: repeat(2, 1fr); }
+}
+
+.hal-alerts { font-size: 13px; color: #101426; display: grid; gap: 12px; }
+.hal-card { background: #fff; border: 1px solid #e9ebf1; border-radius: 14px; padding: 14px; min-width: 0; box-shadow: 0 2px 5px #14233f09; }
+.hal-alerts header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 8px; }
+.hal-alerts header h2 { font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+.hal-alerts h3 { font-size: 14px; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+.hal-alerts h3 i, .hal-alerts header h2 i { color: #e50914; }
+.hal-alerts button { cursor: pointer; background: #fff; border: 1px solid #e0e4eb; border-radius: 8px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.hal-summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.hal-stat { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; }
+.hal-stat i { font-size: 24px; }
+.hal-stat strong { display: block; font-size: 22px; color: #101426; }
+.hal-stat span { display: block; color: #475569; font-size: 12px; }
+.hal-stat.total-alerts { background: #fbeefa; color: #e50914; }
+.hal-alerts .critical { background: #fcebed; color: #dc1527; }
+.hal-alerts .warning { background: #fff6e5; color: #b66d00; }
+.hal-alerts .info { background: #eaf2fd; color: #0864de; }
+.hal-alerts .resolved { background: #e9f9ef; color: #07873d; }
+.hal-text-critical { color: #dc1527; }
+.hal-text-warning { color: #b66d00; }
+.hal-text-info { color: #0864de; }
+.hal-text-resolved { color: #07873d; }
+.hal-layout { display: grid; grid-template-columns: minmax(170px, 0.85fr) minmax(280px, 1.9fr) minmax(330px, 2.4fr); gap: 12px; align-items: stretch; }
+.hal-filters { display: flex; flex-direction: column; gap: 12px; }
+.hal-filters label { font-weight: 600; display: grid; gap: 6px; }
+.hal-filters input:not([type='checkbox']), .hal-filters select { width: 100%; padding: 8px; border: 1px solid #e1e5ec; border-radius: 7px; background: #fafbfc; }
+.hal-filters fieldset { border: 0; padding: 0; margin: 0; }
+.hal-filters legend { font-weight: 700; margin-bottom: 8px; }
+.hal-filters .hal-check { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-weight: 500; }
+.hal-check input { accent-color: #e50914; }
+.hal-alerts .hal-primary { background: #e50914; color: #fff; border-color: #e50914; font-weight: 700; }
+.hal-list { max-height: 460px; overflow: auto; }
+.hal-alerts .hal-item { display: flex; width: 100%; text-align: left; justify-content: flex-start; gap: 10px; padding: 9px; border: 1px solid #edf0f5; margin-bottom: 6px; }
+.hal-alerts .hal-item.selected { border-color: #e85b64; background: #fff0f1; }
+.hal-itemicon { padding: 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.hal-itembody { flex: 1; min-width: 0; }
+.hal-itembody b, .hal-itembody small { display: block; }
+.hal-alerts small { font-size: 11px; color: #475569; }
+.hal-itemright { display: grid; justify-items: end; gap: 4px; text-align: right; }
+.hal-pill { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 4px 9px; white-space: nowrap; }
+.hal-detailtitle { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0 12px; }
+.hal-detailtitle > div { flex: 1; }
+.hal-detailtitle h2 { font-size: 16px; font-weight: 700; margin: 0; }
+.hal-detailtitle p { font-size: 12px; line-height: 1.5; margin: 6px 0; color: #475569; }
+.hal-detailgrid { display: grid; grid-template-columns: 1fr 135px; gap: 12px; align-items: center; }
+.hal-detailgrid dl { display: grid; grid-template-columns: minmax(80px, 0.85fr) 1.2fr; gap: 7px; font-size: 12px; line-height: 1.4; }
+.hal-detailgrid dt { color: #475569; }
+.hal-detailgrid dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.hal-map { display: grid; gap: 4px; color: #1766de; text-decoration: none; background: #f6f8fb; border-radius: 9px; overflow: hidden; font-size: 10px; text-align: center; }
+.hal-map span { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.hal-map svg { width: 100%; }
+.hal-action { background: #fcebed; border-radius: 10px; padding: 13px; margin-top: 14px; display: flow-root; }
+.hal-action ul { padding-left: 18px; line-height: 1.65; margin: 4px 0 10px; }
+.hal-action button { float: right; color: #e50914; border-color: #e50914; background: transparent; font-weight: 700; }
+@media (max-width: 1100px) {
+  .hal-layout { grid-template-columns: 190px 1fr; }
+  .hal-layout > section:last-child { grid-column: 1 / -1; }
+  .hal-summary { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 650px) {
+  .hal-layout, .hal-detailgrid { grid-template-columns: 1fr; }
 }
 </style>
