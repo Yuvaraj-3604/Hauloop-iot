@@ -481,7 +481,7 @@
                                         <div v-if="dev._status==='online'" class="dcb-ping dcb-p2"></div>
                                         <div v-if="dev._status==='faulty'" class="dcb-ping dcb-p1" style="animation-duration:1s"></div>
                                         <div class="dcb-ring">
-                                            <svg viewBox="0 0 48 48" fill="none" class="dcb-svg">
+                                            <img v-if="refDeviceImage(dev.device_type_key)" :src="refDeviceImage(dev.device_type_key)" alt="" class="ref-device-photo"/><svg v-else viewBox="0 0 48 48" fill="none" class="dcb-svg">
                                                 <g v-html="dcardIllustration(dev.device_type_key)"></g>
                                             </svg>
                                         </div>
@@ -684,7 +684,7 @@
                                 <div v-if="dev._status==='online'" class="dcb-ping dcb-p2"></div>
                                 <div v-if="dev._status==='faulty'" class="dcb-ping dcb-p1" style="animation-duration:1s"></div>
                                 <div class="dcb-ring">
-                                    <svg viewBox="0 0 48 48" fill="none" class="dcb-svg">
+                                    <img v-if="refDeviceImage(dev.device_type_key)" :src="refDeviceImage(dev.device_type_key)" alt="" class="ref-device-photo"/><svg v-else viewBox="0 0 48 48" fill="none" class="dcb-svg">
                                         <g v-html="dcardIllustration(dev.device_type_key)"></g>
                                     </svg>
                                 </div>
@@ -2605,6 +2605,8 @@
 </template>
 
 <script setup lang="ts">
+function refDeviceImage(key: string) { const files: Record<string,string> = {gps:'gps',fuel:'fuel',tpms:'tpms',can:'can-small',dashcam:'camera-small',cam:'camera-small',elock:'lock',lock:'lock'}; const f=files[String(key).toLowerCase()]; return f ? '/hauloop-ui/assets/'+f+'.webp' : ''; }
+
 import { ref, computed, watch, onMounted, onUnmounted, nextTick, reactive } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { register } from 'vue-advanced-chat';
@@ -10663,3 +10665,5 @@ onUnmounted(() => {
 .mobile-rail-backdrop { display: none; }
 </style>
 
+
+<style scoped src="./DeviceDashboard.reference.css"></style>

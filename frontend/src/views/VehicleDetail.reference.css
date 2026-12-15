@@ -1,0 +1,20 @@
+/* Reference skin: scoped to VehicleDetail only. */
+.vd-page {color:#10182c;gap:12px;font-family:Inter,'Segoe UI',Arial,sans-serif}
+.vd-tab {background:#fff;border-color:#edf0f8;border-radius:9px;font-weight:600;color:#10182c}
+.vd-tab.active,.vd-btn-red {background:linear-gradient(100deg,#ff2933,#e90816);border-color:#e90816;color:white}
+.vd-card,.vd-banner,.vd-filter-bar {background:linear-gradient(135deg,#fff,#fcfdff);border:1px solid #e5e8f3;border-radius:13px;box-shadow:0 3px 8px #172c6510;padding:14px}
+.vd-card-head,.vd-sec-title {font-size:14px;font-weight:750;color:#10182c}
+.vd-mini-table,.vd-gps-table {width:100%;font-size:12px;border-collapse:collapse}
+.vd-mini-table th,.vd-gps-table th {background:#eef0fa;color:#10182c;padding:9px 8px;text-align:left;font-weight:700}
+.vd-mini-table td,.vd-gps-table td {padding:8px;border-bottom:1px solid #edf0f5;color:#10182c}
+.vd-tpms-grid {grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr);gap:12px}
+.vd-tyre-box {border:1px solid #e7e9f1;border-radius:12px;box-shadow:0 2px 6px #10204a08;padding:10px}
+.vd-tyre-psi {font-size:13px}.vd-tyre-head {font-weight:700;color:#11182d}.vd-tyre-col{gap:10px}
+.ref-truck-top {width:115px;max-width:100%;height:300px;object-fit:contain}
+.ref-table-scroll {max-height:210px;overflow:auto;margin-top:10px}
+.ref-kpis {display:grid;gap:10px;margin:12px 0}.ref-four{grid-template-columns:repeat(4,minmax(0,1fr))}.ref-five{grid-template-columns:repeat(5,minmax(0,1fr))}.ref-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ref-kpi {display:flex;align-items:center;gap:13px;border-radius:12px;padding:16px 12px;background:#eef2fd;color:#10182c;font-size:12px;min-width:0}.ref-kpi strong{display:block;font-size:20px;font-weight:800;line-height:1.4}.ref-kpi i{font-size:24px;color:#176af2}.ref-kpi.green{background:#eafaf1}.ref-kpi.green i{color:#08ac4c}.ref-kpi.red{background:#fcecf0}.ref-kpi.red i{color:#ed1421}.ref-kpi.purple{background:#f0edfc}.ref-kpi.purple i{color:#8030dc}.ref-kpi.amber{background:#fff8e9}.ref-kpi.amber i{color:#e6a100}
+.ref-controls{display:flex;gap:10px;flex-wrap:wrap;padding:9px 0}.ref-controls input,.ref-controls select{border:1px solid #e1e5ef;border-radius:8px;padding:8px 10px;background:white;font-size:12px}.ref-controls input{flex:1;min-width:180px}
+.ref-status{background:#eef0f6;color:#475569;border-radius:20px;padding:3px 9px;font-size:11px;font-weight:650}.ref-status[data-status=normal]{background:#d9f9e5;color:#008331}.ref-status[data-status=warning]{background:#fff2cd;color:#9a6100}.ref-status[data-status=critical]{background:#fee4e6;color:#b91c1c}
+.ref-camera-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ref-camera-frame,.ref-camera-empty{width:100%;height:210px;border:0;background:#101820;color:#fff}.ref-camera-empty{display:grid;place-items:center}.ref-device-intro{display:flex;align-items:center;gap:20px;padding:14px;background:#fdf0f6;border-radius:12px;margin:12px 0}.ref-device-intro img{width:110px;object-fit:contain}.ref-device-intro strong{font-size:20px}.ref-device-intro p{font-size:12px}.vd-mini{background:#eef3fc;border:0;padding:14px}.vd-mini:nth-child(3n+1){background:#fcecf0}.vd-mini:nth-child(3n+2){background:#eafaf1}.vd-mini-v{font-size:17px;font-weight:800}.vd-elock-big :deep(.ea){background:#edf9f4}.vd-cam-player{border-radius:12px;overflow:hidden}
+@media(max-width:1000px){.ref-five,.ref-four{grid-template-columns:repeat(2,minmax(0,1fr))}.vd-tpms-grid{grid-template-columns:1fr}.ref-camera-grid{grid-template-columns:1fr}}
