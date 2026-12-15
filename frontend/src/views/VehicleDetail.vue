@@ -775,7 +775,20 @@
     </div>
 
     <!-- ==================== TAB 6: AI DASHCAM (2x2 Grid: CH1/CH2 Left, Events/Recordings Right) ==================== -->
-    <div v-else-if="activeTab === 'dashcam'" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+    <div v-else-if="activeTab === 'dashcam'" class="flex flex-col gap-3">
+      <div class="vd-card !py-2.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img src="/ui-assets/camera.webp" alt="AI Dashcam" class="w-14 h-10 object-contain shrink-0" />
+          <div>
+            <div class="text-sm font-bold text-slate-900">AI Dashcam — {{ selectedVehicle }}</div>
+            <div class="text-[11px] text-slate-500">Jimi JC261 / JC400 · Dual-Channel Live &amp; DSM/ADAS Events</div>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-xs font-bold" :class="dashcamConnected ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+          {{ dashcamConnected ? 'Connected' : 'Standby' }}
+        </span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
       <!-- Left Column: Live Dashcam Feed (CH1 top + CH2 bottom) -->
       <div v-if="camStream1 || camStream2" class="vd-cam-player h-[416px] overflow-hidden self-start">
         <iframe :src="camStream1 || camStream2" class="w-full h-[456px] flex-none border-0 bg-black" allow="autoplay; fullscreen" />
@@ -914,6 +927,8 @@
       </div>
     </div>
 
+    </div>
+
     <!-- ==================== TAB 7: CAN ADAPTER ==================== -->
     <div v-else-if="activeTab === 'can'" class="vd-card">
       <div class="vd-card-head-row mb-3">
@@ -982,7 +997,13 @@
     </div>
 
     <!-- ==================== TAB 9: ALERTS ==================== -->
-    <div v-else-if="activeTab === 'alerts'" class="vd-card">
+    <div v-else-if="activeTab === 'alerts'" class="flex flex-col gap-3">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="rounded-xl p-3.5 bg-[#edf0ff] border border-indigo-100"><span class="text-xs text-slate-600 block">Total Alerts</span><strong class="text-xl font-extrabold text-slate-900">{{ vehicleAlerts.length }}</strong></div>
+        <div class="rounded-xl p-3.5 bg-[#fcebef] border border-red-100"><span class="text-xs text-slate-600 block">Unread</span><strong class="text-xl font-extrabold text-red-600">{{ vehicleAlerts.filter(a => !a.read).length }}</strong></div>
+        <div class="rounded-xl p-3.5 bg-[#e8f9ef] border border-emerald-100"><span class="text-xs text-slate-600 block">Read</span><strong class="text-xl font-extrabold text-emerald-700">{{ vehicleAlerts.filter(a => a.read).length }}</strong></div>
+      </div>
+      <div class="vd-card">
       <div class="vd-card-head-row mb-3">
         <div class="vd-card-head"><i class="pi pi-bell text-red-600" /> Vehicle Alerts &amp; Notifications — {{ selectedVehicle }}</div>
         <button class="vd-btn-out" @click="loadVehicleAlerts"><i class="pi pi-refresh" /> Refresh</button>
@@ -1005,6 +1026,7 @@
       <div v-else class="vd-empty-box">
         <i class="pi pi-bell text-2xl text-slate-300" />
         <span>NO ALERTS FOR {{ selectedVehicle }}</span>
+      </div>
       </div>
     </div>
 
