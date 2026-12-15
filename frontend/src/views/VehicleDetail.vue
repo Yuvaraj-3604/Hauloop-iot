@@ -1236,6 +1236,9 @@
                   />
                   <text v-if="seg.label" :x="seg.x1" y="133" text-anchor="middle" font-size="10" fill="#64748b">{{ seg.label }}</text>
                 </g>
+                <text v-for="i in 5" :key="`ax-${i}`" :x="65 + ((elockTrendWidth - 80) * (i - 1)) / 4" y="133" text-anchor="middle" font-size="10" fill="#64748b">
+                  {{ elockTrendRange === '24H' ? `${(i - 1) * 6}:00` : elockTrendRange === '7D' ? `${Math.round(((i - 1) * 7) / 4)}d` : `${Math.round(((i - 1) * 30) / 4)}d` }}
+                </text>
                 <g v-if="elockActivePoint !== null && elockTrend[elockActivePoint]" style="pointer-events: none;">
                   <rect
                     :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85))"
