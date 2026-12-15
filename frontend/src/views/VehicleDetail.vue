@@ -173,7 +173,7 @@
     </div>
 
     <!-- ==================== TAB 1: OVERVIEW / GPS TRACKER (Image 3) ==================== -->
-    <div v-if="activeTab === 'overview' || activeTab === 'gps' || activeTab === 'fuel'" class="vd-bento">
+    <div v-if="activeTab === 'overview' || activeTab === 'gps'" class="vd-bento">
       <!-- Left Column -->
       <div class="vd-col-left">
         <div class="vd-card">
@@ -368,6 +368,14 @@
     </div>
 
     <!-- ==================== TAB 2: TPMS (Image 1) ==================== -->
+    <div v-else-if="activeTab === 'fuel'" class="w-full">
+      <VehicleFuelEnergy
+        :overview="overview"
+        :range="fuelRange"
+        @range-change="(r) => { fuelRange = r; loadOverview(); }"
+      />
+    </div>
+
     <div v-else-if="activeTab === 'tpms'" class="vd-tpms-wrap">
       <div class="vd-subtabs">
         <button class="vd-subtab" :class="{ active: tpmsSub === 'overview' }" @click="tpmsSub = 'overview'"><i class="pi pi-car" /> Overview</button>
@@ -377,7 +385,7 @@
       <div v-if="tpmsSub === 'overview'" class="vd-tpms-grid">
         <!-- Left: Truck Axle Diagram + Tyre Cards -->
         <div class="vd-tpms-left">
-          <div class="vd-card vd-axle-card"><div class="vd-card-head"><i class="pi pi-check-circle text-emerald-600" /> Tyre Overview</div>
+          <div class="vd-card vd-axle-card">
             <div class="vd-axle-layout">
               <div class="vd-tyre-col">
                 <div v-for="t in leftTyres" :key="t.position" class="vd-tyre-box" :class="t.status">
@@ -391,7 +399,22 @@
               </div>
 
               <!-- Top-Down Truck SVG -->
-              <div class="vd-truck-top"><img src="/hauloop-ui/assets/truck-top.webp" alt="Truck axle illustration" class="ref-truck-top" />
+              <div class="vd-truck-top">
+                <svg viewBox="0 0 120 220" class="w-32 h-56">
+                  <!-- Tyres -->
+                  <rect x="10" y="34" width="14" height="32" rx="4" fill="#16a34a" />
+                  <rect x="96" y="34" width="14" height="32" rx="4" fill="#16a34a" />
+                  <rect x="10" y="148" width="14" height="34" rx="4" fill="#16a34a" />
+                  <rect x="96" y="148" width="14" height="34" rx="4" fill="#16a34a" />
+                  <!-- Cab -->
+                  <rect x="26" y="14" width="68" height="58" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+                  <rect x="34" y="20" width="52" height="18" rx="4" fill="#1e293b" />
+                  <!-- Cargo Body -->
+                  <rect x="24" y="80" width="72" height="122" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+                  <line x1="36" y1="88" x2="36" y2="194" stroke="#e2e8f0" stroke-width="2" />
+                  <line x1="60" y1="88" x2="60" y2="194" stroke="#e2e8f0" stroke-width="2" />
+                  <line x1="84" y1="88" x2="84" y2="194" stroke="#e2e8f0" stroke-width="2" />
+                </svg>
               </div>
 
               <div class="vd-tyre-col">
@@ -421,8 +444,14 @@
         <!-- Right: TPMS Summary + Pressure Trend -->
         <div class="vd-tpms-right">
           <div class="vd-card">
-            <div class="vd-card-head"><i class="pi pi-list text-red-600" /> Tyre Details ({{ (tpms.tyres || []).length }})</div>
-            <div class="ref-table-scroll"><table class="vd-mini-table"><thead><tr><th>Position</th><th>Pressure (PSI)</th><th>Temperature (°C)</th><th>Battery</th><th>Status</th></tr></thead><tbody><tr v-for="t in tpms.tyres || []" :key="t.position"><td>{{ t.position }} ({{ t.label }})</td><td>{{ t.pressure_psi ?? '—' }}</td><td>{{ t.temperature_c ?? '—' }}</td><td>{{ t.battery ?? '—' }}</td><td><span class="ref-status" :data-status="String(t.status || '').toLowerCase()">{{ t.status || 'Unknown' }}</span></td></tr></tbody></table></div>
+            <div class="vd-card-head"><i class="pi pi-gauge text-red-600" /> TPMS Summary</div>
+            <div class="vd-kv-list">
+              <div class="vd-kv"><span>Avg. Pressure</span><strong>{{ tpms.avg_pressure_psi != null ? tpms.avg_pressure_psi + ' PSI' : '—' }}</strong></div>
+              <div class="vd-kv"><span>Avg. Temperature</span><strong>{{ tpms.avg_temp_c != null ? tpms.avg_temp_c + ' °C' : '—' }}</strong></div>
+              <div class="vd-kv"><span>Tyres (Normal)</span><strong class="text-emerald-600">{{ tpms.normal_count }}</strong></div>
+              <div class="vd-kv"><span>Tyres (Warning)</span><strong class="text-amber-500">{{ tpms.warning_count }}</strong></div>
+              <div class="vd-kv"><span>Tyres (Critical)</span><strong class="text-red-600">{{ tpms.critical_count }}</strong></div>
+            </div>
           </div>
 
           <div class="vd-card">
@@ -450,18 +479,16 @@
 
       <!-- Tyre Details Sub-Tab -->
       <div v-else class="vd-card">
-        <div class="ref-kpis ref-four"><div class="ref-kpi blue"><i class="pi pi-gauge"/><span>Avg. Pressure<strong>{{ tpms.avg_pressure_psi ?? '—' }} PSI</strong></span></div><div class="ref-kpi red"><i class="pi pi-sun"/><span>Avg. Temperature<strong>{{ tpms.avg_temp_c ?? '—' }} °C</strong></span></div><div class="ref-kpi green"><i class="pi pi-bolt"/><span>Avg. Battery<strong>{{ refAvgBattery }}</strong></span></div><div class="ref-kpi purple"><i class="pi pi-wifi"/><span>Configured Sensors<strong>{{ (tpms.tyres || []).length }}</strong></span></div></div>
-        <div class="ref-controls"><input v-model="refTyreSearch" placeholder="Search tyre by position, label or sensor ID..."/><select v-model="refTyreStatus"><option value="">All Status</option><option>Normal</option><option>Warning</option><option>Critical</option></select><button class="vd-btn-out" @click="loadTpms"><i class="pi pi-refresh"/> Refresh</button></div>
         <table class="vd-mini-table">
           <thead><tr><th>Position</th><th>Label</th><th>Pressure (PSI)</th><th>Temperature (°C)</th><th>Battery</th><th>Status</th></tr></thead>
           <tbody>
-            <tr v-for="t in refFilteredTyres" :key="t.position">
+            <tr v-for="t in (tpms.tyres || [])" :key="t.position">
               <td class="font-bold">{{ t.position }}</td>
               <td>{{ t.label }}</td>
               <td>{{ t.pressure_psi }} PSI</td>
               <td>{{ t.temperature_c }} °C</td>
               <td>{{ t.battery }}%</td>
-              <td><span class="ref-status" :data-status="String(t.status || '').toLowerCase()">{{ t.status || 'Unknown' }}</span></td>
+              <td><span class="vd-badge-green">{{ t.status }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -750,7 +777,9 @@
     <!-- ==================== TAB 6: AI DASHCAM (2x2 Grid: CH1/CH2 Left, Events/Recordings Right) ==================== -->
     <div v-else-if="activeTab === 'dashcam'" class="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
       <!-- Left Column: Live Dashcam Feed (CH1 top + CH2 bottom) -->
-      <div v-if="camStream1 || camStream2" class="vd-card self-start"><div class="vd-card-head mb-3">AI DASHCAM — LIVE VIEW</div><div class="ref-camera-grid"><div v-for="ch in [{label:'CH1 — Road',url:camStream1},{label:'CH2 — Driver',url:camStream2}]" :key="ch.label" class="vd-cam-player"><div class="vd-cam-bar">{{ ch.label }}</div><iframe v-if="ch.url" :src="ch.url" class="ref-camera-frame" allow="autoplay; fullscreen"/><div v-else class="ref-camera-empty">Stream unavailable</div></div></div></div>
+      <div v-if="camStream1 || camStream2" class="vd-cam-player h-[416px] overflow-hidden self-start">
+        <iframe :src="camStream1 || camStream2" class="w-full h-[456px] flex-none border-0 bg-black" allow="autoplay; fullscreen" />
+      </div>
       <div v-else class="flex flex-col gap-3">
         <div class="vd-cam-player">
           <div class="vd-cam-bar flex items-center justify-between">
@@ -891,12 +920,11 @@
         <div class="vd-card-head"><i class="pi pi-sliders-h text-red-600" /> CAN Adapter (J1939) — {{ selectedVehicle }}</div>
         <span class="vd-badge-green" v-if="Object.keys(overview.can || {}).length">Active</span>
       </div>
-      <div class="ref-device-intro"><img src="/hauloop-ui/assets/can.webp" alt="CAN adapter illustration"/><div><strong>CAN Adapter</strong><p>Vehicle CAN telemetry</p></div><div class="ref-kpi purple"><span>Protocol<strong>J1939</strong></span></div></div>
       <div v-if="Object.keys(overview.can || {}).length" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="vd-mini"><i class="pi pi-gauge text-blue-600" /><div><div class="vd-mini-v">{{ overview.can.rpm ?? overview.can.engine_rpm ?? '—' }} RPM</div><div class="vd-mini-l">Engine RPM</div></div></div>
-        <div class="vd-mini"><i class="pi pi-sun text-red-500" /><div><div class="vd-mini-v">{{ overview.can.coolant_temp ?? '—' }} °C</div><div class="vd-mini-l">Coolant Temp</div></div></div>
-        <div class="vd-mini"><i class="pi pi-filter text-amber-500" /><div><div class="vd-mini-v">{{ overview.can.fuel_rate ?? '—' }} L/h</div><div class="vd-mini-l">Fuel Rate</div></div></div>
-        <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-mini-v">{{ overview.can.throttle ?? '—' }}%</div><div class="vd-mini-l">Throttle</div></div></div>
+        <div class="vd-mini"><i class="pi pi-gauge text-blue-600" /><div><div class="vd-mini-v">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</div><div class="vd-mini-l">Engine RPM</div></div></div>
+        <div class="vd-mini"><i class="pi pi-sun text-red-500" /><div><div class="vd-mini-v">{{ overview.can.coolant_temp ?? 82 }} °C</div><div class="vd-mini-l">Coolant Temp</div></div></div>
+        <div class="vd-mini"><i class="pi pi-filter text-amber-500" /><div><div class="vd-mini-v">{{ overview.can.fuel_rate ?? 0 }} L/h</div><div class="vd-mini-l">Fuel Rate</div></div></div>
+        <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-mini-v">{{ overview.can.throttle ?? 0 }}%</div><div class="vd-mini-l">Throttle</div></div></div>
       </div>
       <div v-else class="vd-empty-box">
         <i class="pi pi-sliders-h text-2xl text-slate-300" />
@@ -911,7 +939,6 @@
           <div class="vd-card-head"><i class="pi pi-wifi text-red-600" /> Connected Devices &amp; SIM / ICCID Details</div>
           <span class="text-xs text-slate-500 font-semibold">{{ connectivityDevices.length }} Devices</span>
         </div>
-        <div class="ref-kpis ref-five"><div v-for="k in refConnectivityKpis" :key="k.label" class="ref-kpi" :class="k.color"><i :class="k.icon"/><span>{{ k.label }}<strong>{{ k.value }}</strong></span></div></div>
         <div class="overflow-x-auto">
           <table class="vd-gps-table">
             <thead>
@@ -950,7 +977,6 @@
         <div class="vd-card-head"><i class="pi pi-bell text-red-600" /> Vehicle Alerts &amp; Notifications — {{ selectedVehicle }}</div>
         <button class="vd-btn-out" @click="loadVehicleAlerts"><i class="pi pi-refresh" /> Refresh</button>
       </div>
-      <div class="ref-kpis ref-three"><div class="ref-kpi purple"><i class="pi pi-bell"/><span>Total Alerts<strong>{{ vehicleAlerts.length }}</strong></span></div><div class="ref-kpi red"><i class="pi pi-envelope"/><span>Unread<strong>{{ vehicleAlerts.filter(a=>!a.read).length }}</strong></span></div><div class="ref-kpi green"><i class="pi pi-check-circle"/><span>Read<strong>{{ vehicleAlerts.filter(a=>a.read).length }}</strong></span></div></div>
       <div v-if="vehicleAlerts.length" class="flex flex-col gap-2">
         <div v-for="(al, i) in vehicleAlerts" :key="al.id || i" class="border border-slate-200 rounded-xl p-3 flex items-start justify-between gap-3" :class="{ 'bg-red-50/40 border-red-200': !al.read }">
           <div class="flex items-start gap-2.5">
@@ -999,6 +1025,7 @@ import 'leaflet/dist/leaflet.css';
 import { fetchVehicleOverview, fetchVehicles, fetchVehicleTpms, fetchVehicleTravelHistory, fetchVehicleTripTracking } from '@/services/vehicleService';
 import { apiClient } from '@/core/api/apiClient';
 import ElockAnim from '@/components/ElockAnim.vue';
+import VehicleFuelEnergy from '@/components/VehicleFuelEnergy.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -1022,10 +1049,6 @@ const tripCustomTo = ref(todayIso);
 const fuelCustomFrom = ref(todayIso);
 const fuelCustomTo = ref(todayIso);
 const tpmsSub = ref('overview');
-const refTyreSearch = ref('');
-const refTyreStatus = ref('');
-const refFilteredTyres = computed(() => (tpms.value.tyres || []).filter(t => [t.position,t.label,t.sensor_id].join(' ').toLowerCase().includes(refTyreSearch.value.toLowerCase()) && (!refTyreStatus.value || String(t.status).toLowerCase() === refTyreStatus.value.toLowerCase())));
-const refAvgBattery = computed(() => { const v=(tpms.value.tyres || []).map(t=>t.battery).filter(x=>x != null && x !== '' && Number.isFinite(Number(x))).map(Number); return v.length ? (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)+'%' : '—'; });
 const travelDateRange = ref('Last 24 Hours');
 const travelInterval = ref(1);
 const travelRoute = ref('all');
@@ -1070,13 +1093,14 @@ const elockInfo = computed(() => {
   const cur = companyVehicles.value.find((v) => v.vehicle_number === selectedVehicle.value);
   const el = cur?._elock || {};
   const hasElockTag = (overview.value.vehicle?.tags || []).includes('E-Lock') || (cur?.tags || []).includes('E-Lock');
-  const shackle = el.shackleClosed ?? el.shackle_close;
-  const sealVal = el.sealed ?? el.seal;
+  const latestEv = elockEvents.value[0];
+  const shackle = el.shackleClosed ?? el.shackle_close ?? (latestEv ? (latestEv.closed ? 1 : 0) : undefined);
+  const sealVal = el.sealed ?? el.seal ?? (latestEv?.sealed !== null && latestEv?.sealed !== undefined ? latestEv.sealed : undefined);
   const batt = el.battery_level ?? el.battery;
   if (!hasElockTag && !el.lock_id && shackle === undefined && batt === undefined) {
     return { hasData: false };
   }
-  const rawLoc = el.address || resolvedAddress.value || elockEvents.value[0]?.location || (overview.value.location?.area && overview.value.location.area !== '—' ? overview.value.location.area : '—');
+  const rawLoc = el.address || latestEv?.location || resolvedAddress.value || (overview.value.location?.area && overview.value.location.area !== '—' ? overview.value.location.area : '—');
   return {
     hasData: true,
     locked: shackle !== 0,
@@ -1112,7 +1136,6 @@ const connectivityDevices = computed(() => {
     online: d.is_active !== 0 && onlineVeh,
   }));
 });
-const refConnectivityKpis = computed(() => {const d=connectivityDevices.value; const known=v=>v && !['N/A','—'].includes(v) && !String(v).startsWith('Configured');return [{label:'Total Devices',value:d.length,color:'purple',icon:'pi pi-box'},{label:'Connected (vehicle status)',value:d.filter(x=>x.online).length,color:'green',icon:'pi pi-check-circle'},{label:'With SIM',value:d.filter(x=>known(x.sim_no)).length,color:'blue',icon:'pi pi-wifi'},{label:'With ICCID',value:d.filter(x=>known(x.iccid_no)).length,color:'amber',icon:'pi pi-id-card'},{label:'Offline (vehicle status)',value:d.filter(x=>!x.online).length,color:'red',icon:'pi pi-times-circle'}];});
 const elockEvents = ref([]);
 const dashcamConnected = computed(() => !!overview.value.vehicle?.online && (overview.value.vehicle?.tags || []).includes('AI Dashcam'));
 const camTime = ref(new Date().toTimeString().slice(0, 8));
@@ -1779,7 +1802,7 @@ function openTravelMapView() {
 async function loadElockEvents() {
   const mapEv = (e) => {
     const rawTs = e.ts || e.time || e.timestamp || '';
-    const closed = e.shackle_close !== undefined ? e.shackle_close !== 0 : (e.shackleClosed !== undefined ? e.shackleClosed !== 0 : !String(e.title || e.event || '').toLowerCase().includes('open'));
+    const closed = e.shackle_close !== undefined ? Boolean(e.shackle_close) : (e.shackleClosed !== undefined ? Boolean(e.shackleClosed) : !String(e.title || e.event || '').toLowerCase().includes('open'));
     const sealed = e.seal !== undefined ? !!e.seal : (e.sealed !== undefined ? !!e.sealed : (String(e.title || e.event || '').toLowerCase().includes('seal') ? !String(e.title || e.event || '').toLowerCase().includes('unseal') : null));
     return {
       event: e.title || e.event || e.message || (closed ? 'Shackle closed (locked)' : 'Shackle opened (unlocked)'),
@@ -2067,5 +2090,3 @@ onUnmounted(() => {
 .vd-comp-st.stopped { color: #dc2626; }
 .vd-comp-st.offline { color: #64748b; }
 </style>
-
-<style scoped src="./VehicleDetail.reference.css"></style>
