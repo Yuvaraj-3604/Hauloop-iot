@@ -6473,17 +6473,17 @@ onUnmounted(() => {
   position: absolute;
   left: 0;
   width: 100%;
-  height: 200%;
+  height: calc(200% + 44px);
   border: 0;
   background: #000;
 }
 
 .dc-iframe-ch1 {
-  top: 0;
+  top: -44px;
 }
 
 .dc-iframe-ch2 {
-  top: -100%;
+  top: calc(-100% - 22px);
 }
 
 .dc-screen img {
