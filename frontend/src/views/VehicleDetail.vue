@@ -920,13 +920,15 @@
         <div class="vd-card-head"><i class="pi pi-sliders-h text-red-600" /> CAN Adapter (J1939) — {{ selectedVehicle }}</div>
         <span class="vd-badge-green" v-if="Object.keys(overview.can || {}).length">Active</span>
       </div>
-      <div v-if="Object.keys(overview.can || {}).length" class="flex flex-col md:flex-row items-center gap-4">
-        <img src="/ui-assets/can.webp" alt="CAN Adapter" class="w-24 h-20 object-contain shrink-0" />
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1 w-full">
-          <div class="rounded-xl p-3.5 bg-[#edf0ff]"><div class="text-xs text-slate-600">Engine RPM</div><div class="text-xl font-extrabold text-slate-900 mt-1">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</div></div>
-          <div class="rounded-xl p-3.5 bg-[#fcebef]"><div class="text-xs text-slate-600">Coolant Temp</div><div class="text-xl font-extrabold text-slate-900 mt-1">{{ overview.can.coolant_temp ?? 82 }} °C</div></div>
-          <div class="rounded-xl p-3.5 bg-[#fff7e6]"><div class="text-xs text-slate-600">Fuel Rate</div><div class="text-xl font-extrabold text-slate-900 mt-1">{{ overview.can.fuel_rate ?? 0 }} L/h</div></div>
-          <div class="rounded-xl p-3.5 bg-[#e8f9ef]"><div class="text-xs text-slate-600">Throttle</div><div class="text-xl font-extrabold text-slate-900 mt-1">{{ overview.can.throttle ?? 0 }}%</div></div>
+      <div v-if="Object.keys(overview.can || {}).length" class="flex flex-col gap-3">
+        <div class="flex items-center gap-4 bg-slate-50 border border-slate-100 rounded-xl p-3">
+          <img src="/ui-assets/can.webp" alt="CAN Adapter" class="w-20 h-16 object-contain shrink-0" />
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1">
+            <div class="rounded-xl p-3 bg-[#edf0ff]"><span class="text-[11px] text-slate-600 block">Engine RPM</span><strong class="text-lg font-extrabold text-slate-900">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</strong></div>
+            <div class="rounded-xl p-3 bg-[#fcebef]"><span class="text-[11px] text-slate-600 block">Coolant Temp</span><strong class="text-lg font-extrabold text-slate-900">{{ overview.can.coolant_temp ?? 82 }} °C</strong></div>
+            <div class="rounded-xl p-3 bg-[#fff7e6]"><span class="text-[11px] text-slate-600 block">Fuel Rate</span><strong class="text-lg font-extrabold text-slate-900">{{ overview.can.fuel_rate ?? 0 }} L/h</strong></div>
+            <div class="rounded-xl p-3 bg-[#e8f9ef]"><span class="text-[11px] text-slate-600 block">Throttle</span><strong class="text-lg font-extrabold text-slate-900">{{ overview.can.throttle ?? 0 }}%</strong></div>
+          </div>
         </div>
       </div>
       <div v-else class="vd-empty-box">
@@ -938,9 +940,9 @@
     <!-- ==================== TAB 8: CONNECTIVITY ==================== -->
     <div v-else-if="activeTab === 'connectivity'" class="flex flex-col gap-3">
       <div class="grid grid-cols-3 gap-3">
-        <div class="rounded-xl p-3.5 bg-[#edf0ff]"><div class="text-xs text-slate-600">Total Devices</div><div class="text-xl font-extrabold text-slate-900 mt-0.5">{{ connectivityDevices.length }}</div></div>
-        <div class="rounded-xl p-3.5 bg-[#e8f9ef]"><div class="text-xs text-slate-600">Connected</div><div class="text-xl font-extrabold text-emerald-700 mt-0.5">{{ connectivityDevices.filter(d => d.online).length }}</div></div>
-        <div class="rounded-xl p-3.5 bg-[#fcebef]"><div class="text-xs text-slate-600">Offline</div><div class="text-xl font-extrabold text-red-600 mt-0.5">{{ connectivityDevices.filter(d => !d.online).length }}</div></div>
+        <div class="rounded-xl p-3.5 bg-[#e8f9ef] border border-emerald-100"><span class="text-xs text-slate-600 block">Connected</span><strong class="text-xl font-extrabold text-emerald-700">{{ connectivityDevices.filter(d => d.online).length }}</strong></div>
+        <div class="rounded-xl p-3.5 bg-[#fcebef] border border-red-100"><span class="text-xs text-slate-600 block">Offline</span><strong class="text-xl font-extrabold text-red-600">{{ connectivityDevices.filter(d => !d.online).length }}</strong></div>
+        <div class="rounded-xl p-3.5 bg-[#edf0ff] border border-indigo-100"><span class="text-xs text-slate-600 block">Total Devices</span><strong class="text-xl font-extrabold text-slate-900">{{ connectivityDevices.length }}</strong></div>
       </div>
       <div class="vd-card">
         <div class="vd-card-head-row mb-3">
