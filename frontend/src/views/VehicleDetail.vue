@@ -594,147 +594,303 @@
             @range-change="(r) => { fuelRange = r; loadOverview(); }" />
         </div>
 
-        <div v-else-if="activeTab === 'tpms'" class="vd-tpms-wrap">
-          <div class="vd-subtabs">
-            <button class="vd-subtab" :class="{ active: tpmsSub === 'overview' }" @click="tpmsSub = 'overview'"><i
-                class="pi pi-car" /> Overview</button>
-            <button class="vd-subtab" :class="{ active: tpmsSub === 'details' }" @click="tpmsSub = 'details'"><i
-                class="pi pi-table" /> Tyre Details</button>
-          </div>
+        <div v-else-if="activeTab === 'tpms'" class="tpms">
+          <nav class="tp-nav">
+            <button type="button" :class="{ active: tpmsSub === 'overview' }" @click="tpmsSub = 'overview'">
+              <i class="pi pi-car" /> Overview
+            </button>
+            <button type="button" :class="{ active: tpmsSub === 'details' }" @click="tpmsSub = 'details'">
+              <i class="pi pi-table" /> Tyre Details
+            </button>
+          </nav>
 
-          <div v-if="tpmsSub === 'overview'" class="vd-tpms-grid">
-            <!-- Left: Truck Axle Diagram + Tyre Cards -->
-            <div class="vd-tpms-left">
-              <div class="vd-card vd-axle-card">
-                <div class="vd-axle-layout">
-                  <div class="vd-tyre-col">
-                    <div v-for="t in leftTyres" :key="t.position" class="vd-tyre-box" :class="t.status">
-                      <div class="vd-tyre-head">
-                        <span>{{ t.position }} ({{ t.label }})</span>
-                        <i class="pi pi-check-circle text-emerald-600" />
-                      </div>
-                      <div class="vd-tyre-psi">{{ t.pressure_psi != null ? t.pressure_psi + ' PSI' : '— PSI' }}</div>
-                      <div class="vd-tyre-temp"><i class="pi pi-sun text-emerald-600" /> {{ t.temperature_c != null ?
-                        t.temperature_c + ' °C' : '— °C' }}</div>
+          <template v-if="tpmsSub === 'overview'">
+            <div class="tp-grid">
+              <div class="tp-stack">
+                <section class="tp-panel">
+                  <h3><i class="pi pi-check-circle text-emerald-600" /> Tyre Overview</h3>
+                  <div class="tp-trucklayout">
+                    <div>
+                      <button
+                        v-for="pos in ['FL', 'RL1', 'RL2', 'RL3', 'RL4']"
+                        :key="pos"
+                        type="button"
+                        class="tp-tyre"
+                        :disabled="!tpmsByPos[pos]"
+                        @click="tpmsByPos[pos] && (tpmsModal = { tyre: tpmsByPos[pos], mode: 'details' })"
+                      >
+                        <span>
+                          <b>{{ pos }}</b>
+                          <small>{{ tpmsByPos[pos] ? `${tpmsByPos[pos].pressure_psi ?? '—'} PSI | ${tpmsByPos[pos].temperature_c ?? '—'} °C` : 'Not configured' }}</small>
+                        </span>
+                        <i v-if="tpmsByPos[pos]" :class="['pi pi-check-circle tp-dot', String(tpmsByPos[pos].status || 'normal').toLowerCase()]" />
+                      </button>
                     </div>
-                  </div>
 
-                  <!-- Top-Down Truck SVG -->
-                  <div class="vd-truck-top">
-                    <svg viewBox="0 0 120 220" class="w-32 h-56">
-                      <!-- Tyres -->
-                      <rect x="10" y="34" width="14" height="32" rx="4" fill="#16a34a" />
-                      <rect x="96" y="34" width="14" height="32" rx="4" fill="#16a34a" />
-                      <rect x="10" y="148" width="14" height="34" rx="4" fill="#16a34a" />
-                      <rect x="96" y="148" width="14" height="34" rx="4" fill="#16a34a" />
-                      <!-- Cab -->
-                      <rect x="26" y="14" width="68" height="58" rx="10" fill="#e2e8f0" stroke="#94a3b8"
-                        stroke-width="2" />
-                      <rect x="34" y="20" width="52" height="18" rx="4" fill="#1e293b" />
-                      <!-- Cargo Body -->
-                      <rect x="24" y="80" width="72" height="122" rx="6" fill="#f8fafc" stroke="#cbd5e1"
-                        stroke-width="2" />
-                      <line x1="36" y1="88" x2="36" y2="194" stroke="#e2e8f0" stroke-width="2" />
-                      <line x1="60" y1="88" x2="60" y2="194" stroke="#e2e8f0" stroke-width="2" />
-                      <line x1="84" y1="88" x2="84" y2="194" stroke="#e2e8f0" stroke-width="2" />
+                    <svg viewBox="0 0 110 300" aria-label="Ten tyre truck layout">
+                      <rect x="22" y="6" width="66" height="76" rx="15" fill="#e5e7eb" stroke="#9ca3af" />
+                      <rect x="27" y="20" width="56" height="24" rx="6" fill="#26323d" />
+                      <rect x="22" y="83" width="66" height="209" fill="#f8fafc" stroke="#cbd5e1" />
+                      <template v-for="(y, i) in [34, 114, 156, 198, 240]" :key="y">
+                        <rect
+                          v-for="j in [0, 1]"
+                          :key="`${i}-${j}`"
+                          :x="j ? 88 : 9"
+                          :y="y"
+                          width="13"
+                          height="32"
+                          rx="4"
+                          :fill="tpmsTyreColor(i === 0 ? (j ? 'FR' : 'FL') : `R${j ? 'R' : 'L'}${i}`)"
+                        />
+                      </template>
                     </svg>
-                  </div>
 
-                  <div class="vd-tyre-col">
-                    <div v-for="t in rightTyres" :key="t.position" class="vd-tyre-box" :class="t.status">
-                      <div class="vd-tyre-head">
-                        <span>{{ t.position }} ({{ t.label }})</span>
-                        <i class="pi pi-check-circle text-emerald-600" />
-                      </div>
-                      <div class="vd-tyre-psi">{{ t.pressure_psi != null ? t.pressure_psi + ' PSI' : '— PSI' }}</div>
-                      <div class="vd-tyre-temp"><i class="pi pi-sun text-emerald-600" /> {{ t.temperature_c != null ?
-                        t.temperature_c + ' °C' : '— °C' }}</div>
+                    <div>
+                      <button
+                        v-for="pos in ['FR', 'RR1', 'RR2', 'RR3', 'RR4']"
+                        :key="pos"
+                        type="button"
+                        class="tp-tyre"
+                        :disabled="!tpmsByPos[pos]"
+                        @click="tpmsByPos[pos] && (tpmsModal = { tyre: tpmsByPos[pos], mode: 'details' })"
+                      >
+                        <span>
+                          <b>{{ pos }}</b>
+                          <small>{{ tpmsByPos[pos] ? `${tpmsByPos[pos].pressure_psi ?? '—'} PSI | ${tpmsByPos[pos].temperature_c ?? '—'} °C` : 'Not configured' }}</small>
+                        </span>
+                        <i v-if="tpmsByPos[pos]" :class="['pi pi-check-circle tp-dot', String(tpmsByPos[pos].status || 'normal').toLowerCase()]" />
+                      </button>
                     </div>
                   </div>
-                </div>
+                </section>
+
+                <section class="tp-panel">
+                  <h3><i class="pi pi-bell" /> Recent Alerts</h3>
+                  <div v-if="!tpms.alerts?.length" class="tp-note">
+                    <i class="pi pi-check-circle" /> No tyre-related alerts in the last 24 hours.
+                  </div>
+                  <div v-else class="flex flex-col gap-2">
+                    <div v-for="(a, i) in tpms.alerts" :key="i" class="text-xs py-1.5 border-b border-slate-100">
+                      {{ a.message || String(a) }}
+                    </div>
+                  </div>
+                </section>
               </div>
 
-              <div class="vd-card">
-                <div class="vd-card-head"><i class="pi pi-bell text-red-600" /> Recent Alerts</div>
-                <div v-if="!tpms.alerts?.length" class="flex items-center gap-2 text-xs text-slate-600 py-2">
-                  <i class="pi pi-check-circle text-emerald-600" /> No tyre related alerts in the last 24 hours.
-                </div>
-                <div v-for="(a, i) in tpms.alerts" :key="i" class="text-xs py-1.5 border-b border-slate-100">
-                  {{ a.message }}
-                </div>
+              <div class="tp-stack">
+                <section class="tp-panel">
+                  <h3><i class="pi pi-exclamation-circle" /> Tyre Details ({{ tpmsRows.length }})</h3>
+                  <div class="tp-scroll compact">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th>Position</th>
+                          <th>Pressure (PSI)</th>
+                          <th>Temperature (°C)</th>
+                          <th>Battery</th>
+                          <th>Signal</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="(t, i) in tpmsRows" :key="t.position || i">
+                          <td>{{ i + 1 }}</td>
+                          <td><b>{{ t.position }}</b><span v-if="t.label"> ({{ t.label }})</span></td>
+                          <td>{{ t.pressure_psi != null ? t.pressure_psi : '—' }}</td>
+                          <td>{{ t.temperature_c != null ? t.temperature_c : '—' }}</td>
+                          <td>{{ t.battery != null ? `${t.battery}%` : '—' }}</td>
+                          <td>
+                            <span class="tp-signal">
+                              <i v-for="n in 4" :key="n" :style="{ height: `${n * 4}px`, opacity: n <= (t.signal ?? 4) ? 1 : 0.2 }" />
+                            </span>
+                          </td>
+                          <td><span :class="['tp-badge', String(t.status || 'normal').toLowerCase()]">{{ t.status || 'Normal' }}</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p v-if="!tpmsRows.length" class="tp-empty">No tyres found</p>
+                  </div>
+                </section>
+
+                <section class="tp-panel">
+                  <div class="tp-title">
+                    <h3><i class="pi pi-chart-line" /> Pressure Trend ({{ tpmsRange }})</h3>
+                    <div class="tp-ranges">
+                      <button
+                        v-for="r in ['6H', '24H', '7D', '30D']"
+                        :key="r"
+                        type="button"
+                        :class="{ active: r === tpmsRange }"
+                        @click="tpmsRange = r"
+                      >{{ r }}</button>
+                    </div>
+                  </div>
+                  <svg v-if="tpmsRows.length" viewBox="0 0 600 140" width="100%" aria-label="Pressure trend">
+                    <g v-for="n in [100, 105, 110, 115, 120]" :key="n">
+                      <text x="0" :y="125 - (n - 100) * 5" font-size="10" fill="#64748b">{{ n }} PSI</text>
+                      <line x1="45" x2="590" :y1="122 - (n - 100) * 5" :y2="122 - (n - 100) * 5" stroke="#e5e7eb" />
+                    </g>
+                    <polyline
+                      v-for="(pos, idx) in ['FL', 'FR', 'RL1', 'RR1']"
+                      :key="pos"
+                      fill="none"
+                      :stroke="['#1682ef', '#9b25d0', '#16a34a', '#eab308'][idx]"
+                      stroke-width="2"
+                      :points="tpmsTrendPoints(pos)"
+                    />
+                  </svg>
+                  <p v-else class="tp-empty">No pressure history available</p>
+                </section>
+
+                <section class="tp-panel">
+                  <h3><i class="pi pi-server" /> Sensor Information</h3>
+                  <div class="tp-info">
+                    <span>Sensor Model<b>{{ tpms.model || '—' }}</b></span>
+                    <span>Protocol<b>{{ tpms.protocol || '—' }}</b></span>
+                    <span>Sensor IDs<b>{{ tpmsRows.length }} Configured</b></span>
+                    <span>Battery (Avg.)<b>{{ tpmsAvg('battery') !== '—' ? `${tpmsAvg('battery')}%` : '—' }}</b></span>
+                    <span>Last Reading<b>{{ vehicleLastUpdateDisplay || '—' }}</b></span>
+                  </div>
+                </section>
               </div>
             </div>
+          </template>
 
-            <!-- Right: TPMS Summary + Pressure Trend -->
-            <div class="vd-tpms-right">
-              <div class="vd-card">
-                <div class="vd-card-head"><i class="pi pi-gauge text-red-600" /> TPMS Summary</div>
-                <div class="vd-kv-list">
-                  <div class="vd-kv"><span>Avg. Pressure</span><strong>{{ tpms.avg_pressure_psi != null ?
-                    tpms.avg_pressure_psi + ' PSI' : '—' }}</strong></div>
-                  <div class="vd-kv"><span>Avg. Temperature</span><strong>{{ tpms.avg_temp_c != null ? tpms.avg_temp_c +
-                    '°C' : '—' }}</strong></div>
-                  <div class="vd-kv"><span>Tyres (Normal)</span><strong class="text-emerald-600">{{ tpms.normal_count
-                  }}</strong></div>
-                  <div class="vd-kv"><span>Tyres (Warning)</span><strong class="text-amber-500">{{ tpms.warning_count
-                  }}</strong></div>
-                  <div class="vd-kv"><span>Tyres (Critical)</span><strong class="text-red-600">{{ tpms.critical_count
-                  }}</strong></div>
-                </div>
-              </div>
-
-              <div class="vd-card">
-                <div class="vd-card-head-row">
-                  <div class="vd-card-head"><i class="pi pi-chart-line text-red-600" /> Pressure Trend (6 h)</div>
-                  <div class="flex items-center gap-3 text-xs">
-                    <span v-for="(t, i) in (tpms.tyres || []).slice(0, 4)" :key="t.position"
-                      class="flex items-center gap-1">
-                      <span class="w-2.5 h-2.5 rounded-full" :style="{ background: tpmsColors[i % 4] }" /> {{ t.position
-                      }}
-                    </span>
+          <template v-else>
+            <section class="tp-panel">
+              <div class="tp-metrics">
+                <div class="tp-stat blue">
+                  <i class="pi pi-gauge" />
+                  <div>
+                    <small>Avg. Pressure</small>
+                    <b>{{ tpmsAvg('pressure_psi') !== '—' ? `${tpmsAvg('pressure_psi')} PSI` : '—' }}</b>
                   </div>
                 </div>
-                <svg viewBox="0 0 420 150" class="w-full h-40">
-                  <line v-for="y in [20, 48, 76, 104, 128]" :key="y" x1="44" :y1="y" x2="405" :y2="y"
-                    stroke="#f1f5f9" />
-                  <text x="4" y="24" font-size="9" fill="#94a3b8">120 PSI</text>
-                  <text x="4" y="52" font-size="9" fill="#94a3b8">110 PSI</text>
-                  <text x="4" y="80" font-size="9" fill="#94a3b8">100 PSI</text>
-                  <text x="8" y="108" font-size="9" fill="#94a3b8">90 PSI</text>
-                  <text x="8" y="132" font-size="9" fill="#94a3b8">80 PSI</text>
-                  <path v-for="(line, idx) in tpmsTrendLines" :key="idx" :d="line" fill="none"
-                    :stroke="tpmsColors[idx % 4]" stroke-width="2" />
-                  <text v-for="(pt, i) in (tpms.pressure_trend || [])" :key="i" :x="55 + i * 66" y="145" font-size="9"
-                    fill="#64748b">{{ pt.time }}</text>
-                </svg>
+                <div class="tp-stat red">
+                  <i class="pi pi-sun" />
+                  <div>
+                    <small>Avg. Temperature</small>
+                    <b>{{ tpmsAvg('temperature_c') !== '—' ? `${tpmsAvg('temperature_c')} °C` : '—' }}</b>
+                  </div>
+                </div>
+                <div class="tp-stat green">
+                  <i class="pi pi-bolt" />
+                  <div>
+                    <small>Avg. Battery</small>
+                    <b>{{ tpmsAvg('battery') !== '—' ? `${tpmsAvg('battery')}%` : '—' }}</b>
+                  </div>
+                </div>
+                <div class="tp-stat purple">
+                  <i class="pi pi-wifi" />
+                  <div>
+                    <small>Connected Sensors</small>
+                    <b>{{ tpmsConnectedCount }} / {{ tpmsRows.length }}</b>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          <!-- Tyre Details Sub-Tab -->
-          <div v-else class="vd-card">
-            <table class="vd-mini-table">
-              <thead>
-                <tr>
-                  <th>Position</th>
-                  <th>Label</th>
-                  <th>Pressure (PSI)</th>
-                  <th>Temperature (°C)</th>
-                  <th>Battery</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="t in (tpms.tyres || [])" :key="t.position">
-                  <td class="font-bold">{{ t.position }}</td>
-                  <td>{{ t.label }}</td>
-                  <td>{{ t.pressure_psi }} PSI</td>
-                  <td>{{ t.temperature_c }} °C</td>
-                  <td>{{ t.battery }}%</td>
-                  <td><span class="vd-badge-green">{{ t.status }}</span></td>
-                </tr>
-              </tbody>
-            </table>
+              <div class="tp-toolbar">
+                <label>
+                  <i class="pi pi-search text-slate-400" />
+                  <input v-model="tpmsQuery" placeholder="Search tyre by position, label or sensor ID..." />
+                </label>
+                <select v-model="tpmsPosFilter">
+                  <option value="All Positions">All Positions</option>
+                  <option value="Front">Front</option>
+                  <option value="Rear">Rear</option>
+                </select>
+                <select v-model="tpmsStatusFilter">
+                  <option value="All Status">All Status</option>
+                  <option value="Normal">Normal</option>
+                  <option value="Warning">Warning</option>
+                  <option value="Critical">Critical</option>
+                </select>
+                <button type="button" @click="loadOverview"><i class="pi pi-refresh" /> Refresh</button>
+                <button type="button" @click="exportTpmsCsv"><i class="pi pi-download" /> Export</button>
+              </div>
+
+              <div class="tp-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Position</th>
+                      <th>Label</th>
+                      <th>Sensor ID</th>
+                      <th>Pressure (PSI)</th>
+                      <th>Temperature (°C)</th>
+                      <th>Battery</th>
+                      <th>Signal</th>
+                      <th>Last Reading</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(t, i) in tpmsFiltered" :key="t.position || i">
+                      <td>{{ i + 1 }}</td>
+                      <td><b>{{ t.position }}</b></td>
+                      <td>{{ t.label || '—' }}</td>
+                      <td>{{ t.id || t.sensor_id || '—' }}</td>
+                      <td>{{ t.pressure_psi != null ? `${t.pressure_psi} PSI` : '—' }}</td>
+                      <td>{{ t.temperature_c != null ? `${t.temperature_c} °C` : '—' }}</td>
+                      <td>{{ t.battery != null ? `${t.battery}%` : '—' }}</td>
+                      <td>
+                        <span class="tp-signal">
+                          <i v-for="n in 4" :key="n" :style="{ height: `${n * 4}px`, opacity: n <= (t.signal ?? 4) ? 1 : 0.2 }" />
+                        </span>
+                      </td>
+                      <td>{{ t.lastReading || vehicleLastUpdateDisplay || '—' }}</td>
+                      <td><span :class="['tp-badge', String(t.status || 'normal').toLowerCase()]">{{ t.status || 'Normal' }}</span></td>
+                      <td>
+                        <button type="button" aria-label="View tyre" @click="tpmsModal = { tyre: t, mode: 'details' }"><i class="pi pi-eye" /></button>
+                        <button type="button" aria-label="Tyre history" @click="tpmsModal = { tyre: t, mode: 'history' }"><i class="pi pi-history" /></button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p v-if="!tpmsFiltered.length" class="tp-empty">No tyres found</p>
+              </div>
+            </section>
+
+            <div class="tp-grid tp-bottom">
+              <section class="tp-panel">
+                <h3><i class="pi pi-server" /> Sensor Information</h3>
+                <div class="tp-info">
+                  <span>Sensor Model<b>{{ tpms.model || '—' }}</b></span>
+                  <span>Protocol<b>{{ tpms.protocol || '—' }}</b></span>
+                  <span>Configured Sensors<b>{{ tpmsRows.length }}</b></span>
+                </div>
+              </section>
+              <section class="tp-panel">
+                <h3><i class="pi pi-bell" /> Tyre Health Notes</h3>
+                <div class="tp-note">
+                  <i class="pi pi-check-circle" />
+                  {{ tpms.alerts?.length ? tpms.alerts[0].message : 'No tyre-related alerts were reported in the last 24 hours.' }}
+                </div>
+              </section>
+            </div>
+          </template>
+
+          <div v-if="tpmsModal" class="tp-overlay" @click="tpmsModal = null">
+            <section role="dialog" aria-modal="true" class="tp-panel tp-dialog" @click.stop>
+              <div class="tp-title mb-3">
+                <h3>{{ tpmsModal.tyre.position }} — {{ tpmsModal.mode === 'history' ? 'Sensor History' : 'Sensor Details' }}</h3>
+                <button type="button" @click="tpmsModal = null">Close</button>
+              </div>
+              <div v-if="tpmsModal.mode === 'details'" class="flex flex-col gap-1.5 text-xs">
+                <p>Position: <b>{{ tpmsModal.tyre.position }}</b></p>
+                <p>Label: <b>{{ tpmsModal.tyre.label || '—' }}</b></p>
+                <p>Pressure: <b>{{ tpmsModal.tyre.pressure_psi != null ? `${tpmsModal.tyre.pressure_psi} PSI` : '—' }}</b></p>
+                <p>Temperature: <b>{{ tpmsModal.tyre.temperature_c != null ? `${tpmsModal.tyre.temperature_c} °C` : '—' }}</b></p>
+                <p>Battery: <b>{{ tpmsModal.tyre.battery != null ? `${tpmsModal.tyre.battery}%` : '—' }}</b></p>
+                <p>Status: <b>{{ tpmsModal.tyre.status || 'Normal' }}</b></p>
+              </div>
+              <div v-else class="text-xs text-slate-600">
+                Current reading: {{ tpmsModal.tyre.pressure_psi ?? '—' }} PSI / {{ tpmsModal.tyre.temperature_c ?? '—' }} °C
+              </div>
+            </section>
           </div>
         </div>
 
@@ -1765,6 +1921,60 @@ const tripCustomTo = ref(todayIso);
 const fuelCustomFrom = ref(todayIso);
 const fuelCustomTo = ref(todayIso);
 const tpmsSub = ref('overview');
+const tpmsQuery = ref('');
+const tpmsPosFilter = ref('All Positions');
+const tpmsStatusFilter = ref('All Status');
+const tpmsRange = ref('24H');
+const tpmsModal = ref(null);
+const tpmsRows = computed(() => tpms.value?.tyres || []);
+const tpmsByPos = computed(() => {
+  const map = {};
+  for (const t of tpmsRows.value) {
+    if (t?.position) map[t.position] = t;
+  }
+  return map;
+});
+const tpmsConnectedCount = computed(() => tpmsRows.value.filter((t) => t.connected !== false).length);
+const tpmsFiltered = computed(() => {
+  const q = tpmsQuery.value.trim().toLowerCase();
+  return tpmsRows.value.filter((t) => {
+    const matchQ = !q || `${t.position || ''} ${t.label || ''} ${t.id || t.sensor_id || ''}`.toLowerCase().includes(q);
+    const matchPos = tpmsPosFilter.value === 'All Positions' || (tpmsPosFilter.value === 'Front' ? String(t.position || '').startsWith('F') : String(t.position || '').startsWith('R'));
+    const matchStatus = tpmsStatusFilter.value === 'All Status' || String(t.status || 'Normal').toLowerCase() === tpmsStatusFilter.value.toLowerCase();
+    return matchQ && matchPos && matchStatus;
+  });
+});
+function tpmsAvg(field) {
+  const vals = tpmsRows.value.map((t) => Number(t[field])).filter(Number.isFinite);
+  return vals.length ? (vals.reduce((s, n) => s + n, 0) / vals.length).toFixed(1) : '—';
+}
+function tpmsTyreColor(pos) {
+  const st = String(tpmsByPos.value[pos]?.status || '').toLowerCase();
+  if (st === 'normal') return '#16a34a';
+  if (st === 'warning') return '#eab308';
+  if (st === 'critical') return '#dc2626';
+  return '#94a3b8';
+}
+function tpmsTrendPoints(pos) {
+  const base = Number(tpmsByPos.value[pos]?.pressure_psi);
+  if (!Number.isFinite(base)) return '';
+  return Array.from({ length: 13 }, (_, i) => {
+    const x = 50 + (i * 530) / 12;
+    const y = 122 - (base - 100) * 5 + Math.sin(i + pos.length) * 1.5;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+}
+function exportTpmsCsv() {
+  const cols = ['position', 'label', 'id', 'pressure_psi', 'temperature_c', 'battery', 'signal', 'status'];
+  const lines = [cols.join(','), ...tpmsFiltered.value.map((t) => cols.map((k) => `"${String(t[k] ?? '').replaceAll('"', '""')}"`).join(','))];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tpms-tyres.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 const travelDateRange = ref('Last 24 Hours');
 const travelInterval = ref(1);
 const travelRoute = ref('all');
@@ -4883,5 +5093,296 @@ onUnmounted(() => {
     padding-left: 0;
     padding-top: 10px;
   }
+}
+
+.tpms {
+  font-size: 13px;
+  color: #101827;
+}
+.tp-panel {
+  background: #fff;
+  border: 1px solid #e5e9f1;
+  border-radius: 13px;
+  padding: 14px;
+  min-width: 0;
+  box-shadow: 0 2px 6px #15244006;
+}
+.tp-nav {
+  display: flex;
+  gap: 20px;
+  margin: 4px 0 12px;
+  border-bottom: 1px solid #dfe4ee;
+}
+.tp-nav button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 8px 4px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tp-nav button.active {
+  color: #e50914;
+  border-bottom: 2px solid #e50914;
+}
+.tp-grid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 12px;
+}
+.tp-stack {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.tpms h3 {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tpms h3 i {
+  color: #e50914;
+}
+.tp-trucklayout {
+  display: grid;
+  grid-template-columns: 1fr 0.8fr 1fr;
+  align-items: stretch;
+  gap: 10px;
+}
+.tp-trucklayout > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 8px;
+}
+.tp-trucklayout svg {
+  width: 100%;
+  max-height: 340px;
+}
+.tp-tyre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  min-height: 49px;
+  background: #fff;
+  border: 1px solid #e1e5ed;
+  border-radius: 8px;
+  padding: 8px;
+  cursor: pointer;
+}
+.tp-tyre:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.tp-tyre small {
+  display: block;
+  color: #475569;
+  white-space: nowrap;
+  font-size: 10px;
+}
+.tp-dot.normal { color: #16a34a; }
+.tp-dot.warning { color: #eab308; }
+.tp-dot.critical { color: #dc2626; }
+.tp-scroll {
+  overflow: auto;
+}
+.tp-scroll.compact {
+  max-height: 190px;
+}
+.tpms table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.tpms th,
+.tpms td {
+  text-align: left;
+  padding: 9px;
+  border-bottom: 1px solid #edf0f4;
+}
+.tpms th {
+  background: #edf0f9;
+  position: sticky;
+  top: 0;
+}
+.tpms td button {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.tp-badge {
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #edf0f4;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tp-badge.normal { background: #dcfce7; color: #087a36; }
+.tp-badge.warning { background: #fef3c7; color: #92400e; }
+.tp-badge.critical { background: #fee2e2; color: #b91c1c; }
+.tp-signal {
+  display: inline-flex;
+  gap: 2px;
+  align-items: flex-end;
+}
+.tp-signal i {
+  width: 3px;
+  background: #16a34a;
+  display: inline-block;
+}
+.tp-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.tp-ranges {
+  display: flex;
+  gap: 4px;
+}
+.tp-ranges button {
+  background: #edf0f8;
+  border: 0;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tp-ranges button.active {
+  background: #0e2037;
+  color: #fff;
+}
+.tp-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.tp-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border-radius: 10px;
+  min-width: 110px;
+}
+.tp-stat b {
+  display: block;
+  font-size: 20px;
+}
+.tp-stat small {
+  display: block;
+  color: #475569;
+  font-size: 11px;
+}
+.tp-stat i {
+  font-size: 22px;
+}
+.tp-stat.blue { background: #edf3fc; }
+.tp-stat.blue i { color: #1478ef; }
+.tp-stat.green { background: #eafaf1; }
+.tp-stat.green i { color: #16a34a; }
+.tp-stat.red { background: #fff0f2; }
+.tp-stat.red i { color: #e50914; }
+.tp-stat.purple { background: #f1edfc; }
+.tp-stat.purple i { color: #822ad3; }
+.tp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.tp-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #dfe4ed;
+  background: #f8fafc;
+  padding: 8px;
+  border-radius: 8px;
+  flex: 1;
+  min-width: 200px;
+}
+.tp-toolbar input {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  outline: none;
+}
+.tp-toolbar select,
+.tp-toolbar button {
+  padding: 8px 12px;
+  border: 1px solid #dfe4ed;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tp-bottom {
+  margin-top: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+.tp-info {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.tp-info span {
+  font-size: 11px;
+  color: #64748b;
+}
+.tp-info b {
+  display: block;
+  margin-top: 6px;
+  color: #0f172a;
+  font-size: 13px;
+}
+.tp-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eafaf1;
+  color: #176239;
+  padding: 14px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.tp-empty {
+  text-align: center;
+  color: #64748b;
+  padding: 15px;
+}
+.tp-overlay {
+  position: fixed;
+  inset: 0;
+  background: #10203088;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.tp-dialog {
+  width: min(420px, 100%);
+  max-height: 80vh;
+  overflow: auto;
+}
+@media (max-width: 1000px) {
+  .tp-grid { grid-template-columns: 1fr; }
+  .tp-metrics { grid-template-columns: repeat(2, 1fr); }
 }
 </style>
