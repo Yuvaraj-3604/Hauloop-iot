@@ -920,11 +920,14 @@
         <div class="vd-card-head"><i class="pi pi-sliders-h text-red-600" /> CAN Adapter (J1939) — {{ selectedVehicle }}</div>
         <span class="vd-badge-green" v-if="Object.keys(overview.can || {}).length">Active</span>
       </div>
-      <div v-if="Object.keys(overview.can || {}).length" class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="vd-mini"><i class="pi pi-gauge text-blue-600" /><div><div class="vd-mini-v">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</div><div class="vd-mini-l">Engine RPM</div></div></div>
-        <div class="vd-mini"><i class="pi pi-sun text-red-500" /><div><div class="vd-mini-v">{{ overview.can.coolant_temp ?? 82 }} °C</div><div class="vd-mini-l">Coolant Temp</div></div></div>
-        <div class="vd-mini"><i class="pi pi-filter text-amber-500" /><div><div class="vd-mini-v">{{ overview.can.fuel_rate ?? 0 }} L/h</div><div class="vd-mini-l">Fuel Rate</div></div></div>
-        <div class="vd-mini"><i class="pi pi-bolt text-emerald-600" /><div><div class="vd-mini-v">{{ overview.can.throttle ?? 0 }}%</div><div class="vd-mini-l">Throttle</div></div></div>
+      <div v-if="Object.keys(overview.can || {}).length" class="flex flex-col md:flex-row items-center gap-4">
+        <img src="/ui-assets/can.webp" alt="CAN Adapter" class="w-24 h-20 object-contain shrink-0" />
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1 w-full">
+          <div class="rounded-xl p-3.5 bg-[#edf0ff]"><div class="text-xs text-slate-600">Engine RPM</div><div class="text-xl font-extrabold text-slate-900 mt-1">{{ overview.can.rpm ?? overview.can.engine_rpm ?? 0 }} RPM</div></div>
+          <div class="rounded-xl p-3.5 bg-[#fcebef]"><div class="text-xs text-slate-600">Coolant Temp</div><div class="text-xl font-extrabold text-slate-900 mt-1">{{ overview.can.coolant_temp ?? 82 }} °C</div></div>
+          <div class="rounded-xl p-3.5 bg-[#fff7e6]"><div class="text-xs text-slate-600">Fuel Rate</div><div class="text-xl font-extrabold text-slate-900 mt-1">{{ overview.can.fuel_rate ?? 0 }} L/h</div></div>
+          <div class="rounded-xl p-3.5 bg-[#e8f9ef]"><div class="text-xs text-slate-600">Throttle</div><div class="text-xl font-extrabold text-slate-900 mt-1">{{ overview.can.throttle ?? 0 }}%</div></div>
+        </div>
       </div>
       <div v-else class="vd-empty-box">
         <i class="pi pi-sliders-h text-2xl text-slate-300" />
@@ -934,6 +937,11 @@
 
     <!-- ==================== TAB 8: CONNECTIVITY ==================== -->
     <div v-else-if="activeTab === 'connectivity'" class="flex flex-col gap-3">
+      <div class="grid grid-cols-3 gap-3">
+        <div class="rounded-xl p-3.5 bg-[#edf0ff]"><div class="text-xs text-slate-600">Total Devices</div><div class="text-xl font-extrabold text-slate-900 mt-0.5">{{ connectivityDevices.length }}</div></div>
+        <div class="rounded-xl p-3.5 bg-[#e8f9ef]"><div class="text-xs text-slate-600">Connected</div><div class="text-xl font-extrabold text-emerald-700 mt-0.5">{{ connectivityDevices.filter(d => d.online).length }}</div></div>
+        <div class="rounded-xl p-3.5 bg-[#fcebef]"><div class="text-xs text-slate-600">Offline</div><div class="text-xl font-extrabold text-red-600 mt-0.5">{{ connectivityDevices.filter(d => !d.online).length }}</div></div>
+      </div>
       <div class="vd-card">
         <div class="vd-card-head-row mb-3">
           <div class="vd-card-head"><i class="pi pi-wifi text-red-600" /> Connected Devices &amp; SIM / ICCID Details</div>
