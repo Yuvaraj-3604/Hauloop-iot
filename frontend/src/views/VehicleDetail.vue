@@ -612,7 +612,7 @@
                   <div class="tp-trucklayout">
                     <div>
                       <button
-                        v-for="pos in ['FL', 'RL1', 'RL2', 'RL3', 'RL4']"
+                        v-for="pos in ['FL', 'RL1', 'RL2']"
                         :key="pos"
                         type="button"
                         class="tp-tyre"
@@ -627,11 +627,11 @@
                       </button>
                     </div>
 
-                    <svg viewBox="0 0 110 300" aria-label="Ten tyre truck layout">
+                    <svg viewBox="0 0 110 300" aria-label="Six tyre truck layout">
                       <rect x="22" y="6" width="66" height="76" rx="15" fill="#e5e7eb" stroke="#9ca3af" />
                       <rect x="27" y="20" width="56" height="24" rx="6" fill="#26323d" />
                       <rect x="22" y="83" width="66" height="209" fill="#f8fafc" stroke="#cbd5e1" />
-                      <template v-for="(y, i) in [34, 114, 156, 198, 240]" :key="y">
+                      <template v-for="(y, i) in [34, 150, 224]" :key="y">
                         <rect
                           v-for="j in [0, 1]"
                           :key="`${i}-${j}`"
@@ -647,7 +647,7 @@
 
                     <div>
                       <button
-                        v-for="pos in ['FR', 'RR1', 'RR2', 'RR3', 'RR4']"
+                        v-for="pos in ['FR', 'RR1', 'RR2']"
                         :key="pos"
                         type="button"
                         class="tp-tyre"
