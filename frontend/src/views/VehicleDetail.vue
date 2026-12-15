@@ -1802,7 +1802,7 @@ function openTravelMapView() {
 async function loadElockEvents() {
   const mapEv = (e) => {
     const rawTs = e.ts || e.time || e.timestamp || '';
-    const closed = e.shackle_close !== undefined ? e.shackle_close !== 0 : (e.shackleClosed !== undefined ? e.shackleClosed !== 0 : !String(e.title || e.event || '').toLowerCase().includes('open'));
+    const closed = e.shackle_close !== undefined ? Boolean(e.shackle_close) : (e.shackleClosed !== undefined ? Boolean(e.shackleClosed) : !String(e.title || e.event || '').toLowerCase().includes('open'));
     const sealed = e.seal !== undefined ? !!e.seal : (e.sealed !== undefined ? !!e.sealed : (String(e.title || e.event || '').toLowerCase().includes('seal') ? !String(e.title || e.event || '').toLowerCase().includes('unseal') : null));
     return {
       event: e.title || e.event || e.message || (closed ? 'Shackle closed (locked)' : 'Shackle opened (unlocked)'),
