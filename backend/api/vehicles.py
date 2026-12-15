@@ -594,12 +594,7 @@ def vehicle_tpms(vehicle_no: str):
                 "stale": bool(t.get("stale")),
             })
     else:
-        default_tyres = (
-            [("FL", 108, 45), ("FR", 109, 44), ("RL1", 110, 46), ("RR1", 109, 45), ("RL2", 108, 44), ("RR2", 110, 43)]
-            if vn in ("TN05AB4567", "TN01SG7859")
-            else [("FL", 108, 50), ("FR", 110, 47), ("RL", 110, 52), ("RR", 110, 41)]
-        )
-        for pos, psi, temp in default_tyres:
+        for pos, psi, temp in [("FL", 108, 50), ("FR", 110, 47), ("RL", 110, 52), ("RR", 110, 41)]:
             tyres.append({
                 "position": pos, "label": label_map.get(pos, pos),
                 "pressure_psi": psi, "temperature_c": temp, "battery": 100,
