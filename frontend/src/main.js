@@ -35,7 +35,7 @@ const router = createRouter({
     { path: '/device-capture', component: () => import('./views/DeviceCapture.vue') },
     { path: '/dashcam', component: () => import('./views/Dashcam.vue') },
     { path: '/m/:slug', component: () => import('./views/ModulePage.vue') },
-    { path: '/:pathMatch(.*)*', redirect: '/fleet-operations' }
+    { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
   ]
 });
 

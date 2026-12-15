@@ -46,7 +46,7 @@ const auth = useAuthStore(); const router = useRouter(); const route = useRoute(
 const username = ref(''); const password = ref(''); const show = ref(false); const error = ref(''); const busy = ref(false); const forgot = ref(false);
 async function submit() {
   error.value = ''; busy.value = true;
-  try { await auth.login(username.value, password.value); router.replace(route.query.next || '/fleet-operations'); }
+  try { await auth.login(username.value, password.value); router.replace(route.query.next || '/dashboard'); }
   catch (e) { error.value = e?.response?.data?.message || 'Login failed. Is the backend running?'; }
   finally { busy.value = false; }
 }
