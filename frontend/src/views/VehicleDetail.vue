@@ -1943,7 +1943,7 @@
                     <small>{{ a.text || a.message || a.description || '' }}</small>
                   </span>
                   <span class="hal-itemright">
-                    <small>{{ a.time || a.ts || '' }}</small>
+                    <small>{{ formatAlertTime(a.time || a.ts) }}</small>
                     <span :class="['hal-pill', alertSeverity(a).toLowerCase()]">{{ alertSeverity(a) }}</span>
                   </span>
                 </button>
@@ -1966,15 +1966,14 @@
                   <dl>
                     <dt>Vehicle Number</dt><dd>{{ selectedVehicle }}</dd>
                     <dt>Device (IMEI)</dt><dd>{{ overview.vehicle?.imei || 'N/A' }}</dd>
-                    <dt>Alert Time</dt><dd>{{ currentAlert.time || currentAlert.ts || 'N/A' }}</dd>
-                    <dt>Last Seen</dt><dd>{{ vehicleLastUpdateDisplay || 'N/A' }}</dd>
+                    <dt>Alert Time</dt><dd>{{ formatAlertTime(currentAlert.time || currentAlert.ts) || 'N/A' }}</dd>
+                    <dt>Last Seen</dt><dd>{{ formatAlertTime(overview.vehicle?.last_updated) || 'N/A' }}</dd>
                     <dt>Location</dt><dd>{{ resolvedAddress || overview.telemetry?.address || 'N/A' }}</dd>
                   </dl>
                   <a
-                    v-if="Number.isFinite(Number(overview.telemetry?.lat)) && Number.isFinite(Number(overview.telemetry?.lng))"
                     class="hal-map"
-                    :href="`https://www.openstreetmap.org/?mlat=${overview.telemetry.lat}&mlon=${overview.telemetry.lng}#map=16/${overview.telemetry.lat}/${overview.telemetry.lng}`"
-                    target="_blank"
+                    :href="alertLatLng ? `https://www.openstreetmap.org/?mlat=${alertLatLng.lat}&mlon=${alertLatLng.lng}#map=16/${alertLatLng.lat}/${alertLatLng.lng}` : '#'"
+                    :target="alertLatLng ? '_blank' : undefined"
                     rel="noreferrer"
                   >
                     <svg viewBox="0 0 160 100" aria-label="Location preview">
@@ -1984,8 +1983,8 @@
                       <path d="M80 32a13 13 0 0 0-13 13c0 10 13 22 13 22s13-12 13-22a13 13 0 0 0-13-13" fill="#e50914" />
                       <circle cx="80" cy="45" r="5" fill="white" />
                     </svg>
-                    <span><i class="pi pi-map-marker" /> {{ Number(overview.telemetry.lat).toFixed(5) }}, {{ Number(overview.telemetry.lng).toFixed(5) }}</span>
-                    <small>Open map</small>
+                    <span><i class="pi pi-map-marker" /> {{ alertLatLng ? `${alertLatLng.lat.toFixed(5)}, ${alertLatLng.lng.toFixed(5)}` : 'No GPS fix' }}</span>
+                    <small>{{ alertLatLng ? 'Open map' : 'Location' }}</small>
                   </a>
                 </div>
                 <div class="hal-action">
@@ -2196,6 +2195,18 @@ const vehicleAlerts = ref([]);
 const alertDraft = ref({ type: 'All Alerts', severity: ['Critical', 'Warning', 'Info', 'Resolved'], from: '', to: '' });
 const alertApplied = ref({ type: 'All Alerts', severity: ['Critical', 'Warning', 'Info', 'Resolved'], from: '', to: '' });
 const selectedAlertId = ref(null);
+function formatAlertTime(raw) {
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} - ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+const alertLatLng = computed(() => {
+  const lat = Number(currentAlert.value?.lat ?? overview.value?.telemetry?.lat ?? overview.value?.gps?.lat ?? overview.value?.vehicle?.lat);
+  const lng = Number(currentAlert.value?.lng ?? overview.value?.telemetry?.lng ?? overview.value?.gps?.lng ?? overview.value?.vehicle?.lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0) ? { lat, lng } : null;
+});
 function alertSeverity(a) {
   if (a?.resolved || a?.read || String(a?.status || '').toLowerCase() === 'resolved') return 'Resolved';
   const s = String(a?.severity || a?.level || '').toLowerCase();
