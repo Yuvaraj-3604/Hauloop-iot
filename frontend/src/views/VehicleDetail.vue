@@ -2252,7 +2252,7 @@ const elockTrend = computed(() => {
     const x2 = i + 1 < evs.length ? 65 + step * (i + 1) : elockTrendWidth.value - 15;
     const y = ev.closed ? 30 : 80;
     const nextY = i + 1 < evs.length ? (evs[i + 1].closed ? 30 : 80) : null;
-    const timeStr = String(ev.time || '');
+    const timeStr = String(ev.time || ev.ts || '');
     const shortTime = timeStr.length >= 16 ? timeStr.slice(11, 16) : timeStr;
     return {
       x1,
