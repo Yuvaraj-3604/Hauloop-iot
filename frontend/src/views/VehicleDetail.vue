@@ -1363,14 +1363,14 @@
                   <div class="can-tile-ico can-i-purple"><i class="pi pi-sitemap" /></div>
                   <div>
                     <span class="can-tile-label">PGN Received</span>
-                    <strong class="can-tile-val">{{ canPgns.length || 14 }}</strong>
+                    <strong class="can-tile-val">{{ canOnline ? canPgns.length : 0 }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-violet">
                   <div class="can-tile-ico can-i-violet"><i class="pi pi-database" /></div>
                   <div>
                     <span class="can-tile-label">Message Rate</span>
-                    <strong class="can-tile-val">{{ overview.can?.message_rate ?? 12 }} msg/s</strong>
+                    <strong class="can-tile-val">{{ overview.can?.message_rate ?? 0 }} msg/s</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-red">
@@ -1394,42 +1394,42 @@
                   <div class="can-tile-ico can-i-red"><i class="pi pi-gauge" /></div>
                   <div>
                     <span class="can-tile-label">Engine RPM</span>
-                    <strong class="can-tile-val">{{ canParams.rpm.toLocaleString() }} rpm</strong>
+                    <strong class="can-tile-val">{{ canParams.rpm !== null ? `${canParams.rpm.toLocaleString()} rpm` : '—' }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-blue">
                   <div class="can-tile-ico can-i-blue"><i class="pi pi-compass" /></div>
                   <div>
                     <span class="can-tile-label">Vehicle Speed</span>
-                    <strong class="can-tile-val">{{ canParams.speed }} km/h</strong>
+                    <strong class="can-tile-val">{{ canParams.speed !== null ? `${canParams.speed} km/h` : '—' }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-purple">
                   <div class="can-tile-ico can-i-purple"><i class="pi pi-hourglass" /></div>
                   <div>
                     <span class="can-tile-label">Engine Hours</span>
-                    <strong class="can-tile-val">{{ canParams.engineHours.toLocaleString() }} h</strong>
+                    <strong class="can-tile-val">{{ canParams.engineHours !== null ? `${canParams.engineHours.toLocaleString()} h` : '—' }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-amber">
                   <div class="can-tile-ico can-i-amber"><i class="pi pi-filter" /></div>
                   <div>
                     <span class="can-tile-label">Total Fuel Used</span>
-                    <strong class="can-tile-val">{{ canParams.totalFuelUsed.toLocaleString() }} L</strong>
+                    <strong class="can-tile-val">{{ canParams.totalFuelUsed !== null ? `${canParams.totalFuelUsed.toLocaleString()} L` : '—' }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-green">
                   <div class="can-tile-ico can-i-green"><i class="pi pi-chart-pie" /></div>
                   <div>
                     <span class="can-tile-label">Fuel Level</span>
-                    <strong class="can-tile-val">{{ canParams.fuelLevel }} %</strong>
+                    <strong class="can-tile-val">{{ canParams.fuelLevel !== null ? `${canParams.fuelLevel} %` : '—' }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-indigo">
                   <div class="can-tile-ico can-i-indigo"><i class="pi pi-map" /></div>
                   <div>
                     <span class="can-tile-label">Odometer</span>
-                    <strong class="can-tile-val">{{ canParams.odometer.toLocaleString() }} km</strong>
+                    <strong class="can-tile-val">{{ canParams.odometer !== null ? `${canParams.odometer.toLocaleString()} km` : '—' }}</strong>
                   </div>
                 </div>
               </div>
@@ -1891,44 +1891,51 @@ const canOnline = computed(() => {
 const canParams = computed(() => {
   const c = overview.value?.can || {};
   const t = overview.value?.telemetry || {};
-  const rpm = Number(c.rpm ?? c.engine_rpm ?? t.rpm ?? 1000) || 0;
-  const speed = Number(c.speed ?? t.speed ?? 0) || 0;
-  const engineHours = Number(c.engine_hours ?? t.engine_hours ?? 26901) || 0;
-  const totalFuelUsed = Number(c.total_fuel_used ?? 4057) || 0;
-  const fuelLevel = Number(c.fuel_level ?? t.fuel_pct ?? 100) || 0;
-  const odometer = Number(c.odometer ?? t.odometer_km ?? 616082) || 0;
-  return { rpm, speed, engineHours, totalFuelUsed, fuelLevel, odometer };
+  const numOrNull = (v) => (v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+  return {
+    rpm: numOrNull(c.rpm ?? c.engine_rpm ?? t.rpm),
+    speed: numOrNull(c.speed ?? t.speed),
+    engineHours: numOrNull(c.engine_hours ?? t.engine_hours),
+    totalFuelUsed: numOrNull(c.total_fuel_used),
+    fuelLevel: numOrNull(c.fuel_level ?? t.fuel_pct),
+    odometer: numOrNull(c.odometer ?? t.odometer_km),
+  };
 });
 const canPgns = computed(() => {
+  if (!canOnline.value) return [];
   const p = canParams.value;
-  const coolant = overview.value?.can?.coolant_temp ?? 63;
+  const coolant = overview.value?.can?.coolant_temp;
   return [
-    { pgn: '0x0CF00400', name: 'EEC1 - Engine Speed', rate: '1 s', value: `${p.rpm.toLocaleString()} rpm` },
-    { pgn: '0x18FEEE00', name: 'ET1 - Engine Temperature', rate: '1 s', value: `${coolant} °C` },
-    { pgn: '0x18FEEF00', name: 'EFL - Engine Fluid Level', rate: '5 s', value: `${p.fuelLevel} %` },
-    { pgn: '0x18FEC100', name: 'Odometer', rate: '5 s', value: `${p.odometer.toLocaleString()} km` },
-    { pgn: '0x18FEE500', name: 'Engine Hours', rate: '5 s', value: `${p.engineHours.toLocaleString()} h` },
-    { pgn: '0x18FEF100', name: 'CCVS - Vehicle Speed', rate: '1 s', value: `${p.speed} km/h` },
-    { pgn: '0x18FEF200', name: 'LFE - Fuel Economy', rate: '5 s', value: `${overview.value?.can?.fuel_rate ?? 4.2} km/L` },
-    { pgn: '0x18FEE900', name: 'LFC - Total Fuel Used', rate: '5 s', value: `${p.totalFuelUsed.toLocaleString()} L` },
+    { pgn: '0x0CF00400', name: 'EEC1 - Engine Speed', rate: '1 s', value: p.rpm !== null ? `${p.rpm.toLocaleString()} rpm` : '—' },
+    { pgn: '0x18FEEE00', name: 'ET1 - Engine Temperature', rate: '1 s', value: coolant != null ? `${coolant} °C` : '—' },
+    { pgn: '0x18FEEF00', name: 'EFL - Engine Fluid Level', rate: '5 s', value: p.fuelLevel !== null ? `${p.fuelLevel} %` : '—' },
+    { pgn: '0x18FEC100', name: 'Odometer', rate: '5 s', value: p.odometer !== null ? `${p.odometer.toLocaleString()} km` : '—' },
+    { pgn: '0x18FEE500', name: 'Engine Hours', rate: '5 s', value: p.engineHours !== null ? `${p.engineHours.toLocaleString()} h` : '—' },
+    { pgn: '0x18FEF100', name: 'CCVS - Vehicle Speed', rate: '1 s', value: p.speed !== null ? `${p.speed} km/h` : '—' },
+    { pgn: '0x18FEF200', name: 'LFE - Fuel Economy', rate: '5 s', value: overview.value?.can?.fuel_rate != null ? `${overview.value.can.fuel_rate} km/L` : '—' },
+    { pgn: '0x18FEE900', name: 'LFC - Total Fuel Used', rate: '5 s', value: p.totalFuelUsed !== null ? `${p.totalFuelUsed.toLocaleString()} L` : '—' },
   ];
 });
 const canEvents = computed(() => {
+  if (!canOnline.value) return [];
   const p = canParams.value;
-  const coolant = overview.value?.can?.coolant_temp ?? 63;
-  const ts = overview.value?.vehicle?.last_updated ? String(overview.value.vehicle.last_updated).slice(0, 19).replace('T', ' ') : '2026-12-11 12:47:33';
+  const coolant = overview.value?.can?.coolant_temp;
+  const ts = overview.value?.vehicle?.last_updated ? String(overview.value.vehicle.last_updated).slice(0, 19).replace('T', ' ') : '—';
   return [
-    { time: ts, event: 'Engine Speed Update', pgn: '0x0CF00400', value: `${p.rpm.toLocaleString()} rpm`, details: 'EEC1 - SPN 190', icon: 'pi-gauge', color: '#DC2626' },
-    { time: ts, event: 'Engine Temp Update', pgn: '0x18FEEE00', value: `${coolant} °C`, details: 'ET1 - SPN 110', icon: 'pi-sun', color: '#EF4444' },
-    { time: ts, event: 'Fuel Level Update', pgn: '0x18FEEF00', value: `${p.fuelLevel} %`, details: 'EFL - SPN 96', icon: 'pi-filter', color: '#D97706' },
-    { time: ts, event: 'Odometer Update', pgn: '0x18FEC100', value: `${p.odometer.toLocaleString()} km`, details: 'ODOMETER - SPN 245', icon: 'pi-map', color: '#4F46E5' },
-    { time: ts, event: 'Engine Hours Update', pgn: '0x18FEE500', value: `${p.engineHours.toLocaleString()} h`, details: 'HOURS - SPN 247', icon: 'pi-hourglass', color: '#7C3AED' },
+    { time: ts, event: 'Engine Speed Update', pgn: '0x0CF00400', value: p.rpm !== null ? `${p.rpm.toLocaleString()} rpm` : '—', details: 'EEC1 - SPN 190', icon: 'pi-gauge', color: '#DC2626' },
+    { time: ts, event: 'Engine Temp Update', pgn: '0x18FEEE00', value: coolant != null ? `${coolant} °C` : '—', details: 'ET1 - SPN 110', icon: 'pi-sun', color: '#EF4444' },
+    { time: ts, event: 'Fuel Level Update', pgn: '0x18FEEF00', value: p.fuelLevel !== null ? `${p.fuelLevel} %` : '—', details: 'EFL - SPN 96', icon: 'pi-filter', color: '#D97706' },
+    { time: ts, event: 'Odometer Update', pgn: '0x18FEC100', value: p.odometer !== null ? `${p.odometer.toLocaleString()} km` : '—', details: 'ODOMETER - SPN 245', icon: 'pi-map', color: '#4F46E5' },
+    { time: ts, event: 'Engine Hours Update', pgn: '0x18FEE500', value: p.engineHours !== null ? `${p.engineHours.toLocaleString()} h` : '—', details: 'HOURS - SPN 247', icon: 'pi-hourglass', color: '#7C3AED' },
   ];
 });
 const canTrendSeries = computed(() => {
-  const baseRpm = canParams.value.rpm || 1000;
-  const baseSpd = canParams.value.speed || 0;
-  const baseFuel = canParams.value.fuelLevel || 100;
+  const baseRpm = canParams.value.rpm ?? 0;
+  const baseSpd = canParams.value.speed ?? 0;
+  const baseFuel = canParams.value.fuelLevel ?? 0;
+  if (!canOnline.value) {
+    return Array.from({ length: 17 }, () => ({ rpm: 0, speed: 0, fuel: 0 }));
+  }
   const offsets = [0, 80, 120, -40, 140, 100, -100, -120, 40, 110, 80, -80, -160, 120, 150, 40, -100];
   return offsets.map((o) => ({
     rpm: Math.max(0, Math.min(2000, baseRpm + o)),
