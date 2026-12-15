@@ -40,7 +40,7 @@
       <aside class="vd-comp-aside">
         <div class="vd-comp-head">
           <div class="vd-comp-title"><i class="pi pi-building text-red-600" /> {{ currentCompany || 'Company Vehicles'
-          }}
+            }}
           </div>
           <span class="vd-comp-cnt">{{ companyVehicles.length }}</span>
         </div>
@@ -77,7 +77,7 @@
               <div class="flex items-center gap-2.5 flex-wrap">
                 <div class="vd-veh-no !mt-0">{{ tpms.vehicle_number || selectedVehicle }}</div>
                 <span class="vd-status-pill" :class="bannerStatusClass"><span class="vd-dot" /> {{ bannerStatusText
-                }}</span>
+                  }}</span>
               </div>
               <div class="vd-imei flex items-center gap-3 flex-wrap mt-0.5">
                 <span>{{ tpms.receiver_id }} &nbsp;|&nbsp; {{ tpms.serial }}</span>
@@ -89,7 +89,7 @@
                 <span class="vd-tag purple">TPMS Device</span>
                 <span class="vd-tag blue">{{ tpms.tyre_count }} Tyres</span>
                 <span class="vd-tag green">{{ tpms.critical_count || tpms.warning_count ? 'Alert Active' : 'No Alerts'
-                }}</span>
+                  }}</span>
               </div>
             </div>
           </div>
@@ -150,7 +150,7 @@
               <div class="vd-tags mt-1.5">
                 <span v-for="tag in (overview.vehicle?.tags || [])" :key="tag" class="vd-tag" :class="tagClass(tag)">{{
                   tag
-                }}</span>
+                  }}</span>
               </div>
             </div>
           </div>
@@ -287,7 +287,7 @@
               <div class="vd-kv-list">
                 <div class="vd-kv"><span>Vehicle No.</span><strong>{{ overview.vehicle?.vehicle_number }}</strong></div>
                 <div class="vd-kv"><span>IMEI</span><strong class="font-mono text-xs">{{ overview.vehicle?.imei
-                }}</strong>
+                    }}</strong>
                 </div>
                 <div class="vd-kv"><span>Device Time</span><strong>{{ overview.vehicle?.device_time }}</strong></div>
                 <div class="vd-kv"><span>Last Update</span><strong>{{ overview.vehicle?.last_updated }}</strong></div>
@@ -519,7 +519,7 @@
                   <div><span>Total Distance</span><strong>{{ overview.travel_history?.summary?.total_distance_km }}
                       km</strong></div>
                   <div><span>Total Trip Time</span><strong>{{ overview.travel_history?.summary?.total_duration
-                  }}</strong>
+                      }}</strong>
                   </div>
                   <div><span>Avg. Speed</span><strong>{{ overview.travel_history?.summary?.avg_speed }} km/h</strong>
                   </div>
@@ -611,19 +611,16 @@
                   <h3><i class="pi pi-check-circle text-emerald-600" /> Tyre Overview</h3>
                   <div class="tp-trucklayout">
                     <div>
-                      <button
-                        v-for="pos in ['FL', 'RL1', 'RL2']"
-                        :key="pos"
-                        type="button"
-                        class="tp-tyre"
+                      <button v-for="pos in ['FL', 'RL1', 'RL2']" :key="pos" type="button" class="tp-tyre"
                         :disabled="!tpmsByPos[pos]"
-                        @click="tpmsByPos[pos] && (tpmsModal = { tyre: tpmsByPos[pos], mode: 'details' })"
-                      >
+                        @click="tpmsByPos[pos] && (tpmsModal = { tyre: tpmsByPos[pos], mode: 'details' })">
                         <span>
                           <b>{{ pos }}</b>
-                          <small>{{ tpmsByPos[pos] ? `${tpmsByPos[pos].pressure_psi ?? '—'} PSI | ${tpmsByPos[pos].temperature_c ?? '—'} °C` : 'Not configured' }}</small>
+                          <small>{{ tpmsByPos[pos] ? `${tpmsByPos[pos].pressure_psi ?? '—'} PSI |
+                            ${tpmsByPos[pos].temperature_c ?? '—'} °C` : 'Not configured' }}</small>
                         </span>
-                        <i v-if="tpmsByPos[pos]" :class="['pi pi-check-circle tp-dot', String(tpmsByPos[pos].status || 'normal').toLowerCase()]" />
+                        <i v-if="tpmsByPos[pos]"
+                          :class="['pi pi-check-circle tp-dot', String(tpmsByPos[pos].status || 'normal').toLowerCase()]" />
                       </button>
                     </div>
 
@@ -632,33 +629,23 @@
                       <rect x="27" y="20" width="56" height="24" rx="6" fill="#26323d" />
                       <rect x="22" y="83" width="66" height="209" fill="#f8fafc" stroke="#cbd5e1" />
                       <template v-for="(y, i) in [34, 150, 224]" :key="y">
-                        <rect
-                          v-for="j in [0, 1]"
-                          :key="`${i}-${j}`"
-                          :x="j ? 88 : 9"
-                          :y="y"
-                          width="13"
-                          height="32"
-                          rx="4"
-                          :fill="tpmsTyreColor(i === 0 ? (j ? 'FR' : 'FL') : `R${j ? 'R' : 'L'}${i}`)"
-                        />
+                        <rect v-for="j in [0, 1]" :key="`${i}-${j}`" :x="j ? 88 : 9" :y="y" width="13" height="32"
+                          rx="4" :fill="tpmsTyreColor(i === 0 ? (j ? 'FR' : 'FL') : `R${j ? 'R' : 'L'}${i}`)" />
                       </template>
                     </svg>
 
                     <div>
-                      <button
-                        v-for="pos in ['FR', 'RR1', 'RR2']"
-                        :key="pos"
-                        type="button"
-                        class="tp-tyre"
+                      <button v-for="pos in ['FR', 'RR1', 'RR2']" :key="pos" type="button" class="tp-tyre"
                         :disabled="!tpmsByPos[pos]"
-                        @click="tpmsByPos[pos] && (tpmsModal = { tyre: tpmsByPos[pos], mode: 'details' })"
-                      >
+                        @click="tpmsByPos[pos] && (tpmsModal = { tyre: tpmsByPos[pos], mode: 'details' })">
                         <span>
                           <b>{{ pos }}</b>
-                          <small>{{ tpmsByPos[pos] ? `${tpmsByPos[pos].pressure_psi ?? '—'} PSI | ${tpmsByPos[pos].temperature_c ?? '—'} °C` : 'Not configured' }}</small>
+                          <small>{{ tpmsByPos[pos] ? `${tpmsByPos[pos].pressure_psi ?? '—'} PSI |
+                            ${tpmsByPos[pos].temperature_c ??
+                            '—'} °C` : 'Not configured' }}</small>
                         </span>
-                        <i v-if="tpmsByPos[pos]" :class="['pi pi-check-circle tp-dot', String(tpmsByPos[pos].status || 'normal').toLowerCase()]" />
+                        <i v-if="tpmsByPos[pos]"
+                          :class="['pi pi-check-circle tp-dot', String(tpmsByPos[pos].status || 'normal').toLowerCase()]" />
                       </button>
                     </div>
                   </div>
@@ -702,10 +689,13 @@
                           <td>{{ t.battery != null ? `${t.battery}%` : '—' }}</td>
                           <td>
                             <span class="tp-signal">
-                              <i v-for="n in 4" :key="n" :style="{ height: `${n * 4}px`, opacity: n <= (t.signal ?? 4) ? 1 : 0.2 }" />
+                              <i v-for="n in 4" :key="n"
+                                :style="{ height: `${n * 4}px`, opacity: n <= (t.signal ?? 4) ? 1 : 0.2 }" />
                             </span>
                           </td>
-                          <td><span :class="['tp-badge', String(t.status || 'normal').toLowerCase()]">{{ t.status || 'Normal' }}</span></td>
+                          <td><span :class="['tp-badge', String(t.status || 'normal').toLowerCase()]">{{ t.status ||
+                            'Normal'
+                              }}</span></td>
                         </tr>
                       </tbody>
                     </table>
@@ -717,13 +707,8 @@
                   <div class="tp-title">
                     <h3><i class="pi pi-chart-line" /> Pressure Trend ({{ tpmsRange }})</h3>
                     <div class="tp-ranges">
-                      <button
-                        v-for="r in ['6H', '24H', '7D', '30D']"
-                        :key="r"
-                        type="button"
-                        :class="{ active: r === tpmsRange }"
-                        @click="tpmsRange = r"
-                      >{{ r }}</button>
+                      <button v-for="r in ['6H', '24H', '7D', '30D']" :key="r" type="button"
+                        :class="{ active: r === tpmsRange }" @click="tpmsRange = r">{{ r }}</button>
                     </div>
                   </div>
                   <svg v-if="tpmsRows.length" viewBox="0 0 600 140" width="100%" aria-label="Pressure trend">
@@ -731,14 +716,9 @@
                       <text x="0" :y="125 - (n - 100) * 5" font-size="10" fill="#64748b">{{ n }} PSI</text>
                       <line x1="45" x2="590" :y1="122 - (n - 100) * 5" :y2="122 - (n - 100) * 5" stroke="#e5e7eb" />
                     </g>
-                    <polyline
-                      v-for="(pos, idx) in ['FL', 'FR', 'RL1', 'RR1']"
-                      :key="pos"
-                      fill="none"
-                      :stroke="['#1682ef', '#9b25d0', '#16a34a', '#eab308'][idx]"
-                      stroke-width="2"
-                      :points="tpmsTrendPoints(pos)"
-                    />
+                    <polyline v-for="(pos, idx) in ['FL', 'FR', 'RL1', 'RR1']" :key="pos" fill="none"
+                      :stroke="['#1682ef', '#9b25d0', '#16a34a', '#eab308'][idx]" stroke-width="2"
+                      :points="tpmsTrendPoints(pos)" />
                   </svg>
                   <p v-else class="tp-empty">No pressure history available</p>
                 </section>
@@ -838,14 +818,18 @@
                       <td>{{ t.battery != null ? `${t.battery}%` : '—' }}</td>
                       <td>
                         <span class="tp-signal">
-                          <i v-for="n in 4" :key="n" :style="{ height: `${n * 4}px`, opacity: n <= (t.signal ?? 4) ? 1 : 0.2 }" />
+                          <i v-for="n in 4" :key="n"
+                            :style="{ height: `${n * 4}px`, opacity: n <= (t.signal ?? 4) ? 1 : 0.2 }" />
                         </span>
                       </td>
                       <td>{{ t.lastReading || vehicleLastUpdateDisplay || '—' }}</td>
-                      <td><span :class="['tp-badge', String(t.status || 'normal').toLowerCase()]">{{ t.status || 'Normal' }}</span></td>
+                      <td><span :class="['tp-badge', String(t.status || 'normal').toLowerCase()]">{{ t.status ||
+                        'Normal' }}</span></td>
                       <td>
-                        <button type="button" aria-label="View tyre" @click="tpmsModal = { tyre: t, mode: 'details' }"><i class="pi pi-eye" /></button>
-                        <button type="button" aria-label="Tyre history" @click="tpmsModal = { tyre: t, mode: 'history' }"><i class="pi pi-history" /></button>
+                        <button type="button" aria-label="View tyre"
+                          @click="tpmsModal = { tyre: t, mode: 'details' }"><i class="pi pi-eye" /></button>
+                        <button type="button" aria-label="Tyre history"
+                          @click="tpmsModal = { tyre: t, mode: 'history' }"><i class="pi pi-history" /></button>
                       </td>
                     </tr>
                   </tbody>
@@ -882,13 +866,16 @@
               <div v-if="tpmsModal.mode === 'details'" class="flex flex-col gap-1.5 text-xs">
                 <p>Position: <b>{{ tpmsModal.tyre.position }}</b></p>
                 <p>Label: <b>{{ tpmsModal.tyre.label || '—' }}</b></p>
-                <p>Pressure: <b>{{ tpmsModal.tyre.pressure_psi != null ? `${tpmsModal.tyre.pressure_psi} PSI` : '—' }}</b></p>
-                <p>Temperature: <b>{{ tpmsModal.tyre.temperature_c != null ? `${tpmsModal.tyre.temperature_c} °C` : '—' }}</b></p>
+                <p>Pressure: <b>{{ tpmsModal.tyre.pressure_psi != null ? `${tpmsModal.tyre.pressure_psi} PSI` : '—'
+                    }}</b></p>
+                <p>Temperature: <b>{{ tpmsModal.tyre.temperature_c != null ? `${tpmsModal.tyre.temperature_c} °C` : '—'
+                    }}</b></p>
                 <p>Battery: <b>{{ tpmsModal.tyre.battery != null ? `${tpmsModal.tyre.battery}%` : '—' }}</b></p>
                 <p>Status: <b>{{ tpmsModal.tyre.status || 'Normal' }}</b></p>
               </div>
               <div v-else class="text-xs text-slate-600">
-                Current reading: {{ tpmsModal.tyre.pressure_psi ?? '—' }} PSI / {{ tpmsModal.tyre.temperature_c ?? '—' }} °C
+                Current reading: {{ tpmsModal.tyre.pressure_psi ?? '—' }} PSI / {{ tpmsModal.tyre.temperature_c ?? '—'
+                }} °C
               </div>
             </section>
           </div>
@@ -948,13 +935,12 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr
-                      v-for="(t, idx) in thPagedTrips"
-                      :key="t.trip_id || idx"
+                    <tr v-for="(t, idx) in thPagedTrips" :key="t.trip_id || idx"
                       :class="{ 'th-selected': thSelected && thSelected.trip_id === t.trip_id }"
-                      @click="chooseThTrip(t)"
-                    >
-                      <td><button type="button" class="th-rowbutton" @click.stop="chooseThTrip(t)">{{ idx + 1 + (thPage - 1) * 5 }}</button></td>
+                      @click="chooseThTrip(t)">
+                      <td><button type="button" class="th-rowbutton" @click.stop="chooseThTrip(t)">{{ idx + 1 + (thPage
+                        - 1) * 5
+                          }}</button></td>
                       <td>
                         <b>{{ t.start_time || t.started_at || '—' }}</b>
                         <small>{{ t.end_time || t.ended_at || 'Ongoing' }}</small>
@@ -974,16 +960,13 @@
                 <p v-if="!thTrips.length" class="text-xs text-slate-400 text-center py-6">No trips found.</p>
               </div>
               <footer>
-                <small>Showing {{ thTrips.length ? (thPage - 1) * 5 + 1 : 0 }} – {{ Math.min(thPage * 5, thTrips.length) }} of {{ thTrips.length }} trips</small>
+                <small>Showing {{ thTrips.length ? (thPage - 1) * 5 + 1 : 0 }} – {{ Math.min(thPage * 5, thTrips.length)
+                  }} of
+                  {{ thTrips.length }} trips</small>
                 <nav>
                   <button type="button" :disabled="thPage <= 1" @click="thPage--">«</button>
-                  <button
-                    v-for="p in thTotalPages"
-                    :key="p"
-                    type="button"
-                    :class="{ 'th-red': p === thPage }"
-                    @click="thPage = p"
-                  >{{ p }}</button>
+                  <button v-for="p in thTotalPages" :key="p" type="button" :class="{ 'th-red': p === thPage }"
+                    @click="thPage = p">{{ p }}</button>
                   <button type="button" :disabled="thPage >= thTotalPages" @click="thPage++">»</button>
                 </nav>
               </footer>
@@ -995,13 +978,18 @@
                 <div class="th-map">
                   <div ref="thMapEl" style="width: 100%; height: 220px;" />
                   <div class="th-mapcontrols">
-                    <button type="button" aria-label="Expand map" @click="thExpanded = !thExpanded; nextTick(() => thMap?.invalidateSize())"><i class="pi pi-window-maximize" /></button>
-                    <button type="button" aria-label="Zoom in" @click="thMap?.zoomIn()"><i class="pi pi-plus" /></button>
-                    <button type="button" aria-label="Zoom out" @click="thMap?.zoomOut()"><i class="pi pi-minus" /></button>
+                    <button type="button" aria-label="Expand map"
+                      @click="thExpanded = !thExpanded; nextTick(() => thMap?.invalidateSize())"><i
+                        class="pi pi-window-maximize" /></button>
+                    <button type="button" aria-label="Zoom in" @click="thMap?.zoomIn()"><i
+                        class="pi pi-plus" /></button>
+                    <button type="button" aria-label="Zoom out" @click="thMap?.zoomOut()"><i
+                        class="pi pi-minus" /></button>
                   </div>
                 </div>
                 <div class="th-play">
-                  <button type="button" @click="startThPlaySelected"><i class="pi pi-play" /> Play selected trip</button>
+                  <button type="button" @click="startThPlaySelected"><i class="pi pi-play" /> Play selected
+                    trip</button>
                   <progress max="100" :value="thProgress" />
                   <span>{{ thProgress }}%</span>
                 </div>
@@ -1011,13 +999,19 @@
                     <div class="th-detail"><span>Trip</span><b>Trip #{{ thSelectedIndex }}</b></div>
                     <div class="th-detail"><span>From</span><b>{{ thSelected.from_area || '—' }}</b></div>
                     <div class="th-detail"><span>To</span><b>{{ thSelected.to_area || '—' }}</b></div>
-                    <div class="th-detail"><span>Start Time</span><b>{{ thSelected.start_time || thSelected.started_at || '—' }}</b></div>
-                    <div class="th-detail"><span>End Time</span><b>{{ thSelected.end_time || thSelected.ended_at || 'Ongoing' }}</b></div>
-                    <div class="th-detail"><span>Distance</span><b>{{ thSelected.distance_km != null ? `${Number(thSelected.distance_km).toFixed(1)} km` : '—' }}</b></div>
+                    <div class="th-detail"><span>Start Time</span><b>{{ thSelected.start_time || thSelected.started_at
+                      || '—' }}</b></div>
+                    <div class="th-detail"><span>End Time</span><b>{{ thSelected.end_time || thSelected.ended_at ||
+                      'Ongoing' }}</b></div>
+                    <div class="th-detail"><span>Distance</span><b>{{ thSelected.distance_km != null ?
+                      `${Number(thSelected.distance_km).toFixed(1)} km` : '—' }}</b></div>
                     <div class="th-detail"><span>Duration</span><b>{{ thSelected.duration || '—' }}</b></div>
-                    <div class="th-detail"><span>Avg. Speed</span><b>{{ thSelected.avg_speed_kmh != null ? `${Number(thSelected.avg_speed_kmh).toFixed(1)} km/h` : '—' }}</b></div>
-                    <div class="th-detail"><span>Max. Speed</span><b>{{ thSelected.max_speed_kmh != null ? `${thSelected.max_speed_kmh} km/h` : '—' }}</b></div>
-                    <div class="th-detail"><span>Fuel Used</span><b>{{ thSelected.fuel_used_l != null ? `${Number(thSelected.fuel_used_l).toFixed(1)} L` : '—' }}</b></div>
+                    <div class="th-detail"><span>Avg. Speed</span><b>{{ thSelected.avg_speed_kmh != null ?
+                      `${Number(thSelected.avg_speed_kmh).toFixed(1)} km/h` : '—' }}</b></div>
+                    <div class="th-detail"><span>Max. Speed</span><b>{{ thSelected.max_speed_kmh != null ?
+                      `${thSelected.max_speed_kmh} km/h` : '—' }}</b></div>
+                    <div class="th-detail"><span>Fuel Used</span><b>{{ thSelected.fuel_used_l != null ?
+                      `${Number(thSelected.fuel_used_l).toFixed(1)} L` : '—' }}</b></div>
                   </section>
                   <section>
                     <h3>Trip Timeline</h3>
@@ -1029,7 +1023,8 @@
                       </li>
                       <li style="--dot: #e50914">
                         <small>{{ thSelected.end_time || thSelected.ended_at || 'Ongoing' }}</small>
-                        <b>{{ thSelected.status === 'In Progress' || thSelected.status === 'Live' ? 'In Progress' : 'Trip Ended' }}</b>
+                        <b>{{ thSelected.status === 'In Progress' || thSelected.status === 'Live' ? 'In Progress' :
+                          'Trip Ended' }}</b>
                         <small>{{ thSelected.to_area || '—' }}</small>
                       </li>
                     </ol>
@@ -1207,7 +1202,7 @@
               <div class="el-bottom">
                 <div class="el-field"><i class="pi pi-clock" />
                   <div><small>Last Activity</small><b>{{ elockEvents[0]?.ts || overview.vehicle?.last_updated || 'N/A'
-                  }}</b></div>
+                      }}</b></div>
                 </div>
                 <div class="el-field"><i class="pi pi-map-marker" />
                   <div><small>Location</small><b>{{ elockInfo.location || overview.location?.area || 'N/A' }}</b></div>
@@ -1248,59 +1243,44 @@
             </div>
             <div class="el-legend"><span>○ Locked</span><span>○ Unlocked</span></div>
             <div v-if="elockTrend.length" class="el-trend-scroll">
-              <svg :viewBox="`0 0 ${elockTrendWidth} 150`" :style="{ width: `${elockTrendWidth}px`, minWidth: '100%', height: '150px' }" role="img">
+              <svg :viewBox="`0 0 ${elockTrendWidth} 150`"
+                :style="{ width: `${elockTrendWidth}px`, minWidth: '100%', height: '150px' }" role="img">
                 <text x="0" y="34">Locked</text>
                 <text x="0" y="84">Unlocked</text>
-                <line v-for="y in [30, 80, 110]" :key="y" x1="65" :x2="elockTrendWidth - 15" :y1="y" :y2="y" stroke="#e5e7eb" />
+                <line v-for="y in [30, 80, 110]" :key="y" x1="65" :x2="elockTrendWidth - 15" :y1="y" :y2="y"
+                  stroke="#e5e7eb" />
                 <g v-for="(seg, i) in elockTrend" :key="i">
                   <line :x1="seg.x1" :x2="seg.x2" :y1="seg.y" :y2="seg.y" :stroke="seg.locked ? '#009c68' : '#df1830'"
                     stroke-width="2.5" />
                   <line v-if="seg.nextY !== null" :x1="seg.x2" :x2="seg.x2" :y1="seg.y" :y2="seg.nextY"
                     stroke="#bac1cb" />
-                  <circle
-                    :cx="seg.x1"
-                    :cy="seg.y"
-                    :r="elockActivePoint === i ? 6 : 4"
+                  <circle :cx="seg.x1" :cy="seg.y" :r="elockActivePoint === i ? 6 : 4"
                     :fill="elockActivePoint === i ? (seg.locked ? '#009c68' : '#df1830') : 'white'"
-                    :stroke="seg.locked ? '#009c68' : '#df1830'"
-                    stroke-width="2"
-                    style="cursor: pointer;"
-                    @click="elockActivePoint = elockActivePoint === i ? null : i"
-                    @mouseenter="elockActivePoint = i"
-                    @mouseleave="elockActivePoint = null"
-                  />
-                  <text v-if="seg.label" :x="seg.x1" y="133" text-anchor="middle" font-size="10" fill="#64748b">{{ seg.label }}</text>
+                    :stroke="seg.locked ? '#009c68' : '#df1830'" stroke-width="2" style="cursor: pointer;"
+                    @click="elockActivePoint = elockActivePoint === i ? null : i" @mouseenter="elockActivePoint = i"
+                    @mouseleave="elockActivePoint = null" />
+                  <text v-if="seg.label" :x="seg.x1" y="133" text-anchor="middle" font-size="10" fill="#64748b">{{
+                    seg.label
+                    }}</text>
                 </g>
                 <template v-if="!elockTrend.some((s) => s.label)">
-                  <text v-for="i in 5" :key="`ax-${i}`" :x="65 + ((elockTrendWidth - 80) * (i - 1)) / 4" y="133" text-anchor="middle" font-size="10" fill="#64748b">
-                    {{ elockTrendRange === '24H' ? `${(i - 1) * 6}:00` : elockTrendRange === '7D' ? `${Math.round(((i - 1) * 7) / 4)}d` : `${Math.round(((i - 1) * 30) / 4)}d` }}
+                  <text v-for="i in 5" :key="`ax-${i}`" :x="65 + ((elockTrendWidth - 80) * (i - 1)) / 4" y="133"
+                    text-anchor="middle" font-size="10" fill="#64748b">
+                    {{ elockTrendRange === '24H' ? `${(i - 1) * 6}:00` : elockTrendRange === '7D' ? `${Math.round(((i -
+                      1) * 7) / 4)}d` : `${Math.round(((i - 1) * 30) / 4)}d` }}
                   </text>
                 </template>
                 <g v-if="elockActivePoint !== null && elockTrend[elockActivePoint]" style="pointer-events: none;">
-                  <rect
-                    :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85))"
-                    :y="elockTrend[elockActivePoint].y === 30 ? 40 : 28"
-                    width="180"
-                    height="36"
-                    rx="6"
-                    fill="#0f172a"
-                    opacity="0.94"
-                  />
-                  <text
-                    :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85)) + 90"
-                    :y="elockTrend[elockActivePoint].y === 30 ? 55 : 43"
-                    text-anchor="middle"
-                    font-size="10.5"
-                    font-weight="700"
-                    fill="#ffffff"
-                  >{{ elockTrend[elockActivePoint].event }}</text>
-                  <text
-                    :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85)) + 90"
-                    :y="elockTrend[elockActivePoint].y === 30 ? 69 : 57"
-                    text-anchor="middle"
-                    font-size="9.5"
-                    fill="#cbd5e1"
-                  >{{ elockTrend[elockActivePoint].time }}</text>
+                  <rect :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85))"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 40 : 28" width="180" height="36" rx="6" fill="#0f172a"
+                    opacity="0.94" />
+                  <text :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85)) + 90"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 55 : 43" text-anchor="middle" font-size="10.5"
+                    font-weight="700" fill="#ffffff">{{ elockTrend[elockActivePoint].event }}</text>
+                  <text :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85)) + 90"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 69 : 57" text-anchor="middle" font-size="9.5"
+                    fill="#cbd5e1">{{
+                      elockTrend[elockActivePoint].time }}</text>
                 </g>
               </svg>
             </div>
@@ -1337,7 +1317,8 @@
                 </div>
               </dl>
               <div class="el-product !p-2">
-                <img src="/t98e-lock.png" alt="T98E E-Lock" class="w-full max-w-[160px] h-auto object-contain rounded-lg" />
+                <img src="/t98e-lock.png" alt="T98E E-Lock"
+                  class="w-full max-w-[160px] h-auto object-contain rounded-lg" />
               </div>
             </div>
           </section>
@@ -1346,7 +1327,7 @@
             <div class="el-heading">
               <h3><i class="pi pi-chart-line text-red-500" /> EVENT HISTORY</h3>
               <button class="el-link" @click="elockShowAll = !elockShowAll">{{ elockShowAll ? 'Show Less' : 'View All'
-              }}</button>
+                }}</button>
             </div>
             <div class="el-scroll">
               <table v-if="elockEvents.length">
@@ -1383,7 +1364,8 @@
               <header>
                 <h3>
                   AI DASHCAM – LIVE VIEW
-                  <span :class="dashcamConnected ? 'dc-green' : 'dc-gray'">{{ dashcamConnected ? '● Live' : '● Offline' }}</span>
+                  <span :class="dashcamConnected ? 'dc-green' : 'dc-gray'">{{ dashcamConnected ? '● Live' : '● Offline'
+                    }}</span>
                 </h3>
                 <span v-if="recording.CH1 || recording.CH2" class="dc-red">● REC</span>
               </header>
@@ -1392,8 +1374,10 @@
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH1 (Road)'" class="dc-feed">
                   <div class="dc-screen">
                     <iframe v-if="camStream1 && dashcamConnected" :src="camStream1" class="dc-iframe-ch1" allow="autoplay; fullscreen" />
-                    <img v-else src="/ui-assets/dashcam/road.webp" alt="CH1 Road Front" />
-                    <span class="dc-channel">CH1 – Road (Front)</span>
+                    <template v-else>
+                      <img src="/ui-assets/dashcam/road.webp" alt="CH1 Road Front" />
+                      <span class="dc-channel">CH1 – Road (Front)</span>
+                    </template>
                   </div>
                   <div class="dc-controls">
                     <button type="button" aria-label="Play or pause CH1" @click="dcPaused.CH1 = !dcPaused.CH1">
@@ -1403,15 +1387,18 @@
                     <button type="button" aria-label="Mute CH1" @click="dcMuted.CH1 = !dcMuted.CH1">
                       <i :class="['pi', dcMuted.CH1 ? 'pi-volume-off' : 'pi-volume-up']" />
                     </button>
-                    <button type="button" aria-label="Snapshot CH1" @click="dcSnapshot('CH1')"><i class="pi pi-camera" /></button>
+                    <button type="button" aria-label="Snapshot CH1" @click="dcSnapshot('CH1')"><i
+                        class="pi pi-camera" /></button>
                   </div>
                 </div>
 
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH2 (Driver)'" class="dc-feed">
                   <div class="dc-screen">
                     <iframe v-if="camStream2 && dashcamConnected" :src="camStream2" class="dc-iframe-ch2" allow="autoplay; fullscreen" />
-                    <img v-else src="/ui-assets/dashcam/driver.webp" alt="CH2 Driver Inward" />
-                    <span class="dc-channel">CH2 – Driver (Inward)</span>
+                    <template v-else>
+                      <img src="/ui-assets/dashcam/driver.webp" alt="CH2 Driver Inward" />
+                      <span class="dc-channel">CH2 – Driver (Inward)</span>
+                    </template>
                   </div>
                   <div class="dc-controls">
                     <button type="button" aria-label="Play or pause CH2" @click="dcPaused.CH2 = !dcPaused.CH2">
@@ -1421,22 +1408,20 @@
                     <button type="button" aria-label="Mute CH2" @click="dcMuted.CH2 = !dcMuted.CH2">
                       <i :class="['pi', dcMuted.CH2 ? 'pi-volume-off' : 'pi-volume-up']" />
                     </button>
-                    <button type="button" aria-label="Snapshot CH2" @click="dcSnapshot('CH2')"><i class="pi pi-camera" /></button>
+                    <button type="button" aria-label="Snapshot CH2" @click="dcSnapshot('CH2')"><i
+                        class="pi pi-camera" /></button>
                   </div>
                 </div>
               </div>
 
               <div class="dc-toolbar">
                 <b>Channel View:</b>
-                <button
-                  v-for="m in ['Both', 'CH1 (Road)', 'CH2 (Driver)']"
-                  :key="m"
-                  type="button"
-                  :class="{ active: dcChannelMode === m }"
-                  @click="dcChannelMode = m"
-                >{{ m }}</button>
+                <button v-for="m in ['Both', 'CH1 (Road)', 'CH2 (Driver)']" :key="m" type="button"
+                  :class="{ active: dcChannelMode === m }" @click="dcChannelMode = m">{{ m }}</button>
                 <button type="button" @click="dcSnapshot('CH1')"><i class="pi pi-camera" /> Snapshot</button>
-                <button type="button" @click="toggleRecord('CH1')"><span class="dc-red">●</span> {{ recording.CH1 ? 'Stop' : 'Record' }}</button>
+                <button type="button" @click="toggleRecord('CH1')"><span class="dc-red">●</span> {{ recording.CH1 ?
+                  'Stop' :
+                  'Record' }}</button>
                 <button type="button" @click="loadActive"><i class="pi pi-refresh" /></button>
               </div>
             </section>
@@ -1471,27 +1456,20 @@
                 <header>
                   <h3>AI EVENT TIMELINE ({{ dcRange }})</h3>
                   <div class="dc-segments">
-                    <button
-                      v-for="r in ['24H', '7D', '30D']"
-                      :key="r"
-                      type="button"
-                      :class="{ selected: dcRange === r }"
-                      @click="dcRange = r"
-                    >{{ r }}</button>
+                    <button v-for="r in ['24H', '7D', '30D']" :key="r" type="button"
+                      :class="{ selected: dcRange === r }" @click="dcRange = r">{{ r }}</button>
                   </div>
                 </header>
                 <div class="dc-timeline">
                   <div class="dc-track" />
-                  <button
-                    v-for="(ev, i) in dashcamEvents.slice(0, 8)"
-                    :key="i"
-                    type="button"
+                  <button v-for="(ev, i) in dashcamEvents.slice(0, 8)" :key="i" type="button"
                     :class="['dc-event', `color${i % 4}`]"
                     :style="{ left: `${Math.min(96, Math.max(4, 10 + i * 12))}%` }"
-                    :title="ev.title || 'Dashcam Event'"
-                  >●</button>
+                    :title="ev.title || 'Dashcam Event'">●</button>
                   <div class="dc-ticks">
-                    <span v-for="t in (dcRange === '24H' ? ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00', '24:00'] : dcRange === '7D' ? ['Day 1', 'Day 3', 'Day 5', 'Day 7'] : ['Day 1', 'Day 10', 'Day 20', 'Day 30'])" :key="t">{{ t }}</span>
+                    <span
+                      v-for="t in (dcRange === '24H' ? ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00', '24:00'] : dcRange === '7D' ? ['Day 1', 'Day 3', 'Day 5', 'Day 7'] : ['Day 1', 'Day 10', 'Day 20', 'Day 30'])"
+                      :key="t">{{ t }}</span>
                   </div>
                 </div>
               </section>
@@ -1500,17 +1478,44 @@
 
           <div class="dc-bottom">
             <section class="dc-card">
-              <header><h3>DEVICE INFORMATION</h3></header>
+              <header>
+                <h3>DEVICE INFORMATION</h3>
+              </header>
               <div class="dc-device">
                 <dl>
-                  <div><dt>Manufacturer</dt><dd>Jimi IoT</dd></div>
-                  <div><dt>Model</dt><dd>JC261</dd></div>
-                  <div><dt>Device Type</dt><dd>AI Dashcam (DMS + ADAS)</dd></div>
-                  <div><dt>Device ID</dt><dd>{{ overview.dashcam?.device_id || overview.vehicle?.dashcam_imei || '—' }}</dd></div>
-                  <div><dt>Firmware Version</dt><dd>{{ overview.dashcam?.firmware || 'V2.3.9' }}</dd></div>
-                  <div><dt>SIM</dt><dd>{{ overview.dashcam?.sim || 'SIM1 (Airtel)' }}</dd></div>
-                  <div><dt>Storage</dt><dd>{{ overview.dashcam?.storage_gb ?? 128 }} GB ({{ overview.dashcam?.storage_used_pct ?? 36 }}% Used)</dd></div>
-                  <div><dt>Last Heartbeat</dt><dd>{{ vehicleLastUpdateDisplay || '—' }}</dd></div>
+                  <div>
+                    <dt>Manufacturer</dt>
+                    <dd>Jimi IoT</dd>
+                  </div>
+                  <div>
+                    <dt>Model</dt>
+                    <dd>JC261</dd>
+                  </div>
+                  <div>
+                    <dt>Device Type</dt>
+                    <dd>AI Dashcam (DMS + ADAS)</dd>
+                  </div>
+                  <div>
+                    <dt>Device ID</dt>
+                    <dd>{{ overview.dashcam?.device_id || overview.vehicle?.dashcam_imei || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Firmware Version</dt>
+                    <dd>{{ overview.dashcam?.firmware || 'V2.3.9' }}</dd>
+                  </div>
+                  <div>
+                    <dt>SIM</dt>
+                    <dd>{{ overview.dashcam?.sim || 'SIM1 (Airtel)' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Storage</dt>
+                    <dd>{{ overview.dashcam?.storage_gb ?? 128 }} GB ({{ overview.dashcam?.storage_used_pct ?? 36 }}%
+                      Used)</dd>
+                  </div>
+                  <div>
+                    <dt>Last Heartbeat</dt>
+                    <dd>{{ vehicleLastUpdateDisplay || '—' }}</dd>
+                  </div>
                 </dl>
                 <img src="/ui-assets/dashcam/device.webp" alt="JC261 Dashcam" />
               </div>
@@ -1523,13 +1528,9 @@
                 <button type="button" class="link" @click="dcShowAllRec = !dcShowAllRec">{{ dcShowAllRec ? 'Show Less' : 'View All' }}</button>
               </header>
               <div class="dc-toolbar">
-                <button
-                  v-for="c in ['All', 'Event', 'Manual', 'Scheduled']"
-                  :key="c"
-                  type="button"
-                  :class="{ active: dcRecCategory === c }"
-                  @click="dcRecCategory = c"
-                >{{ c }} ({{ c === 'All' ? dashcamRecordings.length : 0 }})</button>
+                <button v-for="c in ['All', 'Event', 'Manual', 'Scheduled']" :key="c" type="button"
+                  :class="{ active: dcRecCategory === c }" @click="dcRecCategory = c">{{ c }} ({{ c === 'All' ?
+                    dashcamRecordings.length : 0 }})</button>
               </div>
               <div class="dc-tablewrap">
                 <table>
@@ -1550,14 +1551,17 @@
                       <td>{{ rec.event || 'Recording' }}</td>
                       <td>
                         <div class="dc-actions">
-                          <button v-if="recordingUrl(rec)" type="button" aria-label="Play" @click="activeRecordingUrl = recordingUrl(rec)"><i class="pi pi-play" /></button>
-                          <a v-if="recordingUrl(rec)" :href="recordingUrl(rec)" download aria-label="Download"><i class="pi pi-download" /></a>
+                          <button v-if="recordingUrl(rec)" type="button" aria-label="Play"
+                            @click="activeRecordingUrl = recordingUrl(rec)"><i class="pi pi-play" /></button>
+                          <a v-if="recordingUrl(rec)" :href="recordingUrl(rec)" download aria-label="Download"><i
+                              class="pi pi-download" /></a>
                         </div>
                       </td>
                     </tr>
                   </tbody>
                 </table>
-                <p v-if="!dashcamRecordings.length" class="text-xs text-slate-400 text-center py-4">No recordings available.</p>
+                <p v-if="!dashcamRecordings.length" class="text-xs text-slate-400 text-center py-4">No recordings
+                  available.</p>
               </div>
             </section>
           </div>
@@ -1653,42 +1657,51 @@
                   <div class="can-tile-ico can-i-red"><i class="pi pi-gauge" /></div>
                   <div>
                     <span class="can-tile-label">Engine RPM</span>
-                    <strong class="can-tile-val">{{ canParams.rpm !== null ? `${canParams.rpm.toLocaleString()} rpm` : '—' }}</strong>
+                    <strong class="can-tile-val">{{ canParams.rpm !== null ? `${canParams.rpm.toLocaleString()} rpm` :
+                      '—'
+                      }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-blue">
                   <div class="can-tile-ico can-i-blue"><i class="pi pi-compass" /></div>
                   <div>
                     <span class="can-tile-label">Vehicle Speed</span>
-                    <strong class="can-tile-val">{{ canParams.speed !== null ? `${canParams.speed} km/h` : '—' }}</strong>
+                    <strong class="can-tile-val">{{ canParams.speed !== null ? `${canParams.speed} km/h` : '—'
+                      }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-purple">
                   <div class="can-tile-ico can-i-purple"><i class="pi pi-hourglass" /></div>
                   <div>
                     <span class="can-tile-label">Engine Hours</span>
-                    <strong class="can-tile-val">{{ canParams.engineHours !== null ? `${canParams.engineHours.toLocaleString()} h` : '—' }}</strong>
+                    <strong class="can-tile-val">{{ canParams.engineHours !== null ?
+                      `${canParams.engineHours.toLocaleString()}
+                      h` : '—' }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-amber">
                   <div class="can-tile-ico can-i-amber"><i class="pi pi-filter" /></div>
                   <div>
                     <span class="can-tile-label">Total Fuel Used</span>
-                    <strong class="can-tile-val">{{ canParams.totalFuelUsed !== null ? `${canParams.totalFuelUsed.toLocaleString()} L` : '—' }}</strong>
+                    <strong class="can-tile-val">{{ canParams.totalFuelUsed !== null ?
+                      `${canParams.totalFuelUsed.toLocaleString()} L` : '—' }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-green">
                   <div class="can-tile-ico can-i-green"><i class="pi pi-chart-pie" /></div>
                   <div>
                     <span class="can-tile-label">Fuel Level</span>
-                    <strong class="can-tile-val">{{ canParams.fuelLevel !== null ? `${canParams.fuelLevel} %` : '—' }}</strong>
+                    <strong class="can-tile-val">{{ canParams.fuelLevel !== null ? `${canParams.fuelLevel} %` : '—'
+                      }}</strong>
                   </div>
                 </div>
                 <div class="can-tile can-t-indigo">
                   <div class="can-tile-ico can-i-indigo"><i class="pi pi-map" /></div>
                   <div>
                     <span class="can-tile-label">Odometer</span>
-                    <strong class="can-tile-val">{{ canParams.odometer !== null ? `${canParams.odometer.toLocaleString()} km` : '—' }}</strong>
+                    <strong class="can-tile-val">{{ canParams.odometer !== null ?
+                      `${canParams.odometer.toLocaleString()} km` :
+                      '—' }}</strong>
                   </div>
                 </div>
               </div>
@@ -1702,13 +1715,8 @@
                   <span>REAL-TIME CAN TREND</span>
                 </div>
                 <div class="can-ranges">
-                  <button
-                    v-for="r in ['24H', '7D', '30D']"
-                    :key="r"
-                    type="button"
-                    :class="['can-range-btn', { active: canRange === r }]"
-                    @click="canRange = r"
-                  >{{ r }}</button>
+                  <button v-for="r in ['24H', '7D', '30D']" :key="r" type="button"
+                    :class="['can-range-btn', { active: canRange === r }]" @click="canRange = r">{{ r }}</button>
                 </div>
               </div>
 
@@ -1739,27 +1747,24 @@
                 </defs>
                 <g v-for="(val, i) in [0, 500, 1000, 1500, 2000]" :key="val">
                   <line x1="56" :y1="138 - i * 30" x2="594" :y2="138 - i * 30" stroke="#F1F5F9" />
-                  <text x="50" :y="141 - i * 30" text-anchor="end" font-size="9" fill="#64748B">{{ val.toLocaleString() }}</text>
+                  <text x="50" :y="141 - i * 30" text-anchor="end" font-size="9" fill="#64748B">{{ val.toLocaleString()
+                    }}</text>
                   <text x="600" :y="141 - i * 30" font-size="9" fill="#64748B">{{ i * 25 }}%</text>
                 </g>
-                <text x="14" y="80" transform="rotate(-90 14 80)" font-size="9" fill="#64748B" text-anchor="middle">RPM</text>
+                <text x="14" y="80" transform="rotate(-90 14 80)" font-size="9" fill="#64748B"
+                  text-anchor="middle">RPM</text>
 
                 <template v-if="canSeriesVisible.rpm">
                   <path :d="canRpmAreaPath" fill="url(#canRpmGrad)" />
                   <path :d="canRpmLinePath" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linejoin="round" />
                 </template>
-                <path v-if="canSeriesVisible.speed" :d="canSpeedLinePath" fill="none" stroke="#16A34A" stroke-width="1.6" stroke-linejoin="round" />
-                <path v-if="canSeriesVisible.fuel" :d="canFuelLinePath" fill="none" stroke="#7C3AED" stroke-width="1.6" stroke-linejoin="round" />
+                <path v-if="canSeriesVisible.speed" :d="canSpeedLinePath" fill="none" stroke="#16A34A"
+                  stroke-width="1.6" stroke-linejoin="round" />
+                <path v-if="canSeriesVisible.fuel" :d="canFuelLinePath" fill="none" stroke="#7C3AED" stroke-width="1.6"
+                  stroke-linejoin="round" />
 
-                <text
-                  v-for="(lbl, i) in canXLabels"
-                  :key="lbl + i"
-                  :x="56 + (i / (canXLabels.length - 1)) * 538"
-                  y="156"
-                  text-anchor="middle"
-                  font-size="9"
-                  fill="#64748B"
-                >{{ lbl }}</text>
+                <text v-for="(lbl, i) in canXLabels" :key="lbl + i" :x="56 + (i / (canXLabels.length - 1)) * 538"
+                  y="156" text-anchor="middle" font-size="9" fill="#64748B">{{ lbl }}</text>
               </svg>
             </section>
 
@@ -1972,7 +1977,8 @@
               <label>
                 Alert Type
                 <select v-model="alertDraft.type">
-                  <option v-for="t in ['All Alerts', 'Connectivity', 'Fuel', 'E-Lock', 'GPS', 'Dashcam', 'CAN', 'TPMS']" :key="t">{{ t }}</option>
+                  <option v-for="t in ['All Alerts', 'Connectivity', 'Fuel', 'E-Lock', 'GPS', 'Dashcam', 'CAN', 'TPMS']"
+                    :key="t">{{ t }}</option>
                 </select>
               </label>
               <fieldset>
@@ -1984,20 +1990,17 @@
               </fieldset>
               <label>From<input type="date" v-model="alertDraft.from" /></label>
               <label>To<input type="date" v-model="alertDraft.to" /></label>
-              <button type="button" class="hal-primary" @click="alertApplied = { ...alertDraft, severity: [...alertDraft.severity] }">Apply Filters</button>
+              <button type="button" class="hal-primary"
+                @click="alertApplied = { ...alertDraft, severity: [...alertDraft.severity] }">Apply Filters</button>
               <button type="button" @click="resetAlertFilters"><i class="pi pi-refresh" /> Clear</button>
             </aside>
 
             <section class="hal-card">
               <h3><i class="pi pi-list" /> Alert List ({{ filteredAlerts.length }})</h3>
               <div class="hal-list">
-                <button
-                  v-for="(a, i) in filteredAlerts"
-                  :key="a.id || i"
-                  type="button"
+                <button v-for="(a, i) in filteredAlerts" :key="a.id || i" type="button"
                   :class="['hal-item', { selected: currentAlert && (currentAlert.id || currentAlert.title) === (a.id || a.title) }]"
-                  @click="selectedAlertId = a.id || i"
-                >
+                  @click="selectedAlertId = a.id || i">
                   <span :class="['hal-itemicon', alertSeverity(a).toLowerCase()]">
                     <i :class="['pi', alertTypeIcon(a)]" />
                   </span>
@@ -2010,7 +2013,9 @@
                     <span :class="['hal-pill', alertSeverity(a).toLowerCase()]">{{ alertSeverity(a) }}</span>
                   </span>
                 </button>
-                <p v-if="!filteredAlerts.length" class="text-xs text-slate-400 text-center py-6">No alerts match your filters.</p>
+                <p v-if="!filteredAlerts.length" class="text-xs text-slate-400 text-center py-6">No alerts match your
+                  filters.
+                </p>
               </div>
             </section>
 
@@ -2018,29 +2023,34 @@
               <h3><i class="pi pi-exclamation-triangle" /> Alert Details</h3>
               <template v-if="currentAlert">
                 <div class="hal-detailtitle">
-                  <i :class="['pi pi-exclamation-triangle text-2xl', `hal-text-${alertSeverity(currentAlert).toLowerCase()}`]" />
+                  <i
+                    :class="['pi pi-exclamation-triangle text-2xl', `hal-text-${alertSeverity(currentAlert).toLowerCase()}`]" />
                   <div>
                     <h2>{{ currentAlert.title || 'Alert' }}</h2>
                     <p>{{ currentAlert.text || currentAlert.message || currentAlert.description || 'Vehicle alert notification.' }}</p>
                   </div>
-                  <span :class="['hal-pill', alertSeverity(currentAlert).toLowerCase()]">{{ alertSeverity(currentAlert) }}</span>
+                  <span :class="['hal-pill', alertSeverity(currentAlert).toLowerCase()]">{{ alertSeverity(currentAlert)
+                    }}</span>
                 </div>
                 <div class="hal-detailgrid">
                   <dl>
-                    <dt>Vehicle Number</dt><dd>{{ selectedVehicle }}</dd>
-                    <dt>Device (IMEI)</dt><dd>{{ overview.vehicle?.imei || 'N/A' }}</dd>
-                    <dt>Alert Time</dt><dd>{{ formatAlertTime(currentAlert.time || currentAlert.ts) || 'N/A' }}</dd>
-                    <dt>Last Seen</dt><dd>{{ formatAlertTime(overview.vehicle?.last_updated) || 'N/A' }}</dd>
-                    <dt>Location</dt><dd>{{ resolvedAddress || overview.telemetry?.address || 'N/A' }}</dd>
+                    <dt>Vehicle Number</dt>
+                    <dd>{{ selectedVehicle }}</dd>
+                    <dt>Device (IMEI)</dt>
+                    <dd>{{ overview.vehicle?.imei || 'N/A' }}</dd>
+                    <dt>Alert Time</dt>
+                    <dd>{{ formatAlertTime(currentAlert.time || currentAlert.ts) || 'N/A' }}</dd>
+                    <dt>Last Seen</dt>
+                    <dd>{{ formatAlertTime(overview.vehicle?.last_updated) || 'N/A' }}</dd>
+                    <dt>Location</dt>
+                    <dd>{{ resolvedAddress || overview.telemetry?.address || 'N/A' }}</dd>
                   </dl>
-                  <a
-                    class="hal-map"
+                  <a class="hal-map"
                     :href="alertLatLng ? `https://www.openstreetmap.org/?mlat=${alertLatLng.lat}&mlon=${alertLatLng.lng}#map=16/${alertLatLng.lat}/${alertLatLng.lng}` : '#'"
-                    :target="alertLatLng ? '_blank' : undefined"
-                    rel="noreferrer"
-                  >
+                    :target="alertLatLng ? '_blank' : undefined" rel="noreferrer">
                     <div ref="halMapEl" style="width: 100%; height: 105px;" />
-                    <span><i class="pi pi-map-marker" /> {{ alertLatLng ? `${alertLatLng.lat.toFixed(5)}, ${alertLatLng.lng.toFixed(5)}` : 'No GPS fix' }}</span>
+                    <span><i class="pi pi-map-marker" /> {{ alertLatLng ? `${alertLatLng.lat.toFixed(5)},
+                      ${alertLatLng.lng.toFixed(5)}` : 'No GPS fix' }}</span>
                     <small>{{ alertLatLng ? 'Open map' : 'Location' }}</small>
                   </a>
                 </div>
@@ -5362,21 +5372,61 @@ onUnmounted(() => {
   font-weight: 800;
 }
 
-.can-t-green { background: #ECFDF5; }
-.can-t-purple { background: #F5F3FF; }
-.can-t-violet { background: #F5F3FF; }
-.can-t-red { background: #FEF2F2; }
-.can-t-blue { background: #EFF6FF; }
-.can-t-amber { background: #FFFBEB; }
-.can-t-indigo { background: #EEF2FF; }
+.can-t-green {
+  background: #ECFDF5;
+}
 
-.can-i-green { color: #16A34A; }
-.can-i-purple { color: #7C3AED; }
-.can-i-violet { color: #9333EA; }
-.can-i-red { color: #DC2626; }
-.can-i-blue { color: #2563EB; }
-.can-i-amber { color: #D97706; }
-.can-i-indigo { color: #4F46E5; }
+.can-t-purple {
+  background: #F5F3FF;
+}
+
+.can-t-violet {
+  background: #F5F3FF;
+}
+
+.can-t-red {
+  background: #FEF2F2;
+}
+
+.can-t-blue {
+  background: #EFF6FF;
+}
+
+.can-t-amber {
+  background: #FFFBEB;
+}
+
+.can-t-indigo {
+  background: #EEF2FF;
+}
+
+.can-i-green {
+  color: #16A34A;
+}
+
+.can-i-purple {
+  color: #7C3AED;
+}
+
+.can-i-violet {
+  color: #9333EA;
+}
+
+.can-i-red {
+  color: #DC2626;
+}
+
+.can-i-blue {
+  color: #2563EB;
+}
+
+.can-i-amber {
+  color: #D97706;
+}
+
+.can-i-indigo {
+  color: #4F46E5;
+}
 
 .can-ranges {
   display: flex;
@@ -5489,16 +5539,20 @@ onUnmounted(() => {
   .can-grid {
     grid-template-columns: 1fr;
   }
+
   .can-health {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .can-params {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .can-adapter {
     flex-direction: column;
     align-items: flex-start;
   }
+
   .can-specs {
     width: 100%;
     border-left: none;
@@ -5512,6 +5566,7 @@ onUnmounted(() => {
   font-size: 13px;
   color: #101827;
 }
+
 .tp-panel {
   background: #fff;
   border: 1px solid #e5e9f1;
@@ -5520,12 +5575,14 @@ onUnmounted(() => {
   min-width: 0;
   box-shadow: 0 2px 6px #15244006;
 }
+
 .tp-nav {
   display: flex;
   gap: 20px;
   margin: 4px 0 12px;
   border-bottom: 1px solid #dfe4ee;
 }
+
 .tp-nav button {
   background: transparent;
   border: 0;
@@ -5538,20 +5595,24 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
 }
+
 .tp-nav button.active {
   color: #e50914;
   border-bottom: 2px solid #e50914;
 }
+
 .tp-grid {
   display: grid;
   grid-template-columns: 0.85fr 1.15fr;
   gap: 12px;
 }
+
 .tp-stack {
   display: grid;
   gap: 12px;
   min-width: 0;
 }
+
 .tpms h3 {
   font-size: 14px;
   font-weight: 700;
@@ -5560,25 +5621,30 @@ onUnmounted(() => {
   align-items: center;
   gap: 7px;
 }
+
 .tpms h3 i {
   color: #e50914;
 }
+
 .tp-trucklayout {
   display: grid;
   grid-template-columns: 1fr 0.8fr 1fr;
   align-items: stretch;
   gap: 10px;
 }
-.tp-trucklayout > div {
+
+.tp-trucklayout>div {
   display: flex;
   flex-direction: column;
   justify-content: space-around;
   gap: 8px;
 }
+
 .tp-trucklayout svg {
   width: 100%;
   max-height: 340px;
 }
+
 .tp-tyre {
   display: flex;
   align-items: center;
@@ -5592,48 +5658,66 @@ onUnmounted(() => {
   padding: 8px;
   cursor: pointer;
 }
+
 .tp-tyre:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
 .tp-tyre small {
   display: block;
   color: #475569;
   white-space: nowrap;
   font-size: 10px;
 }
-.tp-dot.normal { color: #16a34a; }
-.tp-dot.warning { color: #eab308; }
-.tp-dot.critical { color: #dc2626; }
+
+.tp-dot.normal {
+  color: #16a34a;
+}
+
+.tp-dot.warning {
+  color: #eab308;
+}
+
+.tp-dot.critical {
+  color: #dc2626;
+}
+
 .tp-scroll {
   overflow: auto;
 }
+
 .tp-scroll.compact {
   max-height: 190px;
 }
+
 .tpms table {
   border-collapse: collapse;
   width: 100%;
   white-space: nowrap;
   font-size: 12px;
 }
+
 .tpms th,
 .tpms td {
   text-align: left;
   padding: 9px;
   border-bottom: 1px solid #edf0f4;
 }
+
 .tpms th {
   background: #edf0f9;
   position: sticky;
   top: 0;
 }
+
 .tpms td button {
   padding: 4px;
   border: 0;
   background: transparent;
   cursor: pointer;
 }
+
 .tp-badge {
   padding: 4px 9px;
   border-radius: 20px;
@@ -5642,29 +5726,46 @@ onUnmounted(() => {
   font-size: 11px;
   font-weight: 600;
 }
-.tp-badge.normal { background: #dcfce7; color: #087a36; }
-.tp-badge.warning { background: #fef3c7; color: #92400e; }
-.tp-badge.critical { background: #fee2e2; color: #b91c1c; }
+
+.tp-badge.normal {
+  background: #dcfce7;
+  color: #087a36;
+}
+
+.tp-badge.warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.tp-badge.critical {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .tp-signal {
   display: inline-flex;
   gap: 2px;
   align-items: flex-end;
 }
+
 .tp-signal i {
   width: 3px;
   background: #16a34a;
   display: inline-block;
 }
+
 .tp-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
 }
+
 .tp-ranges {
   display: flex;
   gap: 4px;
 }
+
 .tp-ranges button {
   background: #edf0f8;
   border: 0;
@@ -5674,15 +5775,18 @@ onUnmounted(() => {
   font-weight: 700;
   cursor: pointer;
 }
+
 .tp-ranges button.active {
   background: #0e2037;
   color: #fff;
 }
+
 .tp-metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
 }
+
 .tp-stat {
   display: flex;
   align-items: center;
@@ -5691,26 +5795,54 @@ onUnmounted(() => {
   border-radius: 10px;
   min-width: 110px;
 }
+
 .tp-stat b {
   display: block;
   font-size: 20px;
 }
+
 .tp-stat small {
   display: block;
   color: #475569;
   font-size: 11px;
 }
+
 .tp-stat i {
   font-size: 22px;
 }
-.tp-stat.blue { background: #edf3fc; }
-.tp-stat.blue i { color: #1478ef; }
-.tp-stat.green { background: #eafaf1; }
-.tp-stat.green i { color: #16a34a; }
-.tp-stat.red { background: #fff0f2; }
-.tp-stat.red i { color: #e50914; }
-.tp-stat.purple { background: #f1edfc; }
-.tp-stat.purple i { color: #822ad3; }
+
+.tp-stat.blue {
+  background: #edf3fc;
+}
+
+.tp-stat.blue i {
+  color: #1478ef;
+}
+
+.tp-stat.green {
+  background: #eafaf1;
+}
+
+.tp-stat.green i {
+  color: #16a34a;
+}
+
+.tp-stat.red {
+  background: #fff0f2;
+}
+
+.tp-stat.red i {
+  color: #e50914;
+}
+
+.tp-stat.purple {
+  background: #f1edfc;
+}
+
+.tp-stat.purple i {
+  color: #822ad3;
+}
+
 .tp-toolbar {
   display: flex;
   align-items: center;
@@ -5718,6 +5850,7 @@ onUnmounted(() => {
   margin: 16px 0;
   flex-wrap: wrap;
 }
+
 .tp-toolbar label {
   display: flex;
   align-items: center;
@@ -5729,12 +5862,14 @@ onUnmounted(() => {
   flex: 1;
   min-width: 200px;
 }
+
 .tp-toolbar input {
   border: 0;
   background: transparent;
   width: 100%;
   outline: none;
 }
+
 .tp-toolbar select,
 .tp-toolbar button {
   padding: 8px 12px;
@@ -5746,25 +5881,30 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
 }
+
 .tp-bottom {
   margin-top: 12px;
   grid-template-columns: 1fr 1fr;
 }
+
 .tp-info {
   display: flex;
   gap: 24px;
   flex-wrap: wrap;
 }
+
 .tp-info span {
   font-size: 11px;
   color: #64748b;
 }
+
 .tp-info b {
   display: block;
   margin-top: 6px;
   color: #0f172a;
   font-size: 13px;
 }
+
 .tp-note {
   display: flex;
   align-items: center;
@@ -5775,11 +5915,13 @@ onUnmounted(() => {
   border-radius: 8px;
   font-size: 12px;
 }
+
 .tp-empty {
   text-align: center;
   color: #64748b;
   padding: 15px;
 }
+
 .tp-overlay {
   position: fixed;
   inset: 0;
@@ -5789,11 +5931,13 @@ onUnmounted(() => {
   place-items: center;
   padding: 20px;
 }
+
 .tp-dialog {
   width: min(420px, 100%);
   max-height: 80vh;
   overflow: auto;
 }
+
 .el-trend-scroll {
   overflow-x: auto;
   overflow-y: hidden;
@@ -5801,113 +5945,384 @@ onUnmounted(() => {
 }
 
 @media (max-width: 1000px) {
-  .tp-grid { grid-template-columns: 1fr; }
-  .tp-metrics { grid-template-columns: repeat(2, 1fr); }
+  .tp-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tp-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-.hal-alerts { font-size: 13px; color: #101426; display: grid; gap: 12px; }
-.hal-card { background: #fff; border: 1px solid #e9ebf1; border-radius: 14px; padding: 14px; min-width: 0; box-shadow: 0 2px 5px #14233f09; }
-.hal-alerts header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 8px; }
-.hal-alerts header h2 { font-size: 16px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
-.hal-alerts h3 { font-size: 14px; font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
-.hal-alerts h3 i, .hal-alerts header h2 i { color: #e50914; }
-.hal-alerts button { cursor: pointer; background: #fff; border: 1px solid #e0e4eb; border-radius: 8px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.hal-summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-.hal-stat { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; }
-.hal-stat i { font-size: 24px; }
-.hal-stat strong { display: block; font-size: 22px; color: #101426; }
-.hal-stat span { display: block; color: #475569; font-size: 12px; }
-.hal-stat.total-alerts { background: #fbeefa; color: #e50914; }
-.hal-alerts .critical { background: #fcebed; color: #dc1527; }
-.hal-alerts .warning { background: #fff6e5; color: #b66d00; }
-.hal-alerts .info { background: #eaf2fd; color: #0864de; }
-.hal-alerts .resolved { background: #e9f9ef; color: #07873d; }
-.hal-text-critical { color: #dc1527; }
-.hal-text-warning { color: #b66d00; }
-.hal-text-info { color: #0864de; }
-.hal-text-resolved { color: #07873d; }
-.hal-layout { display: grid; grid-template-columns: minmax(170px, 0.85fr) minmax(280px, 1.9fr) minmax(330px, 2.4fr); gap: 12px; align-items: stretch; }
-.hal-filters { display: flex; flex-direction: column; gap: 12px; }
-.hal-filters label { font-weight: 600; display: grid; gap: 6px; }
-.hal-filters input:not([type='checkbox']), .hal-filters select { width: 100%; padding: 8px; border: 1px solid #e1e5ec; border-radius: 7px; background: #fafbfc; }
-.hal-filters fieldset { border: 0; padding: 0; margin: 0; }
-.hal-filters legend { font-weight: 700; margin-bottom: 8px; }
-.hal-filters .hal-check { display: flex; align-items: center; gap: 6px; margin: 6px 0; font-weight: 500; }
-.hal-check input { accent-color: #e50914; }
-.hal-alerts .hal-primary { background: #e50914; color: #fff; border-color: #e50914; font-weight: 700; }
-.hal-list { max-height: 460px; overflow: auto; }
-.hal-alerts .hal-item { display: flex; width: 100%; text-align: left; justify-content: flex-start; gap: 10px; padding: 9px; border: 1px solid #edf0f5; margin-bottom: 6px; }
-.hal-alerts .hal-item.selected { border-color: #e85b64; background: #fff0f1; }
-.hal-itemicon { padding: 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
-.hal-itembody { flex: 1; min-width: 0; }
-.hal-itembody b, .hal-itembody small { display: block; }
-.hal-alerts small { font-size: 11px; color: #475569; }
-.hal-itemright { display: grid; justify-items: end; gap: 4px; text-align: right; }
-.hal-pill { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 4px 9px; white-space: nowrap; }
-.hal-detailtitle { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0 12px; }
-.hal-detailtitle > div { flex: 1; }
-.hal-detailtitle h2 { font-size: 16px; font-weight: 700; margin: 0; }
-.hal-detailtitle p { font-size: 12px; line-height: 1.5; margin: 6px 0; color: #475569; }
-.hal-detailgrid { display: grid; grid-template-columns: 1fr 135px; gap: 12px; align-items: center; }
-.hal-detailgrid dl { display: grid; grid-template-columns: minmax(80px, 0.85fr) 1.2fr; gap: 7px; font-size: 12px; line-height: 1.4; }
-.hal-detailgrid dt { color: #475569; }
-.hal-detailgrid dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.hal-map { display: grid; gap: 4px; color: #1766de; text-decoration: none; background: #f6f8fb; border-radius: 9px; overflow: hidden; font-size: 10px; text-align: center; }
-.hal-map span { display: flex; justify-content: center; align-items: center; gap: 4px; }
-.hal-map svg { width: 100%; }
-.hal-action { background: #fcebed; border-radius: 10px; padding: 13px; margin-top: 14px; display: flow-root; }
-.hal-action ul { padding-left: 18px; line-height: 1.65; margin: 4px 0 10px; }
-.hal-action button { float: right; color: #e50914; border-color: #e50914; background: transparent; font-weight: 700; }
+.hal-alerts {
+  font-size: 13px;
+  color: #101426;
+  display: grid;
+  gap: 12px;
+}
+
+.hal-card {
+  background: #fff;
+  border: 1px solid #e9ebf1;
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+  box-shadow: 0 2px 5px #14233f09;
+}
+
+.hal-alerts header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 8px;
+}
+
+.hal-alerts header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hal-alerts h3 {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hal-alerts h3 i,
+.hal-alerts header h2 i {
+  color: #e50914;
+}
+
+.hal-alerts button {
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #e0e4eb;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.hal-summary {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.hal-stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+}
+
+.hal-stat i {
+  font-size: 24px;
+}
+
+.hal-stat strong {
+  display: block;
+  font-size: 22px;
+  color: #101426;
+}
+
+.hal-stat span {
+  display: block;
+  color: #475569;
+  font-size: 12px;
+}
+
+.hal-stat.total-alerts {
+  background: #fbeefa;
+  color: #e50914;
+}
+
+.hal-alerts .critical {
+  background: #fcebed;
+  color: #dc1527;
+}
+
+.hal-alerts .warning {
+  background: #fff6e5;
+  color: #b66d00;
+}
+
+.hal-alerts .info {
+  background: #eaf2fd;
+  color: #0864de;
+}
+
+.hal-alerts .resolved {
+  background: #e9f9ef;
+  color: #07873d;
+}
+
+.hal-text-critical {
+  color: #dc1527;
+}
+
+.hal-text-warning {
+  color: #b66d00;
+}
+
+.hal-text-info {
+  color: #0864de;
+}
+
+.hal-text-resolved {
+  color: #07873d;
+}
+
+.hal-layout {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.85fr) minmax(280px, 1.9fr) minmax(330px, 2.4fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.hal-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hal-filters label {
+  font-weight: 600;
+  display: grid;
+  gap: 6px;
+}
+
+.hal-filters input:not([type='checkbox']),
+.hal-filters select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #e1e5ec;
+  border-radius: 7px;
+  background: #fafbfc;
+}
+
+.hal-filters fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.hal-filters legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.hal-filters .hal-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-weight: 500;
+}
+
+.hal-check input {
+  accent-color: #e50914;
+}
+
+.hal-alerts .hal-primary {
+  background: #e50914;
+  color: #fff;
+  border-color: #e50914;
+  font-weight: 700;
+}
+
+.hal-list {
+  max-height: 460px;
+  overflow: auto;
+}
+
+.hal-alerts .hal-item {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px;
+  border: 1px solid #edf0f5;
+  margin-bottom: 6px;
+}
+
+.hal-alerts .hal-item.selected {
+  border-color: #e85b64;
+  background: #fff0f1;
+}
+
+.hal-itemicon {
+  padding: 8px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hal-itembody {
+  flex: 1;
+  min-width: 0;
+}
+
+.hal-itembody b,
+.hal-itembody small {
+  display: block;
+}
+
+.hal-alerts small {
+  font-size: 11px;
+  color: #475569;
+}
+
+.hal-itemright {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  text-align: right;
+}
+
+.hal-pill {
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+.hal-detailtitle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0 12px;
+}
+
+.hal-detailtitle>div {
+  flex: 1;
+}
+
+.hal-detailtitle h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.hal-detailtitle p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 6px 0;
+  color: #475569;
+}
+
+.hal-detailgrid {
+  display: grid;
+  grid-template-columns: 1fr 135px;
+  gap: 12px;
+  align-items: center;
+}
+
+.hal-detailgrid dl {
+  display: grid;
+  grid-template-columns: minmax(80px, 0.85fr) 1.2fr;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.hal-detailgrid dt {
+  color: #475569;
+}
+
+.hal-detailgrid dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hal-map {
+  display: grid;
+  gap: 4px;
+  color: #1766de;
+  text-decoration: none;
+  background: #f6f8fb;
+  border-radius: 9px;
+  overflow: hidden;
+  font-size: 10px;
+  text-align: center;
+}
+
+.hal-map span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.hal-map svg {
+  width: 100%;
+}
+
+.hal-action {
+  background: #fcebed;
+  border-radius: 10px;
+  padding: 13px;
+  margin-top: 14px;
+  display: flow-root;
+}
+
+.hal-action ul {
+  padding-left: 18px;
+  line-height: 1.65;
+  margin: 4px 0 10px;
+}
+
+.hal-action button {
+  float: right;
+  color: #e50914;
+  border-color: #e50914;
+  background: transparent;
+  font-weight: 700;
+}
+
 @media (max-width: 1100px) {
-  .hal-layout { grid-template-columns: 190px 1fr; }
-  .hal-layout > section:last-child { grid-column: 1 / -1; }
-  .hal-summary { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 650px) {
-  .hal-layout, .hal-detailgrid { grid-template-columns: 1fr; }
+  .hal-layout {
+    grid-template-columns: 190px 1fr;
+  }
+
+  .hal-layout>section:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .hal-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-.th { font-size: 13px; color: #111827; display: grid; gap: 12px; }
-.th-card { background: #fff; border: 1px solid #e9edf4; border-radius: 14px; padding: 14px; box-shadow: 0 2px 8px #14233f08; min-width: 0; }
-.th h3 { font-size: 14px; margin: 0 0 10px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
-.th h3 i { color: #e50914; }
-.th small { display: block; color: #657187; font-size: 11px; }
-.th-filters, .th footer, .th nav, .th-play { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.th button, .th select, .th input { font: inherit; border: 1px solid #e1e5ed; border-radius: 7px; background: #fff; color: inherit; padding: 8px; min-width: 0; }
-.th button { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; }
-.th button:disabled { opacity: 0.45; cursor: not-allowed; }
-.th .th-red { background: #e50914; color: #fff; border-color: #e50914; }
-.th-filters { align-items: flex-end; }
-.th-filters label { display: grid; gap: 5px; font-size: 11px; font-weight: 600; }
-.th-dates { display: flex; align-items: center; gap: 4px; }
-.th-dates input { width: 123px; }
-.th-spacer { flex: 1; }
-.th-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
-.th-list { display: flex; flex-direction: column; }
-.th-scroll { overflow: auto; flex: 1; }
-.th table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 650px; font-size: 11px; text-align: left; }
-.th th { background: #f4f7fc; padding: 10px 8px; }
-.th td { padding: 12px 8px; border-bottom: 1px solid #edf0f5; white-space: nowrap; }
-.th tbody tr { cursor: pointer; }
-.th tbody tr:hover, .th .th-selected { background: #fff3f3; }
-.th .th-rowbutton { border: 0; background: none; padding: 3px; }
-.th footer { justify-content: space-between; margin-top: 16px; }
-.th nav { gap: 4px; }
-.th-map { position: relative; overflow: hidden; border-radius: 9px; background: #ddf4e4; }
-.th-map svg { display: block; width: 100%; height: auto; }
-.th-map text { font-size: 13px; font-weight: bold; fill: #152039; }
-.th-mapcontrols { position: absolute; right: 8px; top: 8px; display: grid; gap: 5px; }
-.th-play { margin: 10px 0; }
-.th progress { flex: 1; accent-color: #1764da; }
-.th-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-.th-detail { display: grid; grid-template-columns: 85px 1fr; gap: 6px; padding: 5px 0; font-size: 11px; }
-.th-detail span { color: #556176; }
-.th-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; }
-.th-timeline li { position: relative; border-left: 1px solid #c5cedb; padding: 0 0 22px 15px; display: grid; gap: 4px; }
-.th-timeline li:before { content: ''; position: absolute; left: -6px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--dot); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--dot); }
-.th-timeline li:last-child { border-color: transparent; }
-.th-expanded { position: fixed; inset: 6vh 8vw; z-index: 1000; overflow: auto; box-shadow: 0 0 0 100vmax #14233f66; }
-@media (max-width: 1150px) { .th-grid { grid-template-columns: 1fr; } }
+@media (max-width: 650px) {
+
+  .hal-layout,
+  .hal-detailgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.th {
+  font-size: 13px;
+  color: #111827;
+  display: grid;
+  gap: 12px;
+}
 
 .dc-root { font-size: 13px; color: #111827; display: grid; gap: 12px; }
 .dc-top, .dc-bottom { display: grid; gap: 12px; grid-template-columns: 1.46fr 1fr; align-items: stretch; }
