@@ -6698,7 +6698,24 @@ onUnmounted(() => {
 
 .dc-actions {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
+}
+
+.dc-actions button,
+.dc-actions a {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #e2e5ed;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: #101827;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 @media (max-width: 1000px) {
