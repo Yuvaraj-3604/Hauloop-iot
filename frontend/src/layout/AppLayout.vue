@@ -445,12 +445,14 @@ onUnmounted(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  background: #F3F6FB;
 }
 
 .hl-topbar {
   height: 56px;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: #F3F6FB;
+  border-bottom: none;
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
