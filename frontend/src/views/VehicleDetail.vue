@@ -1426,24 +1426,15 @@
               <section class="dc-card">
                 <header>
                   <h3>AI SAFETY INSIGHTS (24H)</h3>
-                  <button type="button" class="link" @click="dcShowAllRec = true">View All</button>
+                  <button type="button" class="link" @click="dcSelectedInsight = null; dcRecCategory = 'Event'; dcShowAllRec = true">View All</button>
                 </header>
                 <div class="dc-insights">
-                  <button type="button" class="dc-insight color0">
-                    <i class="pi pi-user" />
-                    <div>Fatigue<strong>{{ dcInsightCounts.fatigue }} <small>Events</small></strong></div>
-                  </button>
-                  <button type="button" class="dc-insight color1">
-                    <i class="pi pi-exclamation-triangle" />
-                    <div>Distraction<strong>{{ dcInsightCounts.distraction }} <small>Events</small></strong></div>
-                  </button>
-                  <button type="button" class="dc-insight color2">
-                    <i class="pi pi-shield" />
-                    <div>No Seatbelt<strong>{{ dcInsightCounts.seatbelt }} <small>Events</small></strong></div>
-                  </button>
-                  <button type="button" class="dc-insight color3">
-                    <i class="pi pi-gauge" />
-                    <div>Overspeeding<strong>{{ dcInsightCounts.overspeeding }} <small>Events</small></strong></div>
+                  <button v-for="cat in DC_INSIGHT_CATS" :key="cat.key" type="button"
+                    :class="['dc-insight', { selected: dcSelectedInsight === cat.key }]"
+                    :style="{ background: cat.bg, borderColor: dcSelectedInsight === cat.key ? cat.color : 'transparent' }"
+                    @click="selectDcInsight(cat.key)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" :stroke="cat.color" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" v-html="cat.svg"></svg>
+                    <div>{{ cat.label }}<strong :style="{ color: cat.color }">{{ dcInsightCounts[cat.key] ?? 0 }} <small>Events</small></strong></div>
                   </button>
                 </div>
               </section>
@@ -1458,15 +1449,19 @@
                 </header>
                 <div class="dc-timeline">
                   <div class="dc-track" />
-                  <button v-for="(ev, i) in dashcamEvents.slice(0, 8)" :key="i" type="button"
-                    :class="['dc-event', `color${i % 4}`]"
-                    :style="{ left: `${Math.min(96, Math.max(4, 10 + i * 12))}%` }"
-                    :title="ev.title || 'Dashcam Event'">●</button>
+                  <button v-for="(ev, i) in dcTimelineMarkers" :key="ev.id || i" type="button"
+                    class="dc-event"
+                    :style="{ left: `${ev.leftPct}%`, color: ev.color, background: ev.color }"
+                    :title="`${ev.label} · ${ev.ts} (IST) · ${ev.channel}`"
+                    @click="selectDcTimelineEvent(ev)">●</button>
                   <div class="dc-ticks">
-                    <span
-                      v-for="t in (dcRange === '24H' ? ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00', '24:00'] : dcRange === '7D' ? ['Day 1', 'Day 3', 'Day 5', 'Day 7'] : ['Day 1', 'Day 10', 'Day 20', 'Day 30'])"
-                      :key="t">{{ t }}</span>
+                    <span v-for="t in dcTimelineTicks" :key="t">{{ t }}</span>
                   </div>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-2 pt-2 border-t border-slate-100">
+                  <span v-for="cat in DC_INSIGHT_CATS" :key="`leg-${cat.key}`" class="inline-flex items-center gap-1 text-[10px] text-slate-600">
+                    <span class="w-2 h-2 rounded-full" :style="{ background: cat.color }"></span>{{ cat.label }}
+                  </span>
                 </div>
               </section>
             </div>
@@ -2900,15 +2895,93 @@ const dcRecCategory = ref('All');
 const dcShowAllRec = ref(false);
 const dcPaused = ref({ CH1: false, CH2: false });
 const dcMuted = ref({ CH1: true, CH2: true });
+const dcSelectedInsight = ref(null);
+const DC_INSIGHT_CATS = [
+  { key: 'fatigue', label: 'Fatigue', color: '#DC2626', bg: '#fef2f2', svg: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>' },
+  { key: 'distraction', label: 'Distraction', color: '#D97706', bg: '#fffbeb', svg: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' },
+  { key: 'no_seatbelt', label: 'No Seatbelt', color: '#9333EA', bg: '#faf5ff', svg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' },
+  { key: 'overspeeding', label: 'Overspeeding', color: '#059669', bg: '#ecfdf5', svg: '<path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>' },
+  { key: 'face_not_detected', label: 'Face Not Detected', color: '#2563EB', bg: '#eff6ff', svg: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c1-2 7-2 8 0"/>' },
+  { key: 'smoking', label: 'Smoking', color: '#EA580C', bg: '#fff7ed', svg: '<path d="M2 16h16v4H2z"/><path d="M22 16v4"/><path d="M18 12c0-2 2-2 2-4"/>' },
+  { key: 'phone_usage', label: 'Phone Usage', color: '#BE185D', bg: '#fdf2f8', svg: '<rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>' },
+  { key: 'camera_blocked', label: 'Camera Blocked', color: '#475569', bg: '#f1f5f9', svg: '<path d="M16 16v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M10 5h4a2 2 0 0 1 2 2v3l4-2.5v9L16 14"/><line x1="2" y1="2" x2="22" y2="22"/>' },
+];
+function normalizeDcEventCat(ev) {
+  const s = `${ev?.event_type || ''} ${ev?.title || ''} ${ev?.text || ''} ${ev?.event || ''}`.toLowerCase();
+  if (s.includes('camera') && (s.includes('block') || s.includes('cover') || s.includes('occlu'))) return 'camera_blocked';
+  if (s.includes('face') && (s.includes('not') || s.includes('miss') || s.includes('no '))) return 'face_not_detected';
+  if (s.includes('smok') || s.includes('cigar')) return 'smoking';
+  if (s.includes('phone') || s.includes('call') || s.includes('mobile')) return 'phone_usage';
+  if (s.includes('seatbelt') || s.includes('belt')) return 'no_seatbelt';
+  if (s.includes('fatigue') || s.includes('yawn') || s.includes('drowsy') || s.includes('sleep') || s.includes('eyes')) return 'fatigue';
+  if (s.includes('speed')) return 'overspeeding';
+  if (s.includes('distract')) return 'distraction';
+  return null;
+}
+function selectDcInsight(key) {
+  dcSelectedInsight.value = dcSelectedInsight.value === key ? null : key;
+  if (dcSelectedInsight.value) dcRecCategory.value = 'Event';
+}
+function selectDcTimelineEvent(ev) {
+  if (ev?.cat) {
+    dcSelectedInsight.value = ev.cat;
+    dcRecCategory.value = 'Event';
+  }
+}
 const dcInsightCounts = computed(() => {
-  const evs = dashcamEvents.value || [];
-  const count = (kw) => evs.filter((e) => `${e.title || ''} ${e.text || ''}`.toLowerCase().includes(kw)).length;
-  return {
-    fatigue: count('fatigue'),
-    distraction: count('distract'),
-    seatbelt: count('seatbelt'),
-    overspeeding: count('speed'),
-  };
+  const counts = Object.fromEntries(DC_INSIGHT_CATS.map((c) => [c.key, 0]));
+  const IST_MS = 5.5 * 3600 * 1000;
+  const now = Date.now();
+  const istNow = new Date(now + IST_MS);
+  const todayStart = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - IST_MS;
+  for (const e of dashcamEvents.value || []) {
+    const ms = parseElockIstMs(e.ts);
+    if (!Number.isNaN(ms) && (ms < todayStart || ms > now)) continue;
+    const cat = normalizeDcEventCat(e);
+    if (cat && counts[cat] !== undefined) counts[cat]++;
+  }
+  return counts;
+});
+const dcTimelineTicks = computed(() => {
+  if (dcRange.value === '24H') return ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00', '23:59'];
+  const IST_MS = 5.5 * 3600 * 1000;
+  const DAY_MS = 24 * 3600 * 1000;
+  const istNow = new Date(Date.now() + IST_MS);
+  const todayStart = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - IST_MS;
+  const fmt = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' }).format(new Date(ms));
+  const days = dcRange.value === '7D' ? 7 : 30;
+  const step = dcRange.value === '7D' ? 1 : 5;
+  const out = [];
+  for (let d = days - 1; d >= 0; d -= step) out.push(fmt(todayStart - d * DAY_MS));
+  return out;
+});
+const dcTimelineMarkers = computed(() => {
+  const IST_MS = 5.5 * 3600 * 1000;
+  const DAY_MS = 24 * 3600 * 1000;
+  const now = Date.now();
+  const istNow = new Date(now + IST_MS);
+  const todayStart = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - IST_MS;
+  const days = dcRange.value === '24H' ? 1 : dcRange.value === '7D' ? 7 : 30;
+  const start = todayStart - (days - 1) * DAY_MS;
+  const end = todayStart + DAY_MS - 1000;
+  const span = Math.max(1, end - start);
+  return (dashcamEvents.value || [])
+    .map((e, idx) => {
+      const ms = parseElockIstMs(e.ts);
+      if (Number.isNaN(ms) || ms < start || ms > Math.min(now, end)) return null;
+      const cat = normalizeDcEventCat(e);
+      const meta = DC_INSIGHT_CATS.find((c) => c.key === cat);
+      return {
+        id: e.id || idx,
+        cat,
+        label: meta?.label || e.title || 'Dashcam Event',
+        color: meta?.color || '#64748b',
+        ts: e.ts,
+        channel: e.channel || 'CH1 (Road)',
+        leftPct: Math.min(98, Math.max(2, ((ms - start) / span) * 100)),
+      };
+    })
+    .filter(Boolean);
 });
 function dcRecCat(rec) {
   const t = `${rec.type || ''} ${rec.event || ''} ${rec.trigger || ''}`.toLowerCase();
@@ -2925,8 +2998,9 @@ const dcRecCounts = computed(() => {
 });
 const dcFilteredRecordings = computed(() => {
   const list = dashcamRecordings.value || [];
-  if (dcRecCategory.value === 'All') return list;
-  return list.filter((r) => dcRecCat(r) === dcRecCategory.value);
+  const byCat = dcRecCategory.value === 'All' ? list : list.filter((r) => dcRecCat(r) === dcRecCategory.value);
+  if (!dcSelectedInsight.value) return byCat;
+  return byCat.filter((r) => normalizeDcEventCat(r) === dcSelectedInsight.value);
 });
 function dcSnapshot(ch) {
   const a = document.createElement('a');
