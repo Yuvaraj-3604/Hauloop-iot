@@ -3507,8 +3507,10 @@ async function loadElockEvents() {
   try {
     const res = await apiClient.get('/iot/storage/elock_live_events', { params: { vehicle: selectedVehicle.value, limit: 50 } });
     const rows = Array.isArray(res.data) ? res.data : [];
-    elockEvents.value = dedupeTransitions(rows.map(mapEv));
-  } catch { /* ignore */ }
+    if (rows.length) {
+      elockEvents.value = dedupeTransitions(rows.map(mapEv));
+    }
+  } catch { /* preserve existing elockEvents on transient failure */ }
 }
 
 function loadActive() {
