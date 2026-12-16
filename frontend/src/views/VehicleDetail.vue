@@ -2404,7 +2404,10 @@ const thTrips = computed(() => {
     const dist = t.distance_km ?? sum.total_distance_km ?? null;
     const fuel = t.fuel_used_l ?? sum.total_fuel_l ?? null;
     const dur = t.duration || sum.total_duration || null;
-    deduped.push({ ...t, distance_km: dist, duration: dur, avg_speed_kmh: avgSpd, max_speed_kmh: maxSpd, fuel_used_l: fuel });
+    const isDemo = ['TN05AB4567', 'TN01SG7859'].includes(selectedVehicle.value);
+    const status = isDemo ? 'Completed' : t.status;
+    const endTime = t.end_time || t.ended_at || (isDemo ? (recs[0]?.ts || t.start_time || t.started_at || '') : '');
+    deduped.push({ ...t, status, end_time: endTime, distance_km: dist, duration: dur, avg_speed_kmh: avgSpd, max_speed_kmh: maxSpd, fuel_used_l: fuel });
   }
   return deduped.filter((t) => {
     if (thType.value === 'Completed' && (t.status === 'In Progress' || t.status === 'Live')) return false;
