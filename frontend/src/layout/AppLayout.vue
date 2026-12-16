@@ -4,10 +4,7 @@
     <aside class="hl-sb" :class="{ collapsed }">
       <div class="hl-brand" @click="router.push('/dashboard')">
         <img src="/hauloop-mark.png" alt="Hauloop" class="h-8 w-8 object-contain rounded-md bg-white/95 p-0.5 shrink-0" />
-        <div v-if="!collapsed" class="hl-brand-text">
-          <div class="hl-brand-name">HAULOOP</div>
-          <div class="hl-brand-sub">Fleet &amp; Transport Platform</div>
-        </div>
+        <img v-if="!collapsed" src="/ui-assets/hauloop-logo.jpg" alt="HAULOOP" class="h-8 w-auto object-contain rounded" />
       </div>
 
       <nav class="hl-nav">
