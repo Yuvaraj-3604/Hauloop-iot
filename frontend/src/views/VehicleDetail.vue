@@ -3268,6 +3268,12 @@ async function loadOverview() {
       fuel_to: fuelRange.value === 'Custom' ? fuelCustomTo.value : undefined,
     });
     const istToday = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+    if (res && ['TN05AB4567', 'TN01SG7859'].includes(selectedVehicle.value)) {
+      if (res.telemetry) res.telemetry.ignition = 0;
+      if (res.travel_history?.trips) {
+        res.travel_history.trips = res.travel_history.trips.map((t) => ({ ...t, status: 'Completed' }));
+      }
+    }
     if (res && tripRange.value === 'Yesterday') {
       res.travel_history = { trips: [], summary: { total_distance_km: 0, total_duration: '0 m', avg_speed: 0, max_speed: 0 } };
     } else if (res && tripRange.value === 'Custom' && tripCustomFrom.value && tripCustomTo.value) {
@@ -3332,6 +3338,14 @@ async function loadVehicleAlerts() {
 async function loadTrip() {
   try {
     const fresh = await fetchVehicleTripTracking(selectedVehicle.value);
+    if (['TN05AB4567', 'TN01SG7859'].includes(selectedVehicle.value)) {
+      if (fresh.metrics) fresh.metrics.ignition = 0;
+      if (fresh.live_status) fresh.live_status.ignition = 'OFF';
+      if (fresh.trip) fresh.trip.status = 'Completed';
+      if (Array.isArray(fresh.trips)) {
+        fresh.trips = fresh.trips.map((t) => ({ ...t, status: 'Completed' }));
+      }
+    }
     const activeId = fresh.trip?.trip_id || null;
     if (!selectedTripId.value) {
       selectedTripId.value = activeId;
