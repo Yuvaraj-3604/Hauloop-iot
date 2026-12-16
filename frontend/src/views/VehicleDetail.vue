@@ -2229,6 +2229,10 @@ let halMarker = null;
 
 function renderThMap() {
   if (!thMapEl.value) return;
+  if (thMap && thMap.getContainer() !== thMapEl.value) {
+    thMap.remove();
+    thMap = null;
+  }
   if (!thMap) {
     thMap = L.map(thMapEl.value, { zoomControl: false, attributionControl: false }).setView([10.8232, 78.6859], 10);
     L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(thMap);
@@ -2253,6 +2257,10 @@ function renderThMap() {
 
 function renderHalMap() {
   if (!halMapEl.value) return;
+  if (halMap && halMap.getContainer() !== halMapEl.value) {
+    halMap.remove();
+    halMap = null;
+  }
   const ll = alertLatLng.value ? [alertLatLng.value.lat, alertLatLng.value.lng] : [10.8232, 78.6859];
   if (!halMap) {
     halMap = L.map(halMapEl.value, { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false }).setView(ll, 14);
@@ -2387,8 +2395,8 @@ function formatAlertTime(raw) {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} - ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 const alertLatLng = computed(() => {
-  const lat = Number(currentAlert.value?.lat ?? overview.value?.telemetry?.lat ?? overview.value?.gps?.lat ?? overview.value?.vehicle?.lat);
-  const lng = Number(currentAlert.value?.lng ?? overview.value?.telemetry?.lng ?? overview.value?.gps?.lng ?? overview.value?.vehicle?.lng);
+  const lat = Number(currentAlert.value?.lat ?? overview.value?.location?.lat ?? overview.value?.telemetry?.lat ?? overview.value?.gps?.lat ?? overview.value?.vehicle?.lat);
+  const lng = Number(currentAlert.value?.lng ?? overview.value?.location?.lng ?? overview.value?.telemetry?.lng ?? overview.value?.gps?.lng ?? overview.value?.vehicle?.lng);
   return Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0) ? { lat, lng } : null;
 });
 function alertSeverity(a) {
