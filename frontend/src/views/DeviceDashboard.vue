@@ -5904,7 +5904,7 @@ function _downloadBlob(content: string, filename: string, mime = 'application/oc
 async function downloadCertificate(d: any) {
   certDownloading.value = d.imei;
   try {
-    const r = await deviceService.getDeviceCertificate(d.imei);
+    const r: any = await deviceService.getDeviceCertificate(d.imei);
     const imei = d.imei;
 
     if (!r.certificate_arn && !r.download_url && !r.certificate_pem) {
