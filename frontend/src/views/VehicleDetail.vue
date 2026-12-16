@@ -2749,7 +2749,7 @@ const elockInsights = computed(() => {
   };
 });
 const elockActivePoint = ref(null);
-const elockTrendWidth = computed(() => 640);
+const elockTrendWidth = computed(() => (elockTrendRange.value === '24H' ? 1200 : elockTrendRange.value === '7D' ? 760 : 880));
 function parseElockIstMs(raw) {
   const s = String(raw || '').trim();
   if (!s) return NaN;
@@ -3556,24 +3556,31 @@ async function loadElockEvents() {
     }
     return out;
   };
+  let liveEvs = [];
+  let storedEvs = [];
   try {
     const res = await apiClient.get('/iot/real/elock');
     if (res.data?.elock && Object.keys(res.data.elock).length) {
       elockLive.value = res.data.elock;
     }
-    const evs = res.data?.events || [];
-    if (evs.length) {
-      elockEvents.value = dedupeTransitions(evs.map(mapEv));
-      return;
-    }
-  } catch { /* fallback to storage */ }
+    liveEvs = (res.data?.events || []).map(mapEv);
+  } catch { /* ignore live fetch error */ }
   try {
-    const res = await apiClient.get('/iot/storage/elock_live_events', { params: { vehicle: selectedVehicle.value, limit: 50 } });
+    const res = await apiClient.get('/iot/storage/elock_live_events', { params: { vehicle: selectedVehicle.value, limit: 200 } });
     const rows = Array.isArray(res.data) ? res.data : [];
-    if (rows.length) {
-      elockEvents.value = dedupeTransitions(rows.map(mapEv));
-    }
-  } catch { /* preserve existing elockEvents on transient failure */ }
+    storedEvs = rows.map(mapEv);
+  } catch { /* ignore storage fetch error */ }
+  const merged = [...liveEvs, ...storedEvs];
+  if (merged.length) {
+    const seen = new Set();
+    const unique = merged.filter((ev) => {
+      const k = `${ev.ts}|${ev.closed}|${ev.sealed}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+    elockEvents.value = dedupeTransitions(unique);
+  }
 }
 
 function loadActive() {
