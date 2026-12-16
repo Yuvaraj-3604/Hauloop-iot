@@ -2564,7 +2564,14 @@ async function resolveCurrentAlert() {
   alertResolveNotice.value = '';
   const target = currentAlert.value;
   try {
-    const res = target.id ? await apiClient.post(`/api/alerts/${encodeURIComponent(target.id)}/resolve`, {}) : null;
+    let res = null;
+    if (target.id) {
+      try {
+        res = await apiClient.post(`/api/alerts/${encodeURIComponent(target.id)}/resolve`, {});
+      } catch {
+        res = await apiClient.post('/api/notifications/mark', { ids: [target.id], read: true });
+      }
+    }
     target.resolved = true;
     target.read = true;
     target.status = 'Resolved';
