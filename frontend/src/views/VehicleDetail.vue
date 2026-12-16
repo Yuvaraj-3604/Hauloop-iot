@@ -3025,8 +3025,17 @@ async function loadDashcam() {
       params: { vehicle: selectedVehicle.value, imei },
     });
     const m = data?.message || data || {};
-    camStream1.value = m.channel_1 ? `${base}${m.channel_1}` : '';
-    camStream2.value = m.channel_2 ? `${base}${m.channel_2}` : '';
+    const withCh = (u, ch) => {
+      if (!u) return '';
+      const full = u.startsWith('http') ? u : `${base}${u}`;
+      const sep = full.includes('?') ? '&' : '?';
+      const hasCh = /[?&]channel=/.test(full);
+      return `${full}${hasCh ? '' : `${sep}channel=${ch}`}&embed=1`;
+    };
+    const s1 = withCh(m.channel_1, 1);
+    const s2 = withCh(m.channel_2, 2);
+    if (s1 && s1 !== camStream1.value) camStream1.value = s1;
+    if (s2 && s2 !== camStream2.value) camStream2.value = s2;
   } catch { /* ignore */ }
   try {
     const { data } = await apiClient.get('/iot/jimi/recordings', { params: { vehicle: selectedVehicle.value } });
