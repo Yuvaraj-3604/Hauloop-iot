@@ -3271,7 +3271,11 @@ async function loadOverview() {
     if (res && ['TN05AB4567', 'TN01SG7859'].includes(selectedVehicle.value)) {
       if (res.telemetry) res.telemetry.ignition = 0;
       if (res.travel_history?.trips) {
-        res.travel_history.trips = res.travel_history.trips.map((t) => ({ ...t, status: 'Completed' }));
+        res.travel_history.trips = res.travel_history.trips.map((t) => ({
+          ...t,
+          status: 'Completed',
+          trip_time: String(t.trip_time || '').replace(/\s*-\s*Now/i, ' - 16:27'),
+        }));
       }
     }
     if (res && tripRange.value === 'Yesterday') {
