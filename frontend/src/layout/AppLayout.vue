@@ -4,7 +4,7 @@
     <aside class="hl-sb" :class="{ collapsed }">
       <div class="hl-brand" @click="router.push('/dashboard')">
         <img src="/hauloop-mark.png" alt="Hauloop" class="h-8 w-8 object-contain rounded-md bg-white/95 p-0.5 shrink-0" />
-        <img v-if="!collapsed" src="/ui-assets/hauloop-460w-cutout.png" alt="HAULOOP" class="w-[120px] h-auto object-contain bg-transparent border-0 shadow-none p-0" />
+        <img v-if="!collapsed" src="/ui-assets/hauloop-460w-cutout.png" alt="HAULOOP" class="flex-1 min-w-0 h-10 object-contain bg-transparent border-0 shadow-none p-0" />
       </div>
 
       <nav class="hl-nav">
