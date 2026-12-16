@@ -2575,9 +2575,9 @@ async function resolveCurrentAlert() {
     let res = null;
     if (target.id) {
       try {
-        res = await apiClient.post(`/alerts/${encodeURIComponent(target.id)}/resolve`, {});
+        res = await apiClient.post(`/iot/dash/alerts/${encodeURIComponent(target.id)}/resolve`, {});
       } catch {
-        res = await apiClient.post('/notifications/mark', { ids: [target.id], read: true });
+        res = await apiClient.post('/iot/dash/notifications/mark', { ids: [target.id], read: true });
       }
     }
     target.resolved = true;
