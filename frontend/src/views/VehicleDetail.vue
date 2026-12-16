@@ -1192,8 +1192,8 @@
                 <div class="el-field"><i class="pi pi-bolt" />
                   <div><small>Battery Level</small><b>{{ elockInfo.battery ?? '—' }}%</b></div>
                 </div>
-                <div class="el-field"><i class="pi pi-power-off" />
-                  <div><small>Charging</small><b>Not Charging</b></div>
+                <div class="el-field"><i class="pi pi-power-off" :style="{ color: elockInfo.charging === true ? '#10b981' : (elockInfo.charging === false ? '#64748b' : '#f59e0b') }" />
+                  <div><small>Charging</small><b :style="{ color: elockInfo.charging === true ? '#10b981' : undefined }">{{ elockInfo.charging === true ? 'Charging' : (elockInfo.charging === false ? 'Not Charging' : 'Unknown') }}</b></div>
                 </div>
                 <div class="el-field"><i class="pi pi-bell" />
                   <div><small>Alarm</small><b>{{ elockInfo.alarm || 'None' }}</b></div>
@@ -2487,14 +2487,19 @@ async function resolveLocationAddress() {
 
 const elockInfo = computed(() => {
   const cur = companyVehicles.value.find((v) => v.vehicle_number === selectedVehicle.value);
-  const el = cur?._elock || {};
+  const el = elockLive.value || cur?._elock || {};
   const hasElockTag = (overview.value.vehicle?.tags || []).includes('E-Lock') || (cur?.tags || []).includes('E-Lock');
   const latestEv = elockEvents.value[0];
   const shackle = latestEv ? (latestEv.closed ? 1 : 0) : (el.shackleClosed ?? el.shackle_close);
   const sealVal = (latestEv?.sealed !== null && latestEv?.sealed !== undefined) ? latestEv.sealed : (el.sealed ?? el.seal);
-  const batt = latestEv?.battery ?? el.battery_level ?? el.battery;
-  const chg = latestEv?.charging ?? el.charging;
-  if (!hasElockTag && !el.lock_id && shackle === undefined && batt === undefined) {
+  const rawBatt = latestEv?.battery ?? el.battery_level ?? el.battery ?? null;
+  const battNum = rawBatt !== null && rawBatt !== undefined && rawBatt !== '' ? Number(rawBatt) : null;
+  const batt = battNum !== null && !Number.isNaN(battNum) && battNum >= 0 && battNum <= 100 ? Math.round(battNum) : null;
+  const chg = latestEv?.charging !== undefined ? latestEv.charging : el.charging;
+  const charging = chg === true || chg === 1 || String(chg || '').toLowerCase() === 'charging'
+    ? true
+    : (chg === false || chg === 0 || String(chg || '').toLowerCase() === 'not charging' ? false : null);
+  if (!hasElockTag && !el.lock_id && shackle === undefined && batt === null) {
     return { hasData: false };
   }
   const isClosed = (v) => v === true || v === 1 || v === '1';
@@ -2503,8 +2508,8 @@ const elockInfo = computed(() => {
     hasData: true,
     locked: shackle !== undefined ? isClosed(shackle) : false,
     sealed: sealVal !== undefined ? (sealVal === true || sealVal === 1 || sealVal === '1') : false,
-    battery: batt ?? null,
-    charging: chg === true || chg === 1 || String(chg || '').toLowerCase() === 'charging',
+    battery: batt,
+    charging,
     lockId: el.lock_id || '675080192168',
     alarm: el.alarm || 'None',
     location: rawLoc,
@@ -2642,6 +2647,7 @@ function connIconMeta(type) {
   }[type] || { icon: 'pi-microchip', tone: 'blue' };
 }
 const elockEvents = ref([]);
+const elockLive = ref(null);
 const elockTrendRange = ref('24H');
 const elockShowAll = ref(false);
 const elockSoundOff = ref(true);
@@ -3500,6 +3506,9 @@ async function loadElockEvents() {
   };
   try {
     const res = await apiClient.get('/iot/real/elock');
+    if (res.data?.elock && Object.keys(res.data.elock).length) {
+      elockLive.value = res.data.elock;
+    }
     const evs = res.data?.events || [];
     if (evs.length) {
       elockEvents.value = dedupeTransitions(evs.map(mapEv));

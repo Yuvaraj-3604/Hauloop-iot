@@ -163,6 +163,14 @@ def real_alarms(after: int = 0):
     return {"last_id": _alarm_seq[0], "boot": _BOOT, "alarms": [a for a in REAL_ALARMS if a["id"] > after][:20]}
 
 
+@router.get("/iot/real/elock")
+def get_real_elock():
+    vn = config.REAL_ELOCK_VEHICLE
+    el = (state.latest.get(vn, {}).get("elock") or {}) if vn else {}
+    evs = list(state.elock_events.get(vn, [])) if vn else []
+    return {"vehicle": vn, "device_id": config.REAL_ELOCK_ID, "elock": el, "events": evs}
+
+
 @router.post("/iot/real/elock")
 async def real_elock(request: Request):
     """Live status of the real T98E lock, posted by devices/elock_t98e/ble_live.py (Bluetooth)."""
