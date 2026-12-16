@@ -1259,28 +1259,22 @@
                     :stroke="seg.locked ? '#009c68' : '#df1830'" stroke-width="2" style="cursor: pointer;"
                     @click="elockActivePoint = elockActivePoint === i ? null : i" @mouseenter="elockActivePoint = i"
                     @mouseleave="elockActivePoint = null" />
-                  <text v-if="seg.label" :x="seg.x1" y="133" text-anchor="middle" font-size="10" fill="#64748b">{{
-                    seg.label
-                    }}</text>
                 </g>
-                <template v-if="!elockTrend.some((s) => s.label)">
-                  <text v-for="i in 5" :key="`ax-${i}`" :x="65 + ((elockTrendWidth - 80) * (i - 1)) / 4" y="133"
-                    text-anchor="middle" font-size="10" fill="#64748b">
-                    {{ elockTrendRange === '24H' ? `${(i - 1) * 6}:00` : elockTrendRange === '7D' ? `${Math.round(((i -
-                      1) * 7) / 4)}d` : `${Math.round(((i - 1) * 30) / 4)}d` }}
-                  </text>
-                </template>
+                <text v-for="(tk, idx) in elockAxisTicks" :key="`ax-${idx}`" :x="tk.x" y="133"
+                  text-anchor="middle" font-size="9.5" fill="#64748b">{{ tk.label }}</text>
                 <g v-if="elockActivePoint !== null && elockTrend[elockActivePoint]" style="pointer-events: none;">
-                  <rect :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85))"
-                    :y="elockTrend[elockActivePoint].y === 30 ? 40 : 28" width="180" height="36" rx="6" fill="#0f172a"
+                  <rect :x="Math.min(elockTrendWidth - 230, Math.max(60, elockTrend[elockActivePoint].x1 - 110))"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 38 : 22" width="220" height="48" rx="6" fill="#0f172a"
                     opacity="0.94" />
-                  <text :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85)) + 90"
-                    :y="elockTrend[elockActivePoint].y === 30 ? 55 : 43" text-anchor="middle" font-size="10.5"
+                  <text :x="Math.min(elockTrendWidth - 230, Math.max(60, elockTrend[elockActivePoint].x1 - 110)) + 110"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 52 : 36" text-anchor="middle" font-size="10.5"
                     font-weight="700" fill="#ffffff">{{ elockTrend[elockActivePoint].event }}</text>
-                  <text :x="Math.min(elockTrendWidth - 190, Math.max(60, elockTrend[elockActivePoint].x1 - 85)) + 90"
-                    :y="elockTrend[elockActivePoint].y === 30 ? 69 : 57" text-anchor="middle" font-size="9.5"
-                    fill="#cbd5e1">{{
-                      elockTrend[elockActivePoint].time }}</text>
+                  <text :x="Math.min(elockTrendWidth - 230, Math.max(60, elockTrend[elockActivePoint].x1 - 110)) + 110"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 65 : 49" text-anchor="middle" font-size="9"
+                    fill="#cbd5e1">{{ elockTrend[elockActivePoint].time }}</text>
+                  <text :x="Math.min(elockTrendWidth - 230, Math.max(60, elockTrend[elockActivePoint].x1 - 110)) + 110"
+                    :y="elockTrend[elockActivePoint].y === 30 ? 78 : 62" text-anchor="middle" font-size="8.5"
+                    fill="#94a3b8">{{ elockTrend[elockActivePoint].stateLine }}</text>
                 </g>
               </svg>
             </div>
@@ -2755,31 +2749,84 @@ const elockInsights = computed(() => {
   };
 });
 const elockActivePoint = ref(null);
-const elockTrendWidth = computed(() => Math.max(640, 80 + elockEvents.value.slice(0, 30).length * 52));
+const elockTrendWidth = computed(() => 640);
+function parseElockIstMs(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return NaN;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) {
+    return Date.parse(s.replace(' ', 'T') + '+05:30');
+  }
+  return Date.parse(s);
+}
+const elockTrendWindow = computed(() => {
+  const now = Date.now();
+  const hours = elockTrendRange.value === '24H' ? 24 : elockTrendRange.value === '7D' ? 168 : 720;
+  return { start: now - hours * 3600 * 1000, end: now };
+});
+const elockAxisTicks = computed(() => {
+  const { start, end } = elockTrendWindow.value;
+  const span = Math.max(1, end - start);
+  const w = elockTrendWidth.value - 80;
+  const ticks = [];
+  const fmtIst = (ms, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', ...opts }).format(new Date(ms));
+  if (elockTrendRange.value === '24H') {
+    const stepMs = 2 * 3600 * 1000;
+    const first = Math.ceil(start / stepMs) * stepMs;
+    for (let t = first; t <= end; t += stepMs) {
+      ticks.push({ x: 65 + ((t - start) / span) * w, label: fmtIst(t, { hour: '2-digit', minute: '2-digit', hour12: false }) });
+    }
+  } else {
+    const stepDays = elockTrendRange.value === '7D' ? 1 : 5;
+    const stepMs = stepDays * 24 * 3600 * 1000;
+    const first = Math.ceil(start / stepMs) * stepMs;
+    for (let t = first; t <= end; t += stepMs) {
+      ticks.push({ x: 65 + ((t - start) / span) * w, label: fmtIst(t, { day: '2-digit', month: 'short' }) });
+    }
+  }
+  return ticks;
+});
 const elockTrend = computed(() => {
-  const evs = elockEvents.value.slice(0, 30).slice().reverse();
-  if (!evs.length) {
+  const { start, end } = elockTrendWindow.value;
+  const span = Math.max(1, end - start);
+  const w = elockTrendWidth.value - 80;
+  const all = elockEvents.value
+    .map((ev) => ({ ...ev, ms: parseElockIstMs(ev.ts || ev.time) }))
+    .filter((ev) => !Number.isNaN(ev.ms))
+    .sort((a, b) => a.ms - b.ms);
+  const prior = all.filter((ev) => ev.ms < start).pop();
+  const inWin = all.filter((ev) => ev.ms >= start && ev.ms <= end);
+  const pts = [];
+  if (prior) {
+    pts.push({ ...prior, ms: start, x: 65 });
+  }
+  for (const ev of inWin) {
+    pts.push({ ...ev, x: 65 + ((ev.ms - start) / span) * w });
+  }
+  if (!pts.length) {
     return elockInfo.value.hasData
-      ? [{ x1: 65, x2: 625, y: elockInfo.value.locked ? 30 : 80, locked: elockInfo.value.locked, nextY: null, event: elockInfo.value.locked ? 'Locked' : 'Unlocked', time: elockInfo.value.lastActivity || '', label: '' }]
+      ? [{
+          x1: 65, x2: elockTrendWidth.value - 15,
+          y: elockInfo.value.locked ? 30 : 80,
+          locked: elockInfo.value.locked, nextY: null,
+          event: elockInfo.value.locked ? 'Locked' : 'Unlocked',
+          time: elockInfo.value.lastActivity || '',
+          stateLine: `Lock: ${elockInfo.value.locked ? 'Locked' : 'Unlocked'} · Seal: ${elockInfo.value.sealed ? 'Sealed' : 'Unsealed'} · Shackle: ${elockInfo.value.locked ? 'Closed' : 'Open'}`,
+        }]
       : [];
   }
-  const step = (elockTrendWidth.value - 80) / Math.max(1, evs.length);
-  return evs.map((ev, i) => {
-    const x1 = 65 + step * i;
-    const x2 = i + 1 < evs.length ? 65 + step * (i + 1) : elockTrendWidth.value - 15;
+  return pts.map((ev, i) => {
+    const x1 = ev.x;
+    const x2 = i + 1 < pts.length ? pts[i + 1].x : elockTrendWidth.value - 15;
     const y = ev.closed ? 30 : 80;
-    const nextY = i + 1 < evs.length ? (evs[i + 1].closed ? 30 : 80) : null;
-    const timeStr = String(ev.time || ev.ts || '');
-    const shortTime = timeStr.length >= 16 ? timeStr.slice(11, 16) : timeStr;
+    const nextY = i + 1 < pts.length ? (pts[i + 1].closed ? 30 : 80) : null;
+    const sealTxt = ev.sealed === true ? 'Sealed' : ev.sealed === false ? 'Unsealed' : 'Unknown';
     return {
-      x1,
-      x2,
-      y,
+      x1, x2, y,
       locked: ev.closed,
       nextY,
       event: ev.event || (ev.closed ? 'Shackle Closed' : 'Shackle Opened'),
-      time: timeStr,
-      label: i % 2 === 0 ? shortTime : '',
+      time: String(ev.ts || ev.time || ''),
+      stateLine: `Lock: ${ev.closed ? 'Locked' : 'Unlocked'} · Seal: ${sealTxt} · Shackle: ${ev.closed ? 'Closed' : 'Open'}`,
     };
   });
 });
