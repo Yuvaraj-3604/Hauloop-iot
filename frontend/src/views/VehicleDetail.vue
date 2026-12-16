@@ -1426,16 +1426,37 @@
               <section class="dc-card dc-live-card">
                 <header>
                   <h3>AI SAFETY INSIGHTS (24H)</h3>
-                  <button type="button" class="link" @click="dcSelectedInsight = null; dcRecCategory = 'Event'; dcShowAllRec = true">View All</button>
+                  <button type="button" class="link" @click="dcInsightPanelOpen = true; dcSelectedInsight = null">View All</button>
                 </header>
                 <div class="dc-insights">
                   <button v-for="cat in DC_INSIGHT_CATS" :key="cat.key" type="button"
-                    :class="['dc-insight', { selected: dcSelectedInsight === cat.key }]"
-                    :style="{ background: cat.bg, borderColor: dcSelectedInsight === cat.key ? cat.color : 'transparent' }"
+                    :class="['dc-insight', { selected: dcSelectedInsight === cat.key && dcInsightPanelOpen }]"
+                    :style="{ background: cat.bg, borderColor: (dcSelectedInsight === cat.key && dcInsightPanelOpen) ? cat.color : 'transparent' }"
                     @click="selectDcInsight(cat.key)">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" :stroke="cat.color" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" v-html="cat.svg"></svg>
                     <div>{{ cat.label }}<strong :style="{ color: cat.color }">{{ dcInsightCounts[cat.key] ?? 0 }} <small>Events</small></strong></div>
                   </button>
+                </div>
+                <div v-if="dcInsightPanelOpen" class="mt-3 p-3 rounded-lg border border-slate-200 bg-slate-50">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-slate-700">
+                      {{ dcSelectedInsight ? `${DC_INSIGHT_CATS.find(c => c.key === dcSelectedInsight)?.label} Notifications` : 'All AI Event Notifications' }}
+                      ({{ dcInsightNotifications.length }})
+                    </span>
+                    <button type="button" class="text-xs text-slate-500 hover:text-slate-800" @click="dcInsightPanelOpen = false; dcSelectedInsight = null">✕ Close</button>
+                  </div>
+                  <div v-if="dcInsightNotifications.length" class="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                    <div v-for="(ev, idx) in dcInsightNotifications" :key="ev.id || idx"
+                      class="flex items-center justify-between gap-2 p-2 rounded bg-white border border-slate-100 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-semibold text-slate-800 truncate">{{ ev.title }}</div>
+                        <div class="text-[11px] text-slate-500">{{ ev.ts || 'N/A' }} (IST) · {{ ev.channel }} · {{ ev.recordingAvailable ? 'Footage Available' : 'No Footage' }}</div>
+                      </div>
+                      <button v-if="ev.recordingUrl" type="button" class="px-2 py-1 rounded bg-red-600 text-white text-[11px] font-semibold shrink-0"
+                        @click="activeRecordingUrl = ev.recordingUrl">View Footage</button>
+                    </div>
+                  </div>
+                  <p v-else class="text-xs text-slate-400 text-center py-3 m-0">No events detected</p>
                 </div>
               </section>
 
@@ -1447,15 +1468,17 @@
                       :class="{ selected: dcRange === r }" @click="dcRange = r">{{ r }}</button>
                   </div>
                 </header>
-                <div class="dc-timeline">
-                  <div class="dc-track" />
-                  <button v-for="(ev, i) in dcTimelineMarkers" :key="ev.id || i" type="button"
-                    class="dc-event"
-                    :style="{ left: `${ev.leftPct}%`, color: ev.color, background: ev.color }"
-                    :title="`${ev.label} · ${ev.ts} (IST) · ${ev.channel}`"
-                    @click="selectDcTimelineEvent(ev)">●</button>
-                  <div class="dc-ticks">
-                    <span v-for="t in dcTimelineTicks" :key="t">{{ t }}</span>
+                <div class="overflow-x-auto pb-1">
+                  <div class="dc-timeline" :style="{ minWidth: dcRange === '24H' ? '1000px' : dcRange === '7D' ? '1200px' : '1800px' }">
+                    <div class="dc-track" />
+                    <button v-for="(ev, i) in dcTimelineMarkers" :key="ev.id || i" type="button"
+                      class="dc-event"
+                      :style="{ left: `${ev.leftPct}%`, color: ev.color, background: ev.color }"
+                      :title="`${ev.label} · ${ev.ts} (IST) · ${ev.channel}`"
+                      @click="selectDcTimelineEvent(ev)">●</button>
+                    <div class="dc-ticks">
+                      <span v-for="t in dcTimelineTicks" :key="t">{{ t }}</span>
+                    </div>
                   </div>
                 </div>
                 <div class="flex flex-wrap gap-2 mt-2 pt-2 border-t border-slate-100">
@@ -2896,6 +2919,25 @@ const dcShowAllRec = ref(false);
 const dcPaused = ref({ CH1: false, CH2: false });
 const dcMuted = ref({ CH1: true, CH2: true });
 const dcSelectedInsight = ref(null);
+const dcInsightPanelOpen = ref(false);
+const dcInsightNotifications = computed(() => {
+  const evs = (dashcamEvents.value || []).map((e, idx) => {
+    const cat = normalizeDcEventCat(e);
+    const matchRec = (dashcamRecordings.value || []).find((r) => (r.event_id && e.id && r.event_id === e.id) || (r.ts && e.ts && String(r.ts).slice(0, 16) === String(e.ts).slice(0, 16)));
+    const url = matchRec ? recordingUrl(matchRec) : '';
+    return {
+      id: e.id || idx,
+      cat,
+      title: e.title || 'Dashcam Event',
+      ts: e.ts || '',
+      channel: String(e.channel || 'CH1').replace(/^1$|^CH1$/i, 'CH1 (Road)').replace(/^2$|^CH2$/i, 'CH2 (Driver)'),
+      recordingAvailable: Boolean(url),
+      recordingUrl: url,
+    };
+  });
+  const filtered = dcSelectedInsight.value ? evs.filter((e) => e.cat === dcSelectedInsight.value) : evs;
+  return filtered.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+});
 const DC_INSIGHT_CATS = [
   { key: 'fatigue', label: 'Fatigue', color: '#DC2626', bg: '#fef2f2', svg: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>' },
   { key: 'distraction', label: 'Distraction', color: '#D97706', bg: '#fffbeb', svg: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' },
@@ -2919,13 +2961,18 @@ function normalizeDcEventCat(ev) {
   return null;
 }
 function selectDcInsight(key) {
-  dcSelectedInsight.value = dcSelectedInsight.value === key ? null : key;
-  if (dcSelectedInsight.value) dcRecCategory.value = 'Event';
+  if (dcSelectedInsight.value === key && dcInsightPanelOpen.value) {
+    dcInsightPanelOpen.value = false;
+    dcSelectedInsight.value = null;
+  } else {
+    dcSelectedInsight.value = key;
+    dcInsightPanelOpen.value = true;
+  }
 }
 function selectDcTimelineEvent(ev) {
   if (ev?.cat) {
     dcSelectedInsight.value = ev.cat;
-    dcRecCategory.value = 'Event';
+    dcInsightPanelOpen.value = true;
   }
 }
 const dcInsightCounts = computed(() => {
