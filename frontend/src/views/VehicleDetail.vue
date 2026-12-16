@@ -2490,8 +2490,8 @@ const elockInfo = computed(() => {
   const el = cur?._elock || {};
   const hasElockTag = (overview.value.vehicle?.tags || []).includes('E-Lock') || (cur?.tags || []).includes('E-Lock');
   const latestEv = elockEvents.value[0];
-  const shackle = el.shackleClosed ?? el.shackle_close ?? (latestEv ? (latestEv.closed ? 1 : 0) : undefined);
-  const sealVal = el.sealed ?? el.seal ?? (latestEv?.sealed !== null && latestEv?.sealed !== undefined ? latestEv.sealed : undefined);
+  const shackle = latestEv ? (latestEv.closed ? 1 : 0) : (el.shackleClosed ?? el.shackle_close);
+  const sealVal = (latestEv?.sealed !== null && latestEv?.sealed !== undefined) ? latestEv.sealed : (el.sealed ?? el.seal);
   const batt = el.battery_level ?? el.battery;
   if (!hasElockTag && !el.lock_id && shackle === undefined && batt === undefined) {
     return { hasData: false };
