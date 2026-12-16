@@ -3572,7 +3572,7 @@ async function loadElockEvents() {
     liveEvs = (res.data?.events || []).map(mapEv);
   } catch { /* ignore live fetch error */ }
   try {
-    const res = await apiClient.get('/iot/storage/elock_live_events', { params: { vehicle: selectedVehicle.value, limit: 200 } });
+    const res = await apiClient.get('/iot/storage/elock_live_events', { params: { vehicle: selectedVehicle.value, limit: 2000 } });
     const rows = Array.isArray(res.data) ? res.data : [];
     storedEvs = rows.map(mapEv);
   } catch { /* ignore storage fetch error */ }
