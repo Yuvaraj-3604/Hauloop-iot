@@ -3030,7 +3030,7 @@ async function loadDashcam() {
       const full = u.startsWith('http') ? u : `${base}${u}`;
       const sep = full.includes('?') ? '&' : '?';
       const hasCh = /[?&]channel=/.test(full);
-      return `${full}${hasCh ? '' : `${sep}channel=${ch}`}&embed=1`;
+      return `${full}${hasCh ? '' : `${sep}channel=${ch}`}`;
     };
     const s1 = withCh(m.channel_1, 1);
     const s2 = withCh(m.channel_2, 2);
