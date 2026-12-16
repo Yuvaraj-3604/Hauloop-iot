@@ -2249,11 +2249,16 @@ function formatThIst(raw) {
 function thTruckIcon(deg = 0) {
   return L.divIcon({
     className: 'th-truck-icon',
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-    html: `<div style="transform:rotate(${deg}deg);width:28px;height:28px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="#0f172a" stroke="#ffffff" stroke-width="1.5">
-        <path d="M12 2L19 19L12 15L5 19L12 2Z" />
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+    html: `<div style="transform:rotate(${deg}deg);width:32px;height:32px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));">
+      <svg viewBox="0 0 32 32" width="30" height="30">
+        <rect x="10" y="2" width="12" height="8" rx="3" fill="#16a34a" stroke="#ffffff" stroke-width="1.5"/>
+        <rect x="12" y="4" width="8" height="3" rx="1" fill="#0f172a"/>
+        <rect x="9" y="11" width="14" height="18" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+        <line x1="12" y1="14" x2="12" y2="26" stroke="#cbd5e1" stroke-width="1.2"/>
+        <line x1="16" y1="14" x2="16" y2="26" stroke="#cbd5e1" stroke-width="1.2"/>
+        <line x1="20" y1="14" x2="20" y2="26" stroke="#cbd5e1" stroke-width="1.2"/>
       </svg>
     </div>`,
   });
