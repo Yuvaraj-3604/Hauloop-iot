@@ -2251,14 +2251,12 @@ function thTruckIcon(deg = 0) {
     className: 'th-truck-icon',
     iconSize: [32, 32],
     iconAnchor: [16, 16],
-    html: `<div style="transform:rotate(${deg}deg);width:32px;height:32px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4));">
-      <svg viewBox="0 0 32 32" width="30" height="30">
-        <rect x="10" y="2" width="12" height="8" rx="3" fill="#16a34a" stroke="#ffffff" stroke-width="1.5"/>
-        <rect x="12" y="4" width="8" height="3" rx="1" fill="#0f172a"/>
-        <rect x="9" y="11" width="14" height="18" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
-        <line x1="12" y1="14" x2="12" y2="26" stroke="#cbd5e1" stroke-width="1.2"/>
-        <line x1="16" y1="14" x2="16" y2="26" stroke="#cbd5e1" stroke-width="1.2"/>
-        <line x1="20" y1="14" x2="20" y2="26" stroke="#cbd5e1" stroke-width="1.2"/>
+    html: `<div style="width:32px;height:32px;border-radius:50%;background:#5b6b82;border:2px solid #ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.35);">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(${Math.sin((deg * Math.PI) / 180) < 0 ? -1 : 1});">
+        <rect x="1" y="3" width="15" height="13" rx="1"/>
+        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+        <circle cx="5.5" cy="18.5" r="2.5"/>
+        <circle cx="18.5" cy="18.5" r="2.5"/>
       </svg>
     </div>`,
   });
