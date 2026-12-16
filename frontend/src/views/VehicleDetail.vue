@@ -6814,13 +6814,13 @@ onUnmounted(() => {
 }
 
 .dc-live-card .dc-screen iframe.dc-iframe-ch1 {
-  top: -36px;
-  height: calc(200% + 36px);
+  top: 0;
+  height: 200%;
 }
 
 .dc-live-card .dc-screen iframe.dc-iframe-ch2 {
-  top: calc(-100% - 18px);
-  height: calc(200% + 36px);
+  top: -100%;
+  height: 200%;
 }
 
 .dc-live-card .dc-controls,
