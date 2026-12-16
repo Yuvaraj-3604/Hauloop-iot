@@ -942,8 +942,8 @@
                         - 1) * 5
                           }}</button></td>
                       <td>
-                        <b>{{ t.start_time || t.started_at || '—' }}</b>
-                        <small>{{ t.end_time || t.ended_at || 'Ongoing' }}</small>
+                        <b>{{ formatThIst(t.start_time || t.started_at) || '—' }}</b>
+                        <small>{{ (t.status === 'In Progress' || t.status === 'Live') ? 'Ongoing' : (formatThIst(t.end_time || t.ended_at) || '—') }}</small>
                       </td>
                       <td>
                         <b>{{ t.from_area || '—' }}</b>
@@ -2230,10 +2230,61 @@ let halMarker = null;
 let thTruckMarker = null;
 const thPlayAllMode = ref(false);
 
+function formatThIst(raw) {
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw);
+  return d.toLocaleString('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).replace(/\//g, '-').toUpperCase();
+}
+
+function thTruckIcon(deg = 0) {
+  return L.divIcon({
+    className: 'th-truck-icon',
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    html: `<div style="transform:rotate(${deg}deg);width:28px;height:28px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="#0f172a" stroke="#ffffff" stroke-width="1.5">
+        <path d="M12 2L19 19L12 15L5 19L12 2Z" />
+      </svg>
+    </div>`,
+  });
+}
+
+function thBearing(p1, p2) {
+  if (!p1 || !p2) return 0;
+  const dy = p2[0] - p1[0];
+  const dx = p2[1] - p1[1];
+  return (Math.atan2(dx, dy) * 180) / Math.PI;
+}
+
+function thRecordsFor(trip) {
+  const all = (travel.value?.records || []).slice().reverse();
+  if (!trip) return all;
+  const byId = trip.trip_id ? all.filter((r) => r.trip_id && r.trip_id === trip.trip_id) : [];
+  if (byId.length) return byId;
+  const sMs = Date.parse(trip.start_time || trip.started_at || '');
+  const eMs = Date.parse(trip.end_time || trip.ended_at || '');
+  if (Number.isFinite(sMs)) {
+    const byTime = all.filter((r) => {
+      const tMs = Date.parse(r.ts || r.timestamp || '');
+      return Number.isFinite(tMs) && tMs >= sMs && (!Number.isFinite(eMs) || tMs <= eMs);
+    });
+    if (byTime.length) return byTime;
+  }
+  return all;
+}
+
 function thRoutePointsFor(trip) {
-  const raw = trip?.route_coordinates?.length
-    ? trip.route_coordinates
-    : (travel.value?.records || []).slice().reverse();
+  const raw = trip?.route_coordinates?.length ? trip.route_coordinates : thRecordsFor(trip);
   return raw
     .map((p) => [Number(p.lat ?? p.latitude ?? p[0]), Number(p.lng ?? p.longitude ?? p[1])])
     .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && (a !== 0 || b !== 0));
@@ -2254,16 +2305,22 @@ function renderThMap() {
   thLayer.clearLayers();
   thTruckMarker = null;
   const pts = thRoutePointsFor(thSelected.value);
+  const ongoing = thSelected.value?.status === 'In Progress' || thSelected.value?.status === 'Live';
   if (pts.length >= 2) {
     L.polyline(pts, { color: '#1764da', weight: 4 }).addTo(thLayer);
     L.circleMarker(pts[0], { radius: 6, color: '#159447', fillColor: '#159447', fillOpacity: 1 }).addTo(thLayer);
-    L.circleMarker(pts[pts.length - 1], { radius: 6, color: '#e50914', fillColor: '#e50914', fillOpacity: 1 }).addTo(thLayer);
-    const idx = Math.min(pts.length - 1, Math.floor((thProgress.value / 100) * (pts.length - 1)));
-    thTruckMarker = L.circleMarker(pts[idx], { radius: 7, color: '#ffffff', weight: 2, fillColor: '#0f172a', fillOpacity: 1 }).addTo(thLayer);
+    if (!ongoing) {
+      L.circleMarker(pts[pts.length - 1], { radius: 6, color: '#e50914', fillColor: '#e50914', fillOpacity: 1 }).addTo(thLayer);
+    }
+    const idx = ongoing && !thPlaying.value
+      ? pts.length - 1
+      : Math.min(pts.length - 1, Math.floor((thProgress.value / 100) * (pts.length - 1)));
+    const deg = idx + 1 < pts.length ? thBearing(pts[idx], pts[idx + 1]) : idx > 0 ? thBearing(pts[idx - 1], pts[idx]) : 0;
+    thTruckMarker = L.marker(pts[idx], { icon: thTruckIcon(deg) }).addTo(thLayer);
     thMap.fitBounds(pts, { padding: [24, 24] });
   } else if (pts.length === 1 || alertLatLng.value) {
     const ll = pts[0] || [alertLatLng.value.lat, alertLatLng.value.lng];
-    L.circleMarker(ll, { radius: 6, color: '#1764da', fillColor: '#1764da', fillOpacity: 1 }).addTo(thLayer);
+    thTruckMarker = L.marker(ll, { icon: thTruckIcon(0) }).addTo(thLayer);
     thMap.setView(ll, 13);
   }
   setTimeout(() => thMap?.invalidateSize(), 50);
@@ -2275,7 +2332,9 @@ function updateThTruckMarker() {
   const pts = thRoutePointsFor(thSelected.value);
   if (pts.length < 2) return;
   const idx = Math.min(pts.length - 1, Math.floor((thProgress.value / 100) * (pts.length - 1)));
+  const deg = idx + 1 < pts.length ? thBearing(pts[idx], pts[idx + 1]) : idx > 0 ? thBearing(pts[idx - 1], pts[idx]) : 0;
   thTruckMarker.setLatLng(pts[idx]);
+  thTruckMarker.setIcon(thTruckIcon(deg));
 }
 
 function renderHalMap() {
