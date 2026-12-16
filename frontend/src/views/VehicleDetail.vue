@@ -2496,12 +2496,13 @@ const elockInfo = computed(() => {
   if (!hasElockTag && !el.lock_id && shackle === undefined && batt === undefined) {
     return { hasData: false };
   }
+  const isClosed = (v) => v === true || v === 1 || v === '1';
   const rawLoc = el.address || latestEv?.location || resolvedAddress.value || (overview.value.location?.area && overview.value.location.area !== '—' ? overview.value.location.area : '—');
   return {
     hasData: true,
-    locked: shackle !== 0,
-    sealed: sealVal !== undefined ? !!sealVal : true,
-    battery: batt ?? 66,
+    locked: shackle !== undefined ? isClosed(shackle) : false,
+    sealed: sealVal !== undefined ? (sealVal === true || sealVal === 1 || sealVal === '1') : false,
+    battery: batt ?? null,
     lockId: el.lock_id || '675080192168',
     alarm: el.alarm || 'None',
     location: rawLoc,
@@ -3485,18 +3486,28 @@ async function loadElockEvents() {
       location: e.address || e.location || '',
     };
   };
+  const dedupeTransitions = (list) => {
+    const out = [];
+    for (const ev of list) {
+      const prev = out[out.length - 1];
+      if (!prev || prev.closed !== ev.closed || prev.sealed !== ev.sealed) {
+        out.push(ev);
+      }
+    }
+    return out;
+  };
   try {
     const res = await apiClient.get('/iot/real/elock');
     const evs = res.data?.events || [];
     if (evs.length) {
-      elockEvents.value = evs.map(mapEv);
+      elockEvents.value = dedupeTransitions(evs.map(mapEv));
       return;
     }
   } catch { /* fallback to storage */ }
   try {
     const res = await apiClient.get('/iot/storage/elock_live_events', { params: { vehicle: selectedVehicle.value, limit: 50 } });
     const rows = Array.isArray(res.data) ? res.data : [];
-    elockEvents.value = rows.map(mapEv);
+    elockEvents.value = dedupeTransitions(rows.map(mapEv));
   } catch { /* ignore */ }
 }
 
