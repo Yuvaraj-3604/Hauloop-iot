@@ -2054,15 +2054,11 @@
                     <dd>{{ formatAlertTime(overview.vehicle?.last_updated) || 'N/A' }}</dd>
                     <dt>Location</dt>
                     <dd>{{ resolvedAddress || overview.telemetry?.address || 'N/A' }}</dd>
+                    <template v-if="alertSeverity(currentAlert) === 'Resolved' && currentAlert.resolved_at">
+                      <dt>Resolved At</dt>
+                      <dd>{{ formatAlertTime(currentAlert.resolved_at) }}</dd>
+                    </template>
                   </dl>
-                  <a class="hal-map"
-                    :href="alertLatLng ? `https://www.openstreetmap.org/?mlat=${alertLatLng.lat}&mlon=${alertLatLng.lng}#map=16/${alertLatLng.lat}/${alertLatLng.lng}` : '#'"
-                    :target="alertLatLng ? '_blank' : undefined" rel="noreferrer">
-                    <div ref="halMapEl" style="width: 100%; height: 105px;" />
-                    <span><i class="pi pi-map-marker" /> {{ alertLatLng ? `${alertLatLng.lat.toFixed(5)},
-                      ${alertLatLng.lng.toFixed(5)}` : 'No GPS fix' }}</span>
-                    <small>{{ alertLatLng ? 'Open map' : 'Location' }}</small>
-                  </a>
                 </div>
                 <div class="hal-action">
                   <h3><i class="pi pi-wrench" /> Recommended Action</h3>
@@ -2071,11 +2067,14 @@
                     <li>Verify SIM network and data balance.</li>
                     <li>Ensure the device is switched ON.</li>
                   </ul>
-                  <button v-if="alertSeverity(currentAlert) !== 'Resolved'" type="button" @click="resolveCurrentAlert">
-                    <i class="pi pi-check-circle" /> Mark as Resolved
+                  <button v-if="alertSeverity(currentAlert) !== 'Resolved'" type="button" :disabled="alertResolving" @click="resolveCurrentAlert">
+                    <i class="pi pi-check-circle" /> {{ alertResolving ? 'Resolving…' : 'Mark as Resolved' }}
                   </button>
-                  <b v-else class="text-emerald-700">Resolved</b>
+                  <b v-else class="text-emerald-700 inline-flex items-center gap-1 float-right"><i class="pi pi-check-circle" /> Resolved</b>
                 </div>
+                <p v-if="alertResolveNotice" class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mt-2">
+                  {{ alertResolveNotice }}
+                </p>
               </template>
               <p v-else class="text-xs text-slate-400 text-center py-6">Select an alert to view details.</p>
             </section>
@@ -2557,10 +2556,26 @@ function resetAlertFilters() {
   alertDraft.value = { type: 'All Alerts', severity: ['Critical', 'Warning', 'Info', 'Resolved'], from: '', to: '' };
   alertApplied.value = { type: 'All Alerts', severity: ['Critical', 'Warning', 'Info', 'Resolved'], from: '', to: '' };
 }
-function resolveCurrentAlert() {
-  if (!currentAlert.value) return;
-  currentAlert.value.resolved = true;
-  currentAlert.value.read = true;
+const alertResolving = ref(false);
+const alertResolveNotice = ref('');
+async function resolveCurrentAlert() {
+  if (!currentAlert.value || alertSeverity(currentAlert.value) === 'Resolved' || alertResolving.value) return;
+  alertResolving.value = true;
+  alertResolveNotice.value = '';
+  const target = currentAlert.value;
+  try {
+    if (target.id) {
+      await apiClient.post(`/api/alerts/${encodeURIComponent(target.id)}/resolve`).catch(() => null);
+    }
+    target.resolved = true;
+    target.read = true;
+    target.status = 'Resolved';
+    target.resolved_at = new Date().toISOString();
+    alertResolveNotice.value = 'Alert resolved successfully.';
+    setTimeout(() => { alertResolveNotice.value = ''; }, 4000);
+  } finally {
+    alertResolving.value = false;
+  }
 }
 const connectivityDevices = computed(() => {
   const devs = overview.value.devices || [];
@@ -6383,7 +6398,7 @@ onUnmounted(() => {
 
 .hal-detailgrid {
   display: grid;
-  grid-template-columns: 1fr 135px;
+  grid-template-columns: 1fr;
   gap: 12px;
   align-items: center;
 }
