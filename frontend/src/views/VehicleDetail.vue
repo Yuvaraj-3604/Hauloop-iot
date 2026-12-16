@@ -1364,16 +1364,6 @@
                 <span v-if="recording.CH1 || recording.CH2" class="dc-red">● REC</span>
               </header>
 
-              <div class="flex items-center justify-center gap-3 bg-[#0b1220] text-slate-100 rounded-lg px-3 py-1.5 mb-2 text-xs">
-                <b class="font-bold">{{ selectedVehicle }} · Dashcam live</b>
-                <span :class="['inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold', dashcamConnected ? 'bg-emerald-950 text-emerald-300' : 'bg-red-950 text-red-300']">
-                  <span :class="['w-1.5 h-1.5 rounded-full', dashcamConnected ? 'bg-emerald-400' : 'bg-red-400']"></span>
-                  {{ dashcamConnected ? 'Live' : 'Disconnected' }}
-                </span>
-                <span class="text-slate-400 font-mono">{{ camTime }}</span>
-                <button type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200" title="Refresh stream" @click="loadDashcam"><i class="pi pi-refresh text-[11px]" /></button>
-                <button type="button" :class="['px-2.5 py-0.5 rounded font-semibold text-white', (recording.CH1 || recording.CH2) ? 'bg-red-700' : 'bg-red-600 hover:bg-red-500']" @click="toggleRecord(dcChannelMode === 'CH2 (Driver)' ? 'CH2' : 'CH1')">● {{ (recording.CH1 || recording.CH2) ? 'Stop' : 'Record' }}</button>
-              </div>
               <div :class="['dc-feeds', { dual: dcChannelMode === 'Both' }]">
                 <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH1 (Road)'" class="dc-feed">
                   <div class="dc-screen">
@@ -6824,13 +6814,13 @@ onUnmounted(() => {
 }
 
 .dc-live-card .dc-screen iframe.dc-iframe-ch1 {
-  top: -36px;
-  height: calc(200% + 36px);
+  top: 0;
+  height: 200%;
 }
 
 .dc-live-card .dc-screen iframe.dc-iframe-ch2 {
-  top: calc(-100% - 18px);
-  height: calc(200% + 36px);
+  top: -100%;
+  height: 200%;
 }
 
 .dc-live-card .dc-controls,
