@@ -2492,7 +2492,8 @@ const elockInfo = computed(() => {
   const latestEv = elockEvents.value[0];
   const shackle = latestEv ? (latestEv.closed ? 1 : 0) : (el.shackleClosed ?? el.shackle_close);
   const sealVal = (latestEv?.sealed !== null && latestEv?.sealed !== undefined) ? latestEv.sealed : (el.sealed ?? el.seal);
-  const batt = el.battery_level ?? el.battery;
+  const batt = latestEv?.battery ?? el.battery_level ?? el.battery;
+  const chg = latestEv?.charging ?? el.charging;
   if (!hasElockTag && !el.lock_id && shackle === undefined && batt === undefined) {
     return { hasData: false };
   }
@@ -2503,6 +2504,7 @@ const elockInfo = computed(() => {
     locked: shackle !== undefined ? isClosed(shackle) : false,
     sealed: sealVal !== undefined ? (sealVal === true || sealVal === 1 || sealVal === '1') : false,
     battery: batt ?? null,
+    charging: chg === true || chg === 1 || String(chg || '').toLowerCase() === 'charging',
     lockId: el.lock_id || '675080192168',
     alarm: el.alarm || 'None',
     location: rawLoc,
