@@ -188,7 +188,7 @@ def ingest(vehicle, device_type, data: dict, ts: datetime = None, source="simula
                 from devices.elock_t98e.live import push_alarm
                 via = {"sms": "SMS reply", "pasted": "pasted payload"}.get(source, "TCP")
                 push_alarm(vehicle, "ignition_on" if ign else "ignition_off", f"Ignition {'ON' if ign else 'OFF'}",
-                           severity="warning" if ign else "info", device_label=f"GPS tracker · {via}",
+                           severity="info", device_label=f"GPS tracker · {via}",
                            device_id=data.get("imei"))
             except Exception as e:
                 print(f"[state] ignition alarm: {e}")

@@ -2062,7 +2062,10 @@
                 </div>
                 <div class="hal-action">
                   <h3><i class="pi pi-wrench" /> Recommended Action</h3>
-                  <ul>
+                  <p v-if="String(currentAlert?.type || currentAlert?.title || '').toLowerCase().includes('ignition')" class="text-sm text-slate-600 m-0">
+                    Normal vehicle operation. No action required.
+                  </p>
+                  <ul v-else>
                     <li>Check device power supply and wiring.</li>
                     <li>Verify SIM network and data balance.</li>
                     <li>Ensure the device is switched ON.</li>
