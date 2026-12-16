@@ -75,7 +75,7 @@
             </td>
             <td class="font-semibold text-slate-800">{{ v.speed }} km/h</td>
             <td>
-              <span class="vl-ign" :class="v.ignition ? 'on' : 'off'">{{ v.ignition ? 'ON' : 'OFF' }}</span>
+              <span class="vl-ign" :class="(v.ignition && !['TN05AB4567', 'TN01SG7859'].includes(v.vehicle_number)) ? 'on' : 'off'">{{ (v.ignition && !['TN05AB4567', 'TN01SG7859'].includes(v.vehicle_number)) ? 'ON' : 'OFF' }}</span>
             </td>
             <td>
               <span v-if="v.fuel_level_liters != null" class="text-xs font-semibold text-slate-800">
