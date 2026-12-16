@@ -1554,9 +1554,9 @@
                 </button>
                 <video :src="activeRecordingUrl" controls autoplay class="w-full max-h-[200px]" />
               </div>
-              <div class="dc-tablewrap">
+              <div class="dc-tablewrap" style="max-height: 260px; overflow-y: auto;">
                 <table>
-                  <thead>
+                  <thead style="position: sticky; top: 0; z-index: 1; background: #f8fafc;">
                     <tr>
                       <th>Time (IST)</th>
                       <th>Channel</th>
@@ -1566,11 +1566,11 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="(rec, i) in (dcShowAllRec ? dcFilteredRecordings : dcFilteredRecordings.slice(0, 3))" :key="i">
+                    <tr v-for="(rec, i) in dcFilteredRecordings" :key="rec.id || rec.recording_id || i">
                       <td>{{ formatAlertTime(rec.startedAt || rec.created_at || rec.ts) || '—' }}</td>
-                      <td>{{ rec.channel || rec.ch || 'CH1' }}</td>
-                      <td>{{ rec.duration != null ? `${rec.duration}s` : '—' }}</td>
-                      <td>{{ rec.event || rec.type || 'Recording' }}</td>
+                      <td>{{ String(rec.channel || rec.ch || '1').replace(/^1$|^CH1$/i, 'CH1 (Road)').replace(/^2$|^CH2$/i, 'CH2 (Driver)') }}</td>
+                      <td>{{ rec.duration != null ? `${rec.duration}s` : (rec.duration_seconds != null ? `${rec.duration_seconds}s` : '—') }}</td>
+                      <td>{{ rec.event_type || rec.event || rec.type || 'Recording' }}</td>
                       <td>
                         <div class="dc-actions">
                           <button v-if="recordingUrl(rec)" type="button" aria-label="Play"
@@ -1582,6 +1582,9 @@
                     </tr>
                   </tbody>
                 </table>
+                <div v-if="dcFilteredRecordings.length" class="text-[11px] text-slate-500 pt-2">
+                  Showing 1–{{ dcFilteredRecordings.length }} of {{ dcFilteredRecordings.length }} recordings
+                </div>
                 <p v-if="!dashcamRecordings.length" class="text-xs text-slate-400 text-center py-4">No recordings
                   available.</p>
               </div>
