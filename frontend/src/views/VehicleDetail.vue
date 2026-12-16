@@ -2072,7 +2072,13 @@
                   </button>
                   <b v-else class="text-emerald-700 inline-flex items-center gap-1 float-right"><i class="pi pi-check-circle" /> Resolved</b>
                 </div>
-                <p v-if="alertResolveNotice" class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mt-2">
+                <p
+                  v-if="alertResolveNotice"
+                  :class="[
+                    'text-xs font-semibold rounded-lg px-3 py-2 mt-2 border',
+                    alertResolveError ? 'text-red-700 bg-red-50 border-red-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                  ]"
+                >
                   {{ alertResolveNotice }}
                 </p>
               </template>
@@ -2558,10 +2564,12 @@ function resetAlertFilters() {
 }
 const alertResolving = ref(false);
 const alertResolveNotice = ref('');
+const alertResolveError = ref(false);
 async function resolveCurrentAlert() {
   if (!currentAlert.value || alertSeverity(currentAlert.value) === 'Resolved' || alertResolving.value) return;
   alertResolving.value = true;
   alertResolveNotice.value = '';
+  alertResolveError.value = false;
   const target = currentAlert.value;
   try {
     let res = null;
@@ -2579,7 +2587,8 @@ async function resolveCurrentAlert() {
     alertResolveNotice.value = 'Alert resolved successfully.';
     setTimeout(() => { alertResolveNotice.value = ''; }, 4000);
   } catch (e) {
-    alertResolveNotice.value = 'Failed to resolve alert. Please try again.';
+    alertResolveError.value = true;
+    alertResolveNotice.value = e?.response?.data?.detail || e?.message || 'Failed to resolve alert. Please try again.';
   } finally {
     alertResolving.value = false;
   }
