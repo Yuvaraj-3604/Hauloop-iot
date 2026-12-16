@@ -2537,6 +2537,8 @@ const alertLatLng = computed(() => {
 });
 function alertSeverity(a) {
   if (a?.resolved || a?.read || String(a?.status || '').toLowerCase() === 'resolved') return 'Resolved';
+  const kind = String(a?.type || a?.title || '').toLowerCase();
+  if (kind.includes('ignition')) return 'Info';
   const s = String(a?.severity || a?.level || '').toLowerCase();
   if (s === 'critical' || s === 'high') return 'Critical';
   if (s === 'warning' || s === 'medium') return 'Warning';
