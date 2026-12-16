@@ -1354,7 +1354,7 @@
         <!-- ==================== TAB 6: AI DASHCAM (2x2 Grid: CH1/CH2 Left, Events/Recordings Right) ==================== -->
         <div v-else-if="activeTab === 'dashcam'" class="dc-root">
           <div class="dc-top">
-            <section class="dc-card">
+            <section class="dc-card dc-live-card">
               <header>
                 <h3>
                   AI DASHCAM – LIVE VIEW
@@ -1423,7 +1423,7 @@
             </section>
 
             <div class="dc-stack">
-              <section class="dc-card">
+              <section class="dc-card dc-live-card">
                 <header>
                   <h3>AI SAFETY INSIGHTS (24H)</h3>
                   <button type="button" class="link" @click="dcSelectedInsight = null; dcRecCategory = 'Event'; dcShowAllRec = true">View All</button>
@@ -1439,7 +1439,7 @@
                 </div>
               </section>
 
-              <section class="dc-card">
+              <section class="dc-card dc-live-card">
                 <header>
                   <h3>AI EVENT TIMELINE ({{ dcRange }})</h3>
                   <div class="dc-segments">
@@ -1468,7 +1468,7 @@
           </div>
 
           <div class="dc-bottom">
-            <section class="dc-card">
+            <section class="dc-card dc-live-card">
               <header>
                 <h3>DEVICE INFORMATION</h3>
               </header>
@@ -1513,7 +1513,7 @@
               <progress max="100" :value="overview.dashcam?.storage_used_pct ?? 36" />
             </section>
 
-            <section class="dc-card">
+            <section class="dc-card dc-live-card">
               <header>
                 <h3>RECORDINGS</h3>
                 <button type="button" class="link" @click="dcShowAllRec = !dcShowAllRec">{{ dcShowAllRec ? 'Show Less' : 'View All' }}</button>
@@ -6755,6 +6755,64 @@ onUnmounted(() => {
   padding: 14px;
   min-width: 0;
   box-shadow: 0 2px 5px #19274508;
+}
+
+.dc-live-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.dc-live-card .dc-feeds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  gap: 8px;
+  min-height: 0;
+}
+
+.dc-live-card .dc-feeds.dual {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dc-live-card .dc-feed {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+  border-radius: 8px;
+}
+
+.dc-live-card .dc-screen {
+  flex: 1;
+  position: relative;
+  min-height: 240px;
+  overflow: hidden;
+}
+
+.dc-live-card .dc-screen video,
+.dc-live-card .dc-screen img,
+.dc-live-card .dc-screen iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+.dc-live-card .dc-controls,
+.dc-live-card .dc-toolbar {
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .dc-live-card .dc-feeds.dual {
+    grid-template-columns: 1fr;
+  }
 }
 
 .dc-card header {
