@@ -2006,7 +2006,7 @@
                   :class="['hal-item', { selected: currentAlert && (currentAlert.id || currentAlert.title) === (a.id || a.title) }]"
                   @click="selectedAlertId = a.id || i">
                   <span :class="['hal-itemicon', alertSeverity(a).toLowerCase()]">
-                    <i :class="['pi', alertTypeIcon(a)]" />
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" :stroke="getAlertIcon(a).color" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" v-html="getAlertIcon(a).svg"></svg>
                   </span>
                   <span class="hal-itembody">
                     <b>{{ a.title || 'Alert' }}</b>
@@ -2027,8 +2027,9 @@
               <h3><i class="pi pi-exclamation-triangle" /> Alert Details</h3>
               <template v-if="currentAlert">
                 <div class="hal-detailtitle">
-                  <i
-                    :class="['pi pi-exclamation-triangle text-2xl', `hal-text-${alertSeverity(currentAlert).toLowerCase()}`]" />
+                  <span :class="['hal-itemicon', alertSeverity(currentAlert).toLowerCase()]">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" :stroke="getAlertIcon(currentAlert).color" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" v-html="getAlertIcon(currentAlert).svg"></svg>
+                  </span>
                   <div>
                     <h2>{{ currentAlert.title || 'Alert' }}</h2>
                     <p>{{ currentAlert.text || currentAlert.message || currentAlert.description || 'Vehicle alert notification.' }}</p>
@@ -2538,6 +2539,55 @@ function alertSeverity(a) {
   if (s === 'warning' || s === 'medium') return 'Warning';
   if (s === 'info' || s === 'low') return 'Info';
   return 'Critical';
+}
+function getAlertIcon(a) {
+  const sev = alertSeverity(a);
+  const colors = { Critical: '#DC2626', Warning: '#D97706', Info: '#2563EB', Resolved: '#059669' };
+  const color = colors[sev] || '#DC2626';
+  if (sev === 'Resolved') {
+    return { color, svg: '<circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/>' };
+  }
+  const t = `${a?.type || ''} ${a?.title || ''} ${a?.text || ''} ${a?.message || ''}`.toLowerCase();
+  if (t.includes('ignition on') || t.includes('ignition_on')) {
+    return { color, svg: '<path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>' };
+  }
+  if (t.includes('ignition off') || t.includes('ignition_off')) {
+    return { color, svg: '<path d="M12 2v6"/><path d="M18.36 6.64a9 9 0 0 1 2.09 9.15"/><path d="M6.16 6.16a9 9 0 1 0 12.68 12.68"/><line x1="2" y1="2" x2="22" y2="22"/>' };
+  }
+  if (t.includes('offline') && t.includes('gps')) {
+    return { color, svg: '<path d="M12 21s-6-5.33-6-10a6 6 0 0 1 9.33-5"/><path d="M18 11c0 2.5-1.5 5-3 6.8"/><line x1="2" y1="2" x2="22" y2="22"/>' };
+  }
+  if (t.includes('offline') && t.includes('dashcam')) {
+    return { color, svg: '<path d="M16 16v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M10 5h4a2 2 0 0 1 2 2v3l4-2.5v9L16 14"/><line x1="2" y1="2" x2="22" y2="22"/>' };
+  }
+  if (t.includes('fuel') && (t.includes('theft') || t.includes('drop') || t.includes('alert'))) {
+    return { color, svg: '<path d="M3 22V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 10h10"/><path d="M13 10l3-3 3 3v7a2 2 0 0 1-2 2h-1"/><path d="M8 14v2"/><circle cx="8" cy="18.5" r=".5"/>' };
+  }
+  if (t.includes('fuel')) {
+    return { color, svg: '<path d="M3 22V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 10h10"/><path d="M13 10l3-3 3 3v7a2 2 0 0 1-2 2h-1"/>' };
+  }
+  if (t.includes('tpms') || t.includes('tyre') || t.includes('tire')) {
+    return { color, svg: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>' };
+  }
+  if (t.includes('unlock') || t.includes('unseal') || t.includes('shackle open')) {
+    return { color, svg: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>' };
+  }
+  if (t.includes('lock') || t.includes('seal')) {
+    return { color, svg: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' };
+  }
+  if (t.includes('battery')) {
+    return { color, svg: '<rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><line x1="6" y1="10" x2="6" y2="14"/>' };
+  }
+  if (t.includes('speed')) {
+    return { color, svg: '<path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>' };
+  }
+  if (t.includes('temp')) {
+    return { color, svg: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>' };
+  }
+  if (t.includes('connect') || t.includes('wifi') || t.includes('network') || t.includes('offline')) {
+    return { color, svg: '<path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M5 12.55a11 11 0 0 1 5.17-2.39"/><line x1="12" y1="20" x2="12.01" y2="20"/><line x1="2" y1="2" x2="22" y2="22"/>' };
+  }
+  return { color, svg: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' };
 }
 function alertTypeIcon(a) {
   const t = String(a?.type || a?.title || '').toLowerCase();
