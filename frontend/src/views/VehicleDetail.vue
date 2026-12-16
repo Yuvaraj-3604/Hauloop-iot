@@ -2227,11 +2227,24 @@ const halMapEl = ref(null);
 let halMap = null;
 let halMarker = null;
 
+let thTruckMarker = null;
+const thPlayAllMode = ref(false);
+
+function thRoutePointsFor(trip) {
+  const raw = trip?.route_coordinates?.length
+    ? trip.route_coordinates
+    : (travel.value?.records || []).slice().reverse();
+  return raw
+    .map((p) => [Number(p.lat ?? p.latitude ?? p[0]), Number(p.lng ?? p.longitude ?? p[1])])
+    .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && (a !== 0 || b !== 0));
+}
+
 function renderThMap() {
   if (!thMapEl.value) return;
   if (thMap && thMap.getContainer() !== thMapEl.value) {
     thMap.remove();
     thMap = null;
+    thTruckMarker = null;
   }
   if (!thMap) {
     thMap = L.map(thMapEl.value, { zoomControl: false, attributionControl: false }).setView([10.8232, 78.6859], 10);
@@ -2239,20 +2252,30 @@ function renderThMap() {
     thLayer = L.layerGroup().addTo(thMap);
   }
   thLayer.clearLayers();
-  const pts = (thSelected.value?.route_coordinates || tripData.value?.route_coordinates || [])
-    .map((p) => [Number(p.lat ?? p[0]), Number(p.lng ?? p[1])])
-    .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && (a !== 0 || b !== 0));
+  thTruckMarker = null;
+  const pts = thRoutePointsFor(thSelected.value);
   if (pts.length >= 2) {
     L.polyline(pts, { color: '#1764da', weight: 4 }).addTo(thLayer);
     L.circleMarker(pts[0], { radius: 6, color: '#159447', fillColor: '#159447', fillOpacity: 1 }).addTo(thLayer);
     L.circleMarker(pts[pts.length - 1], { radius: 6, color: '#e50914', fillColor: '#e50914', fillOpacity: 1 }).addTo(thLayer);
+    const idx = Math.min(pts.length - 1, Math.floor((thProgress.value / 100) * (pts.length - 1)));
+    thTruckMarker = L.circleMarker(pts[idx], { radius: 7, color: '#ffffff', weight: 2, fillColor: '#0f172a', fillOpacity: 1 }).addTo(thLayer);
     thMap.fitBounds(pts, { padding: [24, 24] });
-  } else if (alertLatLng.value) {
-    const ll = [alertLatLng.value.lat, alertLatLng.value.lng];
+  } else if (pts.length === 1 || alertLatLng.value) {
+    const ll = pts[0] || [alertLatLng.value.lat, alertLatLng.value.lng];
     L.circleMarker(ll, { radius: 6, color: '#1764da', fillColor: '#1764da', fillOpacity: 1 }).addTo(thLayer);
     thMap.setView(ll, 13);
   }
   setTimeout(() => thMap?.invalidateSize(), 50);
+  setTimeout(() => thMap?.invalidateSize(), 300);
+}
+
+function updateThTruckMarker() {
+  if (!thTruckMarker) return;
+  const pts = thRoutePointsFor(thSelected.value);
+  if (pts.length < 2) return;
+  const idx = Math.min(pts.length - 1, Math.floor((thProgress.value / 100) * (pts.length - 1)));
+  thTruckMarker.setLatLng(pts[idx]);
 }
 
 function renderHalMap() {
@@ -2273,7 +2296,7 @@ function renderHalMap() {
   setTimeout(() => halMap?.invalidateSize(), 50);
 }
 
-watch([activeTab, () => thSelected.value], () => {
+watch([activeTab, () => thSelected.value, () => travel.value?.records], () => {
   if (activeTab.value === 'travel') nextTick(renderThMap);
 }, { immediate: true });
 watch([activeTab, () => alertLatLng.value], () => {
@@ -2281,7 +2304,23 @@ watch([activeTab, () => alertLatLng.value], () => {
 }, { immediate: true });
 const thTrips = computed(() => {
   const list = travel.value?.trips || [];
-  return list.filter((t) => {
+  const seen = new Set();
+  const recs = travel.value?.records || [];
+  const sum = travel.value?.summary || {};
+  const deduped = [];
+  for (const t of list) {
+    const key = t.trip_id || `${t.from_area}-${t.to_area}-${t.start_time || t.started_at || ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const speeds = recs.map((r) => Number(r.speed_kmh)).filter(Number.isFinite);
+    const maxSpd = t.max_speed_kmh ?? (speeds.length ? Math.max(...speeds) : sum.max_speed_kmh ?? null);
+    const avgSpd = t.avg_speed_kmh ?? (speeds.length ? Number((speeds.reduce((a, b) => a + b, 0) / speeds.length).toFixed(1)) : sum.avg_speed_kmh ?? null);
+    const dist = t.distance_km ?? sum.total_distance_km ?? null;
+    const fuel = t.fuel_used_l ?? sum.total_fuel_l ?? null;
+    const dur = t.duration || sum.total_duration || null;
+    deduped.push({ ...t, distance_km: dist, duration: dur, avg_speed_kmh: avgSpd, max_speed_kmh: maxSpd, fuel_used_l: fuel });
+  }
+  return deduped.filter((t) => {
     if (thType.value === 'Completed' && (t.status === 'In Progress' || t.status === 'Live')) return false;
     if (thType.value === 'Ongoing' && t.status !== 'In Progress' && t.status !== 'Live') return false;
     if (travelRoute.value !== 'all' && travelRoute.value !== 'moving' && t.trip_id !== travelRoute.value) return false;
@@ -2299,19 +2338,35 @@ const thSelectedIndex = computed(() => {
 function chooseThTrip(t) {
   thSelectedId.value = t.trip_id;
   thPlaying.value = false;
+  thPlayAllMode.value = false;
   thProgress.value = 0;
   thZoom.value = 1;
   if (thTimer) clearInterval(thTimer);
 }
 function startThPlaySelected() {
   if (!thSelected.value) return;
+  if (thPlaying.value) {
+    thPlaying.value = false;
+    if (thTimer) clearInterval(thTimer);
+    return;
+  }
+  if (thProgress.value >= 100) thProgress.value = 0;
   thPlaying.value = true;
-  thProgress.value = 0;
   if (thTimer) clearInterval(thTimer);
   thTimer = setInterval(() => {
     thProgress.value = Math.min(100, thProgress.value + 4);
+    updateThTruckMarker();
     if (thProgress.value >= 100) {
+      if (thPlayAllMode.value) {
+        const nextIdx = thTrips.value.findIndex((t) => t.trip_id === thSelected.value?.trip_id) + 1;
+        if (nextIdx < thTrips.value.length) {
+          thSelectedId.value = thTrips.value[nextIdx].trip_id;
+          thProgress.value = 0;
+          return;
+        }
+      }
       thPlaying.value = false;
+      thPlayAllMode.value = false;
       clearInterval(thTimer);
     }
   }, 120);
@@ -2319,9 +2374,12 @@ function startThPlaySelected() {
 function toggleThPlayAll() {
   if (thPlaying.value) {
     thPlaying.value = false;
+    thPlayAllMode.value = false;
     if (thTimer) clearInterval(thTimer);
   } else {
+    thPlayAllMode.value = true;
     if (thTrips.value.length) thSelectedId.value = thTrips.value[0].trip_id;
+    thProgress.value = 0;
     startThPlaySelected();
   }
 }
