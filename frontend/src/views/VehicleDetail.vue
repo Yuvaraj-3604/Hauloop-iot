@@ -2564,15 +2564,15 @@ async function resolveCurrentAlert() {
   alertResolveNotice.value = '';
   const target = currentAlert.value;
   try {
-    if (target.id) {
-      await apiClient.post(`/api/alerts/${encodeURIComponent(target.id)}/resolve`).catch(() => null);
-    }
+    const res = target.id ? await apiClient.post(`/api/alerts/${encodeURIComponent(target.id)}/resolve`, {}) : null;
     target.resolved = true;
     target.read = true;
     target.status = 'Resolved';
-    target.resolved_at = new Date().toISOString();
+    target.resolved_at = res?.resolved_at || new Date().toISOString();
     alertResolveNotice.value = 'Alert resolved successfully.';
     setTimeout(() => { alertResolveNotice.value = ''; }, 4000);
+  } catch (e) {
+    alertResolveNotice.value = 'Failed to resolve alert. Please try again.';
   } finally {
     alertResolving.value = false;
   }

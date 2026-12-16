@@ -520,8 +520,11 @@ def notifications(limit: int = 10, q: str = ""):
         nid = e.get("name")
         if nid in st["cleared"]:
             continue
+        res_info = (st.get("resolved") or {}).get(nid)
         row = {"id": nid, "vehicle": e.get("vehicle_id"), "title": _title(e), "text": str(e.get("msg_text") or "").removeprefix(f"{e.get('vehicle_id')}: "),
-               "time": e.get("timestamp"), "level": e.get("type") or e.get("category") or "info", "read": nid in st["read"]}
+               "time": e.get("timestamp"), "level": e.get("type") or e.get("category") or "info", "read": nid in st["read"],
+               "resolved": bool(res_info), "status": "resolved" if res_info else "active",
+               "resolved_at": (res_info or {}).get("resolved_at"), "resolved_by": (res_info or {}).get("resolved_by")}
         if ql and ql not in f"{row['title']} {row['text']} {row['vehicle']}".lower():
             continue
         out.append(row)
@@ -556,3 +559,20 @@ def notifications_clear(body: dict = _Body(...)):
     st["cleared"] |= {e.get("name") for e in state.events} if body.get("all") else set(body.get("ids") or [])
     _nsave(st)
     return {"ok": True}
+
+
+@router.post("/alerts/{alert_id}/resolve")
+def resolve_alert(alert_id: str, body: dict = _Body(default={})):
+    """Persist alert resolution status, timestamp, and resolver."""
+    st = _nstate()
+    resolved_map = st.setdefault("resolved", {})
+    if alert_id not in resolved_map:
+        resolved_map[alert_id] = {
+            "resolved": True,
+            "status": "resolved",
+            "resolved_at": _now().isoformat(),
+            "resolved_by": (body or {}).get("resolved_by") or "admin",
+        }
+    st["read"].add(alert_id)
+    _nsave(st)
+    return {"ok": True, "id": alert_id, **resolved_map[alert_id]}
