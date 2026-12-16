@@ -2760,8 +2760,13 @@ function parseElockIstMs(raw) {
 }
 const elockTrendWindow = computed(() => {
   const now = Date.now();
-  const hours = elockTrendRange.value === '24H' ? 24 : elockTrendRange.value === '7D' ? 168 : 720;
-  return { start: now - hours * 3600 * 1000, end: now };
+  const IST_MS = 5.5 * 3600 * 1000;
+  const DAY_MS = 24 * 3600 * 1000;
+  const istNow = new Date(now + IST_MS);
+  const todayStart = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - IST_MS;
+  const todayEnd = todayStart + DAY_MS - 1000;
+  const days = elockTrendRange.value === '24H' ? 1 : elockTrendRange.value === '7D' ? 7 : 30;
+  return { start: todayStart - (days - 1) * DAY_MS, end: todayEnd, now };
 });
 const elockAxisTicks = computed(() => {
   const { start, end } = elockTrendWindow.value;
@@ -2770,31 +2775,32 @@ const elockAxisTicks = computed(() => {
   const ticks = [];
   const fmtIst = (ms, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', ...opts }).format(new Date(ms));
   if (elockTrendRange.value === '24H') {
-    const stepMs = 2 * 3600 * 1000;
-    const first = Math.ceil(start / stepMs) * stepMs;
-    for (let t = first; t <= end; t += stepMs) {
-      ticks.push({ x: 65 + ((t - start) / span) * w, label: fmtIst(t, { hour: '2-digit', minute: '2-digit', hour12: false }) });
+    const hours = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+    for (const h of hours) {
+      const t = start + h * 3600 * 1000;
+      ticks.push({ x: 65 + ((t - start) / span) * w, label: `${String(h).padStart(2, '0')}:00` });
     }
+    ticks.push({ x: 65 + w, label: '23:59' });
   } else {
     const stepDays = elockTrendRange.value === '7D' ? 1 : 5;
-    const stepMs = stepDays * 24 * 3600 * 1000;
-    const first = Math.ceil(start / stepMs) * stepMs;
-    for (let t = first; t <= end; t += stepMs) {
+    const DAY_MS = 24 * 3600 * 1000;
+    for (let t = start; t <= end; t += stepDays * DAY_MS) {
       ticks.push({ x: 65 + ((t - start) / span) * w, label: fmtIst(t, { day: '2-digit', month: 'short' }) });
     }
   }
   return ticks;
 });
 const elockTrend = computed(() => {
-  const { start, end } = elockTrendWindow.value;
+  const { start, end, now } = elockTrendWindow.value;
   const span = Math.max(1, end - start);
   const w = elockTrendWidth.value - 80;
+  const nowX = 65 + (Math.min(Math.max(now, start), end) - start) / span * w;
   const all = elockEvents.value
     .map((ev) => ({ ...ev, ms: parseElockIstMs(ev.ts || ev.time) }))
     .filter((ev) => !Number.isNaN(ev.ms))
     .sort((a, b) => a.ms - b.ms);
   const prior = all.filter((ev) => ev.ms < start).pop();
-  const inWin = all.filter((ev) => ev.ms >= start && ev.ms <= end);
+  const inWin = all.filter((ev) => ev.ms >= start && ev.ms <= Math.min(now, end));
   const pts = [];
   if (prior) {
     pts.push({ ...prior, ms: start, x: 65 });
@@ -2805,7 +2811,7 @@ const elockTrend = computed(() => {
   if (!pts.length) {
     return elockInfo.value.hasData
       ? [{
-          x1: 65, x2: elockTrendWidth.value - 15,
+          x1: 65, x2: nowX,
           y: elockInfo.value.locked ? 30 : 80,
           locked: elockInfo.value.locked, nextY: null,
           event: elockInfo.value.locked ? 'Locked' : 'Unlocked',
@@ -2816,7 +2822,7 @@ const elockTrend = computed(() => {
   }
   return pts.map((ev, i) => {
     const x1 = ev.x;
-    const x2 = i + 1 < pts.length ? pts[i + 1].x : elockTrendWidth.value - 15;
+    const x2 = i + 1 < pts.length ? pts[i + 1].x : Math.max(x1, nowX);
     const y = ev.closed ? 30 : 80;
     const nextY = i + 1 < pts.length ? (pts[i + 1].closed ? 30 : 80) : null;
     const sealTxt = ev.sealed === true ? 'Sealed' : ev.sealed === false ? 'Unsealed' : 'Unknown';
