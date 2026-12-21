@@ -1365,7 +1365,7 @@
               </header>
 
               <div :class="['dc-feeds', { dual: dcChannelMode === 'Both' }]">
-                <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH1 (Road)'" class="dc-feed">
+                <div v-show="dcChannelMode === 'Both' || dcChannelMode === 'CH1 (Road)'" :key="`${selectedVehicle}-ch1`" class="dc-feed">
                   <div class="dc-screen">
                     <iframe v-if="camStream1 && dashcamConnected" :src="camStream1" class="dc-iframe-ch1"
                       allow="autoplay; fullscreen" />
@@ -1387,7 +1387,7 @@
                   </div>
                 </div>
 
-                <div v-if="dcChannelMode === 'Both' || dcChannelMode === 'CH2 (Driver)'" class="dc-feed">
+                <div v-show="dcChannelMode === 'Both' || dcChannelMode === 'CH2 (Driver)'" :key="`${selectedVehicle}-ch2`" class="dc-feed">
                   <div class="dc-screen">
                     <iframe v-if="camStream2 && dashcamConnected" :src="camStream2" class="dc-iframe-ch2"
                       allow="autoplay; fullscreen" />
