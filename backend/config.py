@@ -79,7 +79,7 @@ OVERSPEED_KMH = float(os.getenv("OVERSPEED_KMH", "80"))
 TPMS_LOW_PSI = float(os.getenv("TPMS_LOW_PSI", "100"))
 TPMS_HIGH_TEMP_C = float(os.getenv("TPMS_HIGH_TEMP_C", "70"))
 FUEL_THEFT_LITERS = float(os.getenv("FUEL_THEFT_LITERS", "8"))
-DEVICE_OFFLINE_SEC = int(os.getenv("DEVICE_OFFLINE_SEC", "120"))
+DEVICE_OFFLINE_SEC = int(os.getenv("DEVICE_OFFLINE_SEC", "300"))
 COOLANT_HIGH_C = float(os.getenv("COOLANT_HIGH_C", "100"))
 
 COMPANY = os.getenv("COMPANY", "Demo Company")
