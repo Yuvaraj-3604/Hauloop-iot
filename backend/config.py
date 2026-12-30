@@ -90,5 +90,5 @@ TELTONIKA_SMS_PASSWORD = os.getenv("TELTONIKA_SMS_PASSWORD", "2k25")
 # Real tracker reached only by SMS (no TCP server yet): stays "online" this long after its last reply
 REAL_SMS_ONLINE_SEC = int(os.getenv("REAL_SMS_ONLINE_SEC", "1800"))
 # Address the trackers use to reach THIS server (filled in the "Point second server" command)
-PUBLIC_HOST = os.getenv("PUBLIC_HOST", "")
-PUBLIC_TCP_PORT = int(os.getenv("PUBLIC_TCP_PORT", str(PORT_TELTONIKA)))
+PUBLIC_HOST = os.getenv("PUBLIC_HOST", "3.109.62.114")
+PUBLIC_TCP_PORT = int(os.getenv("PUBLIC_TCP_PORT", "5027"))
